@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- #2216 An invitation with the UID `__proto__` no longer stops a calendar from loading
+- #2217 The Italian options menus are named "Opzioni: <name>", so a calendar name starting with an article reads correctly
+- #2222 The Schedule opens quickly on a busy week instead of blocking the browser, and leaving it for the Week view is no longer slow
+- #2221 Fixed the Schedule in dark mode
+- The Tdrive picker shows the loading skeleton of twake-app-skeleton
+- #2211 A delay is set between tooltips
+- #2224 The event preview warns, right under the date, when the invitation was sent from outside the organizer's domain, and the expanded participant list shows the "Sent by" line in warning color, marked external
+
+### Security
+
+- #2216 An invitation with the UID `__proto__` could make every load of a calendar fail, and any user could send one; such a UID is now rejected
+
 ## [1.4.3] - 2026-11-25
 
 ### Added
