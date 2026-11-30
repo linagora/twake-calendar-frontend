@@ -17,7 +17,13 @@ describe('domainOf', () => {
     ['ceo%40company.example@evil.example', ''],
     ['a@b@evil.example', ''],
     ['@evil.example', ''],
-    ['bob@', '']
+    ['bob@', ''],
+    ['mailto:alice%2Bops@example.com', 'example.com'],
+    ['ceo@company.example%3Fx=@evil.example', ''],
+    ['ceo@company.example%23@evil.example', ''],
+    ['bob@evil%2Eexample', 'evil.example'],
+    ['bob%2540x@evil.example', ''],
+    ['bob%zz@example.com', '']
   ])('reads the domain of %p as %p', (address, domain) => {
     expect(domainOf(address)).toBe(domain)
   })
@@ -49,6 +55,12 @@ describe('isOfAnotherDomain', () => {
         'ceo@company.example?x=@evil.example'
       )
     ).toBe(true)
+  })
+
+  it('keeps a same-domain sender of a percent-encoded organizer', () => {
+    expect(
+      isOfAnotherDomain('bob@example.com', 'mailto:alice%2Bops@example.com')
+    ).toBe(false)
   })
 
   it('counts an address with several @ as external', () => {
