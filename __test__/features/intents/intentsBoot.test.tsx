@@ -2,14 +2,15 @@ import type { AuthConfig } from '@linagora/twake-oidc'
 import en from '@common/locales/en.json'
 import { redirectTo } from '@common/utils/navigation'
 import { configureAuth, startLogin } from '@linagora/twake-oidc'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
+import type { Root } from 'react-dom/client'
 import type { Mock } from 'vitest'
 
 // The page as the browser loads it (apps/private/src/index.tsx): every path
 // under /intents is the intents page or an error, never the calendar, and its
 // sign-in is silent and comes back to /intents/callback, not to the callback
 // of the calendar (which no other app may frame)
-const { sdk } = vi.hoisted(() => {
+const { sdk, roots } = vi.hoisted(() => {
   window.SSO_BASE_URL = 'https://sso.example.com'
   window.SSO_CLIENT_ID = 'calendar'
   window.SSO_SCOPE = 'openid email profile'
@@ -29,7 +30,21 @@ const { sdk } = vi.hoisted(() => {
     fetchJSON: vi.fn(),
     onStatusChange: vi.fn(() => () => undefined)
   }
-  return { sdk }
+  const roots: Root[] = []
+  return { sdk, roots }
+})
+
+vi.mock('react-dom/client', async () => {
+  const actual =
+    await vi.importActual<typeof import('react-dom/client')>('react-dom/client')
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+      const root = actual.createRoot(...args)
+      roots.push(root)
+      return root
+    }
+  }
 })
 
 vi.mock('@linagora/twake-oidc', async () => ({
@@ -73,6 +88,19 @@ const boot = async (path: string): Promise<void> => {
   document.body.innerHTML = '<div id="root"></div>'
   await import('@private/index')
 }
+
+afterEach(() => {
+  while (roots.length > 0) {
+    const root = roots.pop()
+    try {
+      act(() => {
+        root?.unmount()
+      })
+    } catch {
+      // Ignore if the container was replaced before unmount
+    }
+  }
+})
 
 // What the page hands to twake-oidc, read at each sign-in
 const authConfig = (): AuthConfig => {
