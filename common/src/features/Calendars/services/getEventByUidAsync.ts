@@ -151,7 +151,7 @@ async function findEventInHomes(
 // The event the UID names: its master VEVENT, which a canceled series carries
 function isCanceled({ events }: FoundEvent, uid: string): boolean {
   const event = events.find(event => event.uid === uid) ?? events[0]
-  return event?.status === 'CANCELLED'
+  return event !== undefined && isCanceledEvent(event)
 }
 
 // The lookup reads the stored calendar object: a series comes as its master
@@ -161,14 +161,30 @@ function isCanceled({ events }: FoundEvent, uid: string): boolean {
 // master would be drawn a second time over its first occurrence (#2247): it
 // stands for that occurrence instead, under the key the period loader gives
 // it. When that occurrence is excluded or overridden, the master is left out.
+// A deep link to the series opens the first event returned: the first
+// occurrence, the override of it included, unless it is canceled, as the grid
+// hides canceled events.
 function asGridEvents(events: CalendarEvent[]): CalendarEvent[] {
   const master = events.find(isUnexpandedMaster)
   if (!master) return events
   const others = events.filter(event => event !== master)
-  const firstOccurrence = firstOccurrenceOf(master)
-  const isShadowed =
-    !firstOccurrence || others.some(event => event.uid === firstOccurrence.uid)
-  return isShadowed ? others : [firstOccurrence, ...others]
+  const synthesized = firstOccurrenceOf(master)
+  const first =
+    synthesized &&
+    (others.find(event => event.uid === synthesized.uid) ?? synthesized)
+  const rest = others.filter(event => event !== first)
+  return activeFirst(first ? [first, ...rest] : rest)
+}
+
+function activeFirst(events: CalendarEvent[]): CalendarEvent[] {
+  return [
+    ...events.filter(event => !isCanceledEvent(event)),
+    ...events.filter(isCanceledEvent)
+  ]
+}
+
+function isCanceledEvent(event: CalendarEvent): boolean {
+  return event.status === 'CANCELLED'
 }
 
 function firstOccurrenceOf(master: CalendarEvent): CalendarEvent | undefined {

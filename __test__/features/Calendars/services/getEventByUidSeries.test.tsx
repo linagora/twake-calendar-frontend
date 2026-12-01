@@ -43,17 +43,42 @@ const master = (extraProps: unknown[][] = []): unknown[] => [
   []
 ]
 
-const override = (recurrenceId: string, start: string, end: string) => [
+const override = (
+  recurrenceId: string,
+  start: string,
+  end: string,
+  extraProps: unknown[][] = []
+) => [
   'vevent',
   [
     ['uid', {}, 'text', UID],
     ['summary', {}, 'text', 'QA Dup two (moved)'],
     ['recurrence-id', tzid, 'date-time', recurrenceId],
     ['dtstart', tzid, 'date-time', start],
-    ['dtend', tzid, 'date-time', end]
+    ['dtend', tzid, 'date-time', end],
+    ...extraProps
   ],
   []
 ]
+
+const SECOND_OCCURRENCE = `${UID}/2027-01-26T02:00:00Z`
+const secondOverride = () =>
+  override('2027-01-26T03:00:00', '2027-01-26T05:00:00', '2027-01-26T06:00:00')
+const firstOverride = (extraProps: unknown[][] = []) =>
+  override(
+    '2027-01-25T03:00:00',
+    '2027-01-25T07:00:00',
+    '2027-01-25T08:00:00',
+    extraProps
+  )
+
+const lookedUpUids = async (vevents: unknown[]) => {
+  fetchEventByUid.mockResolvedValue(found(vevents))
+  const result = await storeFactory()
+    .dispatch(getEventByUid({ userId: 'dave', uid: UID }))
+    .unwrap()
+  return result?.events.map(event => event.uid)
+}
 
 const item = (vevents: unknown[]): CalendarItem =>
   ({
@@ -183,6 +208,22 @@ describe('getEventByUid on a recurring series', () => {
     expect(
       store.getState().calendars.list[CAL_ID].events[FIRST_OCCURRENCE].title
     ).toBe('QA Dup two (moved)')
+  })
+
+  it('returns the override of the first occurrence first', async () => {
+    expect(
+      await lookedUpUids([master(), secondOverride(), firstOverride()])
+    ).toEqual([FIRST_OCCURRENCE, SECOND_OCCURRENCE])
+  })
+
+  it('returns a canceled first occurrence last, for a deep link not to open it', async () => {
+    expect(
+      await lookedUpUids([
+        master(),
+        firstOverride([['status', {}, 'text', 'CANCELLED']]),
+        secondOverride()
+      ])
+    ).toEqual([SECOND_OCCURRENCE, FIRST_OCCURRENCE])
   })
 
   it('does not draw the master on its first occurrence when it is excluded', async () => {
