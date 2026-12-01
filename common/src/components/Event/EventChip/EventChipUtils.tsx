@@ -7,11 +7,13 @@ import {
   decomposeColor,
   getContrastRatio,
   getLuminance,
+  hslToRgb,
   lighten,
   useColorScheme,
   useTheme
 } from '@linagora/twake-mui'
 import { getAccessiblePair } from '@common/utils/getAccessiblePair'
+import { defaultColors } from '@common/utils/defaultColors'
 import CancelIcon from '@mui/icons-material/Cancel'
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
@@ -21,6 +23,9 @@ import { EVENT_DURATION } from './EventChip'
 
 const COMPACT_WIDTH_THRESHOLD = 100
 const MIN_UI_CONTRAST = 3
+// Saturation given to a pale color darkened for a light background: below it
+// the darkened pastels all look the same gray-brown
+const MIN_DARKENED_SATURATION = 55
 
 export interface EventChipProps {
   arg: EventDisplayInfo
@@ -56,10 +61,20 @@ export function getBestColor(
 ): string {
   if (!colors?.light || !colors?.dark) return colors?.light ?? colors?.dark
   try {
-    const best = pickBestColor(colors, background)
-    return getLuminance(background) < 0.5
-      ? lightenToContrast(best, background)
-      : best
+    if (getLuminance(background) < 0.5) {
+      return lightenToContrast(pickBestColor(colors, background), background)
+    }
+    // The dark pair of a pale custom color is darkened so much that every
+    // pastel turns the same gray-brown: darken the color itself instead,
+    // keeping its hue, just enough to be readable. The default colors keep
+    // their hand-picked dark pair
+    if (
+      !isDefaultColor(colors) &&
+      getContrastRatio(colors.light, background) < MIN_UI_CONTRAST
+    ) {
+      return darkenToContrast(colors.light, background)
+    }
+    return pickBestColor(colors, background)
   } catch {
     return colors.light
   }
@@ -101,6 +116,51 @@ function lightenToContrast(color: string, background: string): string {
     lightened = lighten(color, coefficient)
   }
   return lightened
+}
+
+// On a light background, lower the lightness of the color until it reaches the
+// 3:1 contrast that WCAG asks of UI components, keeping its hue and giving it
+// enough saturation to stay recognizable
+function darkenToContrast(color: string, background: string): string {
+  const [hue, saturation, lightness] = toHsl(color)
+  const tinted = isColorless(color)
+    ? saturation
+    : Math.max(saturation, MIN_DARKENED_SATURATION)
+  let darkened = color
+  for (
+    let level = Math.round(lightness);
+    level >= 0 && getContrastRatio(darkened, background) < MIN_UI_CONTRAST;
+    level--
+  ) {
+    darkened = hslToRgb(
+      `hsl(${Math.round(hue)}, ${Math.round(tinted)}%, ${level}%)`
+    )
+  }
+  return darkened
+}
+
+function toHsl(color: string): [number, number, number] {
+  const [r, g, b] = decomposeColor(color).values.map(value => value / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const lightness = (max + min) / 2
+  if (max === min) return [0, 0, lightness * 100]
+  const delta = max - min
+  const saturation =
+    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let hue: number
+  if (max === r) hue = (g - b) / delta + (g < b ? 6 : 0)
+  else if (max === g) hue = (b - r) / delta + 2
+  else hue = (r - g) / delta + 4
+  return [hue * 60, saturation * 100, lightness * 100]
+}
+
+function isDefaultColor(colors: { light: string; dark: string }): boolean {
+  return defaultColors.some(
+    color =>
+      color.light.toLowerCase() === colors.light.toLowerCase() &&
+      color.dark.toLowerCase() === colors.dark.toLowerCase()
+  )
 }
 
 function isColorless(color: string): boolean {
