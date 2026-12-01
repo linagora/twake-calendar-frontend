@@ -1,7 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import { render as rtlRender, screen } from '@testing-library/react'
 import React from 'react'
 
 import { Avatar } from './Avatar'
+
+// The Avatar of twake-mui reads the CSS variables of the Twake theme
+function render(ui: React.ReactElement): void {
+  rtlRender(ui, { wrapper: TwakeMuiThemeProvider })
+}
 
 describe('Avatar', () => {
   it('has no size class without a size, so sx sizes it', () => {

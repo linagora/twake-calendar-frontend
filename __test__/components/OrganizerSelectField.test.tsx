@@ -4,7 +4,14 @@ import { fetchUserById } from '@common/features/User/UserDao'
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { Calendar } from '@common/types/CalendarTypes'
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor
+} from '@testing-library/react'
 
 vi.mock('@common/features/User/UserDao', () => ({
   fetchUserById: vi.fn()
@@ -15,6 +22,11 @@ vi.mock('twake-i18n', () => ({
     t: (key: string) => (key === 'event.organizer' ? 'Organizer' : key)
   })
 }))
+
+// The Avatar of twake-mui reads the CSS variables of the Twake theme
+function render(ui: ReactElement): ReturnType<typeof rtlRender> {
+  return rtlRender(ui, { wrapper: TwakeMuiThemeProvider })
+}
 
 describe('OrganizerSelectField', () => {
   const currentUserOrganizer = new userOrganiser({

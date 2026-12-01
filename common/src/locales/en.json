@@ -412,6 +412,7 @@
     "themes": {
       "light": "Light",
       "dark": "Dark",
+      "contrast": "High contrast",
       "auto": "System"
     },
     "timeZone": "Timezone",

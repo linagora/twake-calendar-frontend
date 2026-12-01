@@ -412,6 +412,7 @@
     "themes": {
       "light": "Clair",
       "dark": "Sombre",
+      "contrast": "Contraste élevé",
       "auto": "Système"
     },
     "timeZone": "Fuseau horaire",

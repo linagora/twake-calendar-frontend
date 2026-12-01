@@ -14,7 +14,9 @@ vi.mock('@common/useScreenSizeDetection', () => ({
   }))
 }))
 
-function makeState(theme?: 'light' | 'dark' | 'auto' | null): object {
+function makeState(
+  theme?: 'light' | 'dark' | 'contrast' | 'auto' | null
+): object {
   return {
     user: {
       userData: {
@@ -82,6 +84,17 @@ describe('ThemeSelector', () => {
         ])
       })
     )
+  })
+
+  it('offers the high-contrast scheme', async () => {
+    ;(api.patch as Mock).mockResolvedValue({ status: 204 })
+    const { store } = renderWithProviders(<SettingsPage />, makeState('light'))
+
+    await chooseTheme(/settings.themes.contrast/)
+
+    await waitFor(() => {
+      expect(store.getState().user.coreConfig.theme).toBe('contrast')
+    })
   })
 
   it('keeps the saved theme when the save fails', async () => {

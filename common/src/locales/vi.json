@@ -412,6 +412,7 @@
     "themes": {
       "light": "Sáng",
       "dark": "Tối",
+      "contrast": "Độ tương phản cao",
       "auto": "Hệ thống"
     },
     "timeZone": "Múi giờ",

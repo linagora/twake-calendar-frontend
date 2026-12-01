@@ -3,7 +3,7 @@ import '@testing-library/jest-dom'
 import { waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../utils/Renderwithproviders'
 
-function renderWithTheme(theme: 'light' | 'dark'): void {
+function renderWithTheme(theme: 'light' | 'dark' | 'contrast'): void {
   renderWithProviders(<ColorSchemeSync />, {
     user: {
       coreConfig: { language: 'en', datetime: { timeZone: 'UTC' }, theme }
@@ -25,6 +25,14 @@ describe('ColorSchemeSync', () => {
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    })
+  })
+
+  it('applies the high-contrast scheme on the light mode', async () => {
+    renderWithTheme('contrast')
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute('data-theme', 'contrast')
     })
   })
 })

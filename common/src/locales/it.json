@@ -412,6 +412,7 @@
     "themes": {
       "light": "Chiaro",
       "dark": "Scuro",
+      "contrast": "Contrasto elevato",
       "auto": "Sistema"
     },
     "timeZone": "Fuso orario",
