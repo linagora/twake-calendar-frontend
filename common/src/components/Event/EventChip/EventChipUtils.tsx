@@ -49,9 +49,12 @@ export function getEventDuration(event: EventDisplayInfo['event']): number {
 // getBestColor needs it to measure the contrast
 export function useSchemeBackground(key: 'default' | 'paper'): string {
   const theme = useTheme()
-  const { mode, systemMode } = useColorScheme()
-  const resolvedMode = (mode === 'system' ? systemMode : mode) ?? 'light'
-  return theme.colorSchemes[resolvedMode]?.palette.background[key] ?? '#fff'
+  // The scheme, not the mode: the high-contrast scheme runs on the light mode
+  const { colorScheme } = useColorScheme()
+  return (
+    theme.colorSchemes[colorScheme ?? 'light']?.palette.background[key] ??
+    '#fff'
+  )
 }
 
 // The calendar color to draw on the background with at least minContrast:

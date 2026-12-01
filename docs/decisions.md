@@ -422,3 +422,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the GDPR audit of twake-qa, [#2303](https://github.com/linagora/twake-calendar-frontend/issues/2303), 2026-12-10.
 - Why: the resend needs only the identifiers; the title, description, location and attendees of an event the user wanted gone stayed readable in a shared or lost browser, with no expiry (GDPR Art. 5(1)(c), 5(1)(f), 25, 32).
 - Scope: `common/src/features/Events/eventDeletion.ts`, `TwakeBarHeader`.
+
+## 2026-12-15, [Product] The calendar shows the High contrast theme of the common settings
+
+- Decision: when `core.theme` is `"contrast"`, the value the Twake Workplace common settings now save for High contrast, `ColorSchemeSync` applies the light high-contrast scheme of twake-mui with `useApplyColorScheme`, and the calendar palette additions (the circle of today, the neutral buttons) also apply to that scheme. The Theme setting of the calendar offers High contrast next to Light, Dark and System and saves the same value. A value of `core.theme` the calendar does not know falls back to System. It replaces the branch of 2026-12-01 that kept the contrast choice in the browser alone.
+- Decided by: Camille Moussu, in a Claude Code session, 2026-12-15.
+- Why: the common settings and the calendar share `core.theme`; now that the common settings save `"contrast"`, the calendar must show that theme instead of falling back to System.
+- Scope: desktop and mobile, `ColorSchemeSync` and Settings > General > Theme (`common/src/features/Settings`), `calendarColorSchemes` (`common/src/theme/makeCalendarOverrides.tsx`).

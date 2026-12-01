@@ -30,6 +30,13 @@ export const calendarColorSchemes: ThemeOptions['colorSchemes'] = {
       Button: { inheritContainedHoverBg: 'var(--twake-palette-grey-400)' }
     }
   },
+  // The high-contrast scheme of twake-mui is a light one
+  contrast: {
+    palette: {
+      today,
+      Button: { inheritContainedHoverBg: 'var(--twake-palette-grey-400)' }
+    }
+  },
   dark: {
     palette: {
       today,
