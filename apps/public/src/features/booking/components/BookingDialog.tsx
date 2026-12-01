@@ -83,6 +83,7 @@ interface BookingFormProps {
   bookingError: string | null
   onNameChange: (value: string) => void
   onEmailChange: (value: string) => void
+  onEmailBlur: () => void
   nameRef: React.Ref<HTMLInputElement>
   emailRef: React.Ref<HTMLInputElement>
 }
@@ -95,6 +96,7 @@ const BookingForm: React.FC<BookingFormProps> = ({
   bookingError,
   onNameChange,
   onEmailChange,
+  onEmailBlur,
   nameRef,
   emailRef
 }) => {
@@ -122,8 +124,10 @@ const BookingForm: React.FC<BookingFormProps> = ({
         autoComplete="email"
         inputRef={emailRef}
         type="email"
+        slotProps={{ htmlInput: { inputMode: 'email' } }}
         value={email}
         onChange={e => onEmailChange(e.target.value)}
+        onBlur={onEmailBlur}
         fullWidth
         margin="normal"
         size="small"
@@ -169,35 +173,45 @@ export const BookingConfirmDialog: React.FC<BookingConfirmDialogProps> = ({
     setInvalidField(null)
   }, [invalidField])
 
+  const getNameError = (value: string): string | null =>
+    value.trim() ? null : t('booking.error.nameRequired')
+
+  const getEmailError = (value: string): string | null => {
+    if (!value) return t('booking.error.emailRequired')
+    if (!isValidEmail(value)) {
+      return t('peopleSearch.invalidEmail').replace('%{email}', value)
+    }
+    return null
+  }
+
+  // A field is checked when it is left or on Confirm, not while typing; once
+  // it shows an error, each change checks it again so the error goes away as
+  // soon as the value is right
+  const handleNameChange = (value: string): void => {
+    setName(value)
+    if (nameError) setNameError(getNameError(value))
+  }
+
   const handleEmailChange = (value: string): void => {
     setEmail(value)
-    if (!isValidEmail(value)) {
-      setEmailError(t('peopleSearch.invalidEmail').replace('%{email}', value))
-    } else {
-      setEmailError(null)
-    }
+    if (emailError) setEmailError(getEmailError(value))
+  }
+
+  const handleEmailBlur = (): void => {
+    // Leaving the field empty is not an error until Confirm
+    if (email) setEmailError(getEmailError(email))
   }
 
   const handleConfirm = async (): Promise<void> => {
-    setNameError(null)
-    setEmailError(null)
     setBookingError(null)
 
-    if (!name.trim()) {
-      setNameError(t('booking.error.nameRequired'))
-      setInvalidField('name')
-      return
-    }
+    const newNameError = getNameError(name)
+    const newEmailError = getEmailError(email)
+    setNameError(newNameError)
+    setEmailError(newEmailError)
 
-    if (!email) {
-      setEmailError(t('booking.error.emailRequired'))
-      setInvalidField('email')
-      return
-    }
-
-    if (!isValidEmail(email)) {
-      setEmailError(t('peopleSearch.invalidEmail').replace('%{email}', email))
-      setInvalidField('email')
+    if (newNameError || newEmailError) {
+      setInvalidField(newNameError ? 'name' : 'email')
       return
     }
 
@@ -273,8 +287,9 @@ export const BookingConfirmDialog: React.FC<BookingConfirmDialogProps> = ({
         nameError={nameError}
         emailError={emailError}
         bookingError={bookingError}
-        onNameChange={setName}
+        onNameChange={handleNameChange}
         onEmailChange={handleEmailChange}
+        onEmailBlur={handleEmailBlur}
         nameRef={nameRef}
         emailRef={emailRef}
       />
