@@ -7,6 +7,9 @@ import { CalendarData } from '@common/features/Calendars/types/CalendarData'
 import { RejectedError } from '@common/features/Calendars/types/RejectedError'
 import { calendarDavPath } from '@common/features/Calendars/utils/calendarDavPath'
 import { extractCalendarEvents } from '@common/features/Calendars/utils/extractCalendarEvents'
+import { isUnexpandedMaster } from '@common/features/Calendars/utils/isUnexpandedMaster'
+import { sameRecurrence } from '@common/features/Events/transformers/recurrenceInstant'
+import { occurrenceKey } from '@common/features/Events/utils/occurrenceKey'
 import { Calendar } from '@common/types/CalendarTypes'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import {
@@ -45,7 +48,7 @@ export const getEventByUidThunk = (create: ReducerCreators<CalendarState>) =>
         if (found && isCanceled(found, uid)) {
           return rejectWithValue({ message: EVENT_CANCELED_ERROR })
         }
-        return found
+        return found && { ...found, events: asGridEvents(found.events) }
       } catch (err) {
         return rejectWithValue(toRejectedError(err))
       }
@@ -148,7 +151,49 @@ async function findEventInHomes(
 // The event the UID names: its master VEVENT, which a canceled series carries
 function isCanceled({ events }: FoundEvent, uid: string): boolean {
   const event = events.find(event => event.uid === uid) ?? events[0]
-  return event?.status === 'CANCELLED'
+  return event !== undefined && isCanceledEvent(event)
+}
+
+// The lookup reads the stored calendar object: a series comes as its master
+// (RRULE, no RECURRENCE-ID) plus its overrides. The grid never stores a master:
+// the period loader gets every occurrence, the first one included, from an
+// expanded REPORT and keys it `<uid>/<instant>`. Kept under its bare uid, the
+// master would be drawn a second time over its first occurrence (#2247): it
+// stands for that occurrence instead, under the key the period loader gives
+// it. When that occurrence is excluded or overridden, the master is left out.
+// A deep link to the series opens the first event returned: the first
+// occurrence, the override of it included, unless it is canceled, as the grid
+// hides canceled events.
+function asGridEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const master = events.find(isUnexpandedMaster)
+  if (!master) return events
+  const others = events.filter(event => event !== master)
+  const synthesized = firstOccurrenceOf(master)
+  const first =
+    synthesized &&
+    (others.find(event => event.uid === synthesized.uid) ?? synthesized)
+  const rest = others.filter(event => event !== first)
+  return activeFirst(first ? [first, ...rest] : rest)
+}
+
+function activeFirst(events: CalendarEvent[]): CalendarEvent[] {
+  return [
+    ...events.filter(event => !isCanceledEvent(event)),
+    ...events.filter(isCanceledEvent)
+  ]
+}
+
+function isCanceledEvent(event: CalendarEvent): boolean {
+  return event.status === 'CANCELLED'
+}
+
+function firstOccurrenceOf(master: CalendarEvent): CalendarEvent | undefined {
+  const recurrenceId = occurrenceKey(master.start, undefined, master.timezone)
+  const isExcluded = (master.exdates ?? []).some(exdate =>
+    sameRecurrence({ value: exdate }, { value: recurrenceId }, master.timezone)
+  )
+  if (isExcluded) return undefined
+  return { ...master, uid: `${master.uid}/${recurrenceId}`, recurrenceId }
 }
 
 function isMissingFromHome(err: unknown): boolean {
