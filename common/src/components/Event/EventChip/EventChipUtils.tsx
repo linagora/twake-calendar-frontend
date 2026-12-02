@@ -4,14 +4,19 @@ import { EventDisplayInfo } from '@fullcalendar/react'
 import {
   Theme,
   alpha,
-  decomposeColor,
   getContrastRatio,
   getLuminance,
-  lighten,
   useColorScheme,
   useTheme
 } from '@linagora/twake-mui'
 import { getAccessiblePair } from '@common/utils/getAccessiblePair'
+import {
+  MIN_UI_CONTRAST,
+  darkenToContrast,
+  isColorless,
+  lightenToContrast
+} from '@common/utils/colorContrast'
+import { defaultColors } from '@common/utils/defaultColors'
 import CancelIcon from '@mui/icons-material/Cancel'
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
@@ -20,7 +25,6 @@ import React, { useLayoutEffect, useState } from 'react'
 import { EVENT_DURATION } from './EventChip'
 
 const COMPACT_WIDTH_THRESHOLD = 100
-const MIN_UI_CONTRAST = 3
 
 export interface EventChipProps {
   arg: EventDisplayInfo
@@ -50,16 +54,33 @@ export function useSchemeBackground(key: 'default' | 'paper'): string {
   return theme.colorSchemes[resolvedMode]?.palette.background[key] ?? '#fff'
 }
 
+// The calendar color to draw on the background with at least minContrast:
+// MIN_UI_CONTRAST for borders and checkboxes, MIN_TEXT_CONTRAST for text
 export function getBestColor(
   colors: { light: string; dark: string },
-  background = '#fff'
+  background = '#fff',
+  minContrast = MIN_UI_CONTRAST
 ): string {
   if (!colors?.light || !colors?.dark) return colors?.light ?? colors?.dark
   try {
-    const best = pickBestColor(colors, background)
-    return getLuminance(background) < 0.5
-      ? lightenToContrast(best, background)
-      : best
+    if (getLuminance(background) < 0.5) {
+      return lightenToContrast(
+        pickBestColor(colors, background, minContrast),
+        background,
+        minContrast
+      )
+    }
+    // The dark pair of a pale custom color is darkened so much that every
+    // pastel turns the same gray-brown: darken the color itself instead,
+    // keeping its hue, just enough to be readable. The default colors keep
+    // their hand-picked dark pair
+    if (
+      !isDefaultColor(colors) &&
+      getContrastRatio(colors.light, background) < minContrast
+    ) {
+      return darkenToContrast(colors.light, background, minContrast)
+    }
+    return pickBestColor(colors, background, minContrast)
   } catch {
     return colors.light
   }
@@ -67,7 +88,8 @@ export function getBestColor(
 
 function pickBestColor(
   colors: { light: string; dark: string },
-  background: string
+  background: string,
+  minContrast: number
 ): string {
   // getAccessiblePair falls back to white or black when it finds no tinted
   // pair: keep the calendar's hue rather than a colorless variant. The pair of
@@ -78,7 +100,7 @@ function pickBestColor(
     const hued = isColorless(colors.dark) ? colors.light : colors.dark
     if (
       getLuminance(background) < 0.5 ||
-      getContrastRatio(hued, background) >= MIN_UI_CONTRAST
+      getContrastRatio(hued, background) >= minContrast
     ) {
       return hued
     }
@@ -88,24 +110,12 @@ function pickBestColor(
   return contrastToDark > contrastToLight ? colors.dark : colors.light
 }
 
-// On a dark background, lighten the color until it reaches the 3:1 contrast
-// that WCAG asks of UI components, keeping its hue
-function lightenToContrast(color: string, background: string): string {
-  let lightened = color
-  for (
-    let coefficient = 0.1;
-    getContrastRatio(lightened, background) < MIN_UI_CONTRAST &&
-    coefficient < 1;
-    coefficient += 0.1
-  ) {
-    lightened = lighten(color, coefficient)
-  }
-  return lightened
-}
-
-function isColorless(color: string): boolean {
-  const [r, g, b] = decomposeColor(color).values
-  return Math.max(r, g, b) - Math.min(r, g, b) < 16
+function isDefaultColor(colors: { light: string; dark: string }): boolean {
+  return defaultColors.some(
+    color =>
+      color.light.toLowerCase() === colors.light.toLowerCase() &&
+      color.dark.toLowerCase() === colors.dark.toLowerCase()
+  )
 }
 
 export function getEventTimes(
