@@ -1,0 +1,171 @@
+import { VCalComponent } from '@common/features/Calendars/types/CalendarData'
+import { parseFetchedEvent } from '@common/features/Events/transformers/parseFetchedEvent'
+import { CalendarEvent } from '@common/types/EventsTypes'
+import {
+  readWallClock,
+  storedTimezone,
+  withStoredTimezones
+} from '@common/utils/timezone'
+import {
+  MAX_EXPANSION_COST,
+  vtimezoneExpansionCost
+} from '@common/utils/vtimezoneExpansionCost'
+import ICAL from 'ical.js'
+
+const CUSTOM_ZONE = 'Custom'
+
+const vtimezoneLines = (tzid: string, observances: string[][]): string[] => [
+  'BEGIN:VTIMEZONE',
+  `TZID:${tzid}`,
+  ...observances.flatMap(lines => [
+    'BEGIN:STANDARD',
+    ...lines,
+    'TZOFFSETFROM:+0200',
+    'TZOFFSETTO:+0100',
+    'END:STANDARD'
+  ]),
+  'END:VTIMEZONE'
+]
+
+const ics = (vtimezones: string[][]): string =>
+  [
+    'BEGIN:VCALENDAR',
+    ...vtimezones.flat(),
+    'BEGIN:VEVENT',
+    'UID:event-uid-1',
+    `DTSTART;TZID=${CUSTOM_ZONE}:20260908T100000`,
+    `DTEND;TZID=${CUSTOM_ZONE}:20260908T110000`,
+    'SUMMARY:Sync',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n')
+
+const event = {
+  uid: 'event-uid-1',
+  calId: 'u1/cal1',
+  URL: '/calendars/u1/cal1/event-uid-1.ics',
+  start: '',
+  attendee: []
+} as unknown as CalendarEvent
+
+const vtimezonesOf = (jcal: VCalComponent): VCalComponent[] =>
+  (jcal[2] as VCalComponent[]).filter(([name]) => name === 'vtimezone')
+
+const costOf = (observances: string[][]): number =>
+  vtimezoneExpansionCost(
+    new ICAL.Component(
+      ICAL.parse(vtimezoneLines(CUSTOM_ZONE, observances).join('\r\n'))
+    )
+  )
+
+const OUTLOOK_OBSERVANCE = [
+  'DTSTART:16010101T030000',
+  'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU'
+]
+
+describe('a VTIMEZONE too costly to expand', () => {
+  const costly: string[][] = [
+    ['DTSTART:16010101T000000', 'RRULE:FREQ=SECONDLY'],
+    ['DTSTART:16010101T000000', 'RRULE:FREQ=MINUTELY'],
+    ['DTSTART:16010101T000000', 'RRULE:FREQ=HOURLY;COUNT=2'],
+    ['DTSTART:16010101T000000', 'RRULE:FREQ=YEARLY;BYHOUR=1,2'],
+    ['DTSTART:16010101T000000', 'RRULE:FREQ=DAILY'],
+    ['DTSTART:00010101T000000', 'RRULE:FREQ=YEARLY;BYDAY=MO,TU']
+  ]
+
+  it.each(costly)('is refused before ical.js expands it: %s %s', (...lines) => {
+    const jcal = ICAL.parse(ics([vtimezoneLines(CUSTOM_ZONE, [lines])]))
+    const started = Date.now()
+
+    const parsed = parseFetchedEvent(event, jcal)
+
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(parsed.title).toBe('Sync')
+    // Read like a TZID without a VTIMEZONE
+    expect(new Date(parsed.start).toISOString()).toBe(
+      '2026-09-08T10:00:00.000Z'
+    )
+    withStoredTimezones(vtimezonesOf(jcal), () => {
+      expect(storedTimezone(CUSTOM_ZONE)).toBeUndefined()
+    })
+  })
+
+  it('counts the zones of the object against one budget', () => {
+    const affordable = Math.floor(
+      MAX_EXPANSION_COST / costOf([OUTLOOK_OBSERVANCE])
+    )
+    const zones = Array.from({ length: affordable + 1 }, (_, index) =>
+      vtimezoneLines(`Zone ${index}`, [OUTLOOK_OBSERVANCE])
+    )
+    const jcal = ICAL.parse(ics(zones))
+
+    withStoredTimezones(vtimezonesOf(jcal), () => {
+      expect(storedTimezone('Zone 0')).toBeDefined()
+      expect(storedTimezone(`Zone ${affordable - 1}`)).toBeDefined()
+      expect(storedTimezone(`Zone ${affordable}`)).toBeUndefined()
+    })
+  })
+})
+
+describe('a VTIMEZONE cheap to expand', () => {
+  it('still registers the zone of Outlook', () => {
+    const jcal = ICAL.parse(
+      ics([
+        vtimezoneLines(CUSTOM_ZONE, [
+          OUTLOOK_OBSERVANCE,
+          ['DTSTART:16010101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU']
+        ])
+      ])
+    )
+
+    const parsed = parseFetchedEvent(event, jcal)
+
+    expect(new Date(parsed.start).toISOString()).toBe(
+      '2026-09-08T09:00:00.000Z'
+    )
+  })
+
+  it('registers a bounded sub-yearly rule', () => {
+    expect(
+      costOf([['DTSTART:20200101T000000', 'RRULE:FREQ=DAILY;COUNT=10']])
+    ).toBe(10)
+    expect(
+      costOf([
+        ['DTSTART:16010101T000000', 'RRULE:FREQ=DAILY;UNTIL=16020101T000000Z']
+      ])
+    ).toBeLessThan(MAX_EXPANSION_COST)
+  })
+
+  it('counts every RDATE', () => {
+    expect(
+      costOf([
+        [
+          'DTSTART:20200101T000000',
+          'RDATE:20210101T000000,20220101T000000',
+          'RDATE:20230101T000000'
+        ]
+      ])
+    ).toBe(3)
+  })
+
+  it('reads an instant past the covered years without expanding to it', () => {
+    const jcal = ICAL.parse(
+      ics([vtimezoneLines(CUSTOM_ZONE, [OUTLOOK_OBSERVANCE])])
+    )
+
+    withStoredTimezones(vtimezonesOf(jcal), () => {
+      const coverage = vi.spyOn(
+        ICAL.Timezone.prototype as unknown as {
+          _ensureCoverage: (year: number) => void
+        },
+        '_ensureCoverage'
+      )
+
+      expect(
+        readWallClock('9999-01-15T10:00:00', CUSTOM_ZONE).toISOString()
+      ).toBe('9999-01-15T09:00:00.000Z')
+      expect(Math.max(...coverage.mock.calls.map(([year]) => year))).toBe(2200)
+      coverage.mockRestore()
+    })
+  })
+})
