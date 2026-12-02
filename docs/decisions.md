@@ -249,3 +249,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Julien Ficheux, in the plan of task 13 of [linagora/cozy-settings#925](https://github.com/linagora/cozy-settings/issues/925); the banner is its sub-task 13.1.
 - Why: the section needs no product decision, while the banner depends on its dismissal rules (what "Later" and the close button do, per device or per account).
 - Scope: desktop and mobile, settings page (`common/src/features/Settings`).
+
+## 2026-12-01, [UI] The event dialogs keep the footer spacing of `ResponsiveDialog`
+
+- Decision: the update and personal settings dialogs of an event no longer add their own side padding to the footer (`dialogPaddingStyles`, removed): like the creation dialog, their buttons line up with the edges of the fields, 32px from the dialog edges on desktop and 16px on mobile.
+- Decided by: claude, fix of [#2250](https://github.com/linagora/twake-calendar-frontend/issues/2250); to be confirmed in the review of the pull request.
+- Why: twake-mui already gives `DialogActions` a 32px side margin, and the padding added on top put the buttons 64px from the edges, inside the column of the fields.
+- Scope: `common/src/features/Events/EventUpdateModal.tsx` and `EventSettingsUpdateModal.tsx`.
