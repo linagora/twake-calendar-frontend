@@ -431,6 +431,11 @@
     "displayWeekNumbersUpdateError": "Die Anzeige der Kalenderwoche konnte nicht aktualisiert werden",
     "sync.empty": "Synchronisierungseinstellungen sind bald verfügbar",
     "calAndEvent": "Kalender und Termine",
+    "otherApps": {
+      "title": "Kalender in anderen Apps nutzen",
+      "description": "Synchronisieren Sie Ihre Termine mit Apple Kalender, Google Kalender, Outlook oder Thunderbird auf Ihrem Telefon oder Computer.",
+      "connect": "App verbinden"
+    },
     "showDeclinedEvent": "Abgelehnte Termine anzeigen",
     "hideDeclinedEventsUpdateError": "Das Ausblenden abgelehnter Termine konnte nicht aktualisiert werden.",
     "back": "Zurück zum Kalender",

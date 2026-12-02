@@ -431,6 +431,11 @@
     "displayWeekNumbersUpdateError": "No se ha podido actualizar la visualización del número de semana",
     "sync.empty": "Los ajustes de sincronización estarán disponibles próximamente",
     "calAndEvent": "Calendario y eventos",
+    "otherApps": {
+      "title": "Usar tu calendario en otras aplicaciones",
+      "description": "Sincroniza tus eventos con Apple Calendar, Google Calendar, Outlook o Thunderbird en tu teléfono o tu ordenador.",
+      "connect": "Conectar una aplicación"
+    },
     "showDeclinedEvent": "Mostrar los eventos rechazados",
     "hideDeclinedEventsUpdateError": "No se ha podido actualizar la ocultación de los eventos rechazados.",
     "back": "Volver al calendario",
