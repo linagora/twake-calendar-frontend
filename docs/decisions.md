@@ -172,6 +172,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the old per-row scan was quadratic, and opening the schedule of a busy week blocked the main thread for 5.5 s. FullCalendar replaces its event store whenever its events change, so the store tells when the index is stale. The rows keep comparing FullCalendar occurrences, as before, and do not need to match them against the inputs of the grid. Without the store, the index is built again for each row, which still costs one pass and no sort.
 - Scope: `common`, schedule (list) view on desktop and mobile.
 
+## 2026-11-27, [Tech] The schedule index only covers the days in view
+
+- Decision: the index of the first row of each day only lists the days of the displayed range (`calendar.view.activeStart` to `activeEnd`). Each event is clipped to that range before its days are enumerated, and the cache is kept per event store, time zone and displayed range.
+- Decided by: proposed in the fix of [#2237](https://github.com/linagora/twake-calendar-frontend/issues/2237), following the remediation of the issue; open to review.
+- Why: the server does not bound the span of an event. Enumerating every day of an invitation from year 1 to 9999 froze the tab of each attendee showing the schedule. Only days in view have rows, so the work is now bounded by the view and not by the data.
+- Scope: `common/src/components/Event/EventChip/scheduleFirstRows.ts`.
+
 ## 2026-11-25, [UI] The Drive picker skeleton comes from @linagora/twake-app-skeleton
 
 - Decision: the Drive picker dialog shows `DrivePickerSkeleton` of `@linagora/twake-app-skeleton/drive` until the intent is ready, in place of the local `PickerSkeleton`.
@@ -207,3 +214,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Proposed by: Twake Chat team, from the CodeRabbit review of PR #2218 (2026-11-27).
 - Why: the first occurrence the server returns may be cancelled while another invites the user; the page said the event was cancelled and dropped a valid invitation.
 - Scope: `pickEvent` (`common/src/features/intents/openEventIntent.ts`), package `common`.
+
+## 2026-11-27, [Tech] The apps load the `.u-*` utility classes of @linagora/twake-css
+
+- Decision: the private and public apps import `@linagora/twake-css/dist/utils.css` in their entry (`index.tsx`), so components can style themselves with the `.u-*` utility classes (for example `u-bdrs-6`, `u-fz-small`). `vars.css` is not imported: `TwakeMuiThemeProvider` emits the `--twake-*` variables those classes read.
+- Decided by: Camille Moussu, 2026-11-27, while restyling the sidebar create button ([#1287](https://github.com/linagora/twake-calendar-frontend/issues/1287)).
+- Why: the classes were used but had no effect, because the stylesheet was a dependency that no entry imported. These are the shared Twake utilities that replace those of cozy-ui.
+- Scope: `apps/private` and `apps/public`, desktop and mobile.
+
+## 2026-11-28, [Tech] An organizer or SENT-BY address that is not a plain local-part@domain has no domain
+
+- Decision: when the preview compares the domains of the `SENT-BY` and of the organizer (decision of 2026-11-25, "The preview warns of a SENT-BY outside the domain of the organizer"), each address is first percent-decoded (RFC 6068), then an address holding `?`, `#` or `%`, or not exactly one `@` with a non-empty local part and domain, has no domain, so the sender counts as external; so does an address whose escapes are malformed. `mailto:alice%2Bops@example.com` thus has the domain `example.com`.
+- Decided by: claude, applying the remediation of the twake-qa security review of 2026-11-28 (SEV-1, [#2241](https://github.com/linagora/twake-calendar-frontend/issues/2241)); to be confirmed in the review of the pull request.
+- Why: Twake Mail reads the ORGANIZER as a mailto URI and drops its hfields, so `ceo@company.example?x=@evil.example` is `ceo@company.example` for it, while the domain after the last `@` was `evil.example`, the domain of the sender, and the warning disappeared. Refusing such an address is simpler than reproducing the parsing of the backend. It can flag a valid address, for instance a local part quoted with `@` or `%` in it, or a double escape: the warning is then shown for a sender of the same domain, which is the safe side of the mistake. Decoding first keeps the common encoded addresses, such as plus-addressing written `%2B`, out of these false positives.
+- Scope: `common/src/utils/normalizeIdentity.ts`, event preview of `common` and `apps/public`.
