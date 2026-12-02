@@ -157,13 +157,40 @@ export type EventLookup =
   | { status: 'missing'; message: string }
   | { status: 'failed' }
 
+/**
+ * Whether the VEVENT is the master of its event (a series, or an event that
+ * does not repeat), not one of its occurrences. The lookup (getEventByUid)
+ * gives the master of a series as its first occurrence, as the grid draws it
+ * (#2247): `<uid>/<instant>`, with a RECURRENCE-ID, and the RRULE of the
+ * series, which an occurrence of a stored object never carries. Read again
+ * from the stored object, the master has its bare uid and no RECURRENCE-ID.
+ */
+export function isMaster(event: CalendarEvent): boolean {
+  return !event.recurrenceId || !!event.repetition?.freq
+}
+
+// The VEVENT a uid names in the events given: the master by its UID, whether
+// it is named as it is stored (`<uid>`) or as the lookup gives it
+// (`<uid>/<instant>`, isMaster)
+function findVevent(
+  events: CalendarEvent[],
+  picked: CalendarEvent
+): CalendarEvent | undefined {
+  if (!isMaster(picked)) return events.find(event => event.uid === picked.uid)
+  const uid = picked.uid.split('/')[0]
+  return events.find(
+    event => isMaster(event) && event.uid.split('/')[0] === uid
+  )
+}
+
 // The VEVENT is the one the card shows: the same title once trimmed (case
 // counts) and the same instant, whatever the offset, as its start (DTSTART
 // of a master, RECURRENCE-ID of an occurrence)
 function isCardEvent(event: CalendarEvent, expected: ExpectedEvent): boolean {
+  const start = isMaster(event) ? event.start : event.recurrenceId
   return (
     event.title?.trim() === expected.title.trim() &&
-    Date.parse(event.recurrenceId ?? event.start) === Date.parse(expected.start)
+    Date.parse(start ?? event.start) === Date.parse(expected.start)
   )
 }
 
@@ -193,15 +220,15 @@ export function cardCandidates(
   picked: CalendarEvent,
   email: string
 ): CalendarEvent[] {
-  if (!picked.recurrenceId) return events
+  if (isMaster(picked)) return events
   // The occurrence as these events hold it (read again, its organizer may
   // have renamed it since), none when it is gone
-  const occurrence = events.find(event => event.uid === picked.uid)
+  const occurrence = findVevent(events, picked)
   if (!occurrence) return []
   const invitedTo = events.filter(
-    event => event.recurrenceId && attendeeRowOf(event, email)
+    event => !isMaster(event) && attendeeRowOf(event, email)
   )
-  const masters = events.filter(event => !event.recurrenceId)
+  const masters = events.filter(isMaster)
   return invitedTo.length === 1 ? [occurrence, ...masters] : [occurrence]
 }
 
@@ -222,9 +249,9 @@ export function isStillInvited(
   picked: CalendarEvent,
   email: string
 ): boolean {
-  const target = events.find(event => event.uid === picked.uid)
+  const target = findVevent(events, picked)
   if (!target || !attendeeRowOf(target, email)) return false
-  const masters = events.filter(event => !event.recurrenceId)
+  const masters = events.filter(isMaster)
   return ![target, ...masters].some(isCancelled)
 }
 

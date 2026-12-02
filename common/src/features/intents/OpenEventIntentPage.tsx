@@ -209,7 +209,7 @@ export function OpenEventIntentPage({
   const { t } = useI18n()
   const lookup = useEventLookup(uid, expected)
   const [event, calendar] = useFoundEvent(lookup)
-  const replyToOccurrence = useReplyToOccurrence(uid)
+  const replyToOccurrence = useReplyToOccurrence(uid, event)
   // The uid comes from a message anyone writes: the reply goes at once only
   // when the event found is the one the card shows, else the user clicks it
   const isExpected = isExpectedLookup(lookup)

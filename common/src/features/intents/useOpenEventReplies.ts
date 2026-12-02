@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   cardCandidates,
   isExpectedEvent,
+  isMaster,
   isStillInvited,
   replyToSend,
   type ExpectedEvent,
@@ -37,20 +38,26 @@ const noop = (): void => {}
  * answered to a state setter, as an updater. The frame asks no question:
  * the reply goes to that occurrence alone (its RECURRENCE-ID, with the
  * address of the user, as the lookup checked it), then the event is loaded
- * again. A series whose master invites the user never asks: its master is
- * replied to as one.
+ * again. The master of a series, which the lookup gives as its first
+ * occurrence (isMaster), is replied to for the whole series.
  *
  * @returns the setter, whose promise ends once the event is loaded again
  *   (loaded or not: the reply confirmed is already in the store)
  */
-export function useReplyToOccurrence(uid: string): ReplyToOccurrence {
+export function useReplyToOccurrence(
+  uid: string,
+  event: CalendarEvent | undefined
+): ReplyToOccurrence {
   const dispatch = useAppDispatch()
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
   const reloadsRef = useRef(0)
+  const choice = event && isMaster(event) ? 'all' : 'solo'
   return useCallback(
     async (updater: unknown): Promise<void> => {
-      const afterChoice = (updater as () => (type: 'solo') => Promise<void>)()
-      await afterChoice('solo')
+      const afterChoice = (
+        updater as () => (type: 'solo' | 'all') => Promise<void>
+      )()
+      await afterChoice(choice)
       const order = ++reloadsRef.current
       const reload = getEventByUid({ userId, uid })
       // Two clicks reload the event at once, and each answer replaces the
@@ -70,7 +77,7 @@ export function useReplyToOccurrence(uid: string): ReplyToOccurrence {
         )
       )
     },
-    [dispatch, userId, uid]
+    [dispatch, userId, uid, choice]
   )
 }
 
