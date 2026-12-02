@@ -11,6 +11,7 @@ import { Avatar } from '@common/ds/Avatar/Avatar'
 import React, { useRef } from 'react'
 import { useAppSelector } from '@common/app/hooks'
 import { stringAvatar } from '@common/components/Event/utils/eventUtils'
+import { MIN_TEXT_CONTRAST } from '@common/utils/colorContrast'
 import { ErrorEventChip } from './ErrorEventChip'
 import {
   DisplayedIcons,
@@ -123,9 +124,15 @@ export const EventChip: React.FC<EventChipProps> = ({ arg, errorHandler }) => {
       bookingLinkColor
     )
     // getCardStyle paints the chips awaiting an answer white in both schemes
-    const bestColor = getBestColor(
-      effectiveColor,
+    const chipBackground =
       displayPartstat === 'NEEDS-ACTION' ? '#fff' : paperBackground
+    const bestColor = getBestColor(effectiveColor, chipBackground)
+    // The title and the start time are text: they need more contrast than the
+    // border
+    const textColor = getBestColor(
+      effectiveColor,
+      chipBackground,
+      MIN_TEXT_CONTRAST
     )
 
     // Icon display configuration
@@ -148,7 +155,7 @@ export const EventChip: React.FC<EventChipProps> = ({ arg, errorHandler }) => {
 
     // Style calculation
     const titleStyle = getTitleStyle(
-      bestColor,
+      textColor,
       displayPartstat,
       effectiveColor,
       isPrivate

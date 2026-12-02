@@ -14,6 +14,7 @@ import {
 } from '@mui/material/styles'
 import { Calendar } from '@common/types/CalendarTypes'
 import { getAccessiblePair } from '@common/utils/getAccessiblePair'
+import { MIN_TEXT_CONTRAST } from '@common/utils/colorContrast'
 
 vi.mock('@common/utils/getAccessiblePair', () => ({
   getAccessiblePair: vi.fn((color: string) =>
@@ -96,6 +97,23 @@ describe('getBestColor', () => {
         decomposeColor(darken(pastels[index], 0.6)).values.slice(0, 3)
       )
     })
+  })
+
+  it('reaches the text contrast when asked for a title color', () => {
+    const colors = { light: '#e1d0bf', dark: '#5a534c' }
+
+    const text = getBestColor(colors, '#fff', MIN_TEXT_CONTRAST)
+
+    expect(getContrastRatio(text, '#fff')).toBeGreaterThanOrEqual(4.5)
+    expect(hueOf(text)).toBeCloseTo(hueOf(colors.light), -1)
+  })
+
+  it('lightens the color to the text contrast on a dark background', () => {
+    const colors = { light: '#0654b1', dark: '#e6eefa' }
+
+    const text = getBestColor(colors, '#121212', MIN_TEXT_CONTRAST)
+
+    expect(getContrastRatio(text, '#121212')).toBeGreaterThanOrEqual(4.5)
   })
 
   it('does not tint a pale gray', () => {

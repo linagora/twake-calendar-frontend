@@ -4,15 +4,18 @@ import { EventDisplayInfo } from '@fullcalendar/react'
 import {
   Theme,
   alpha,
-  decomposeColor,
   getContrastRatio,
   getLuminance,
-  hslToRgb,
-  lighten,
   useColorScheme,
   useTheme
 } from '@linagora/twake-mui'
 import { getAccessiblePair } from '@common/utils/getAccessiblePair'
+import {
+  MIN_UI_CONTRAST,
+  darkenToContrast,
+  isColorless,
+  lightenToContrast
+} from '@common/utils/colorContrast'
 import { defaultColors } from '@common/utils/defaultColors'
 import CancelIcon from '@mui/icons-material/Cancel'
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined'
@@ -22,10 +25,6 @@ import React, { useLayoutEffect, useState } from 'react'
 import { EVENT_DURATION } from './EventChip'
 
 const COMPACT_WIDTH_THRESHOLD = 100
-const MIN_UI_CONTRAST = 3
-// Saturation given to a pale color darkened for a light background: below it
-// the darkened pastels all look the same gray-brown
-const MIN_DARKENED_SATURATION = 55
 
 export interface EventChipProps {
   arg: EventDisplayInfo
@@ -55,14 +54,21 @@ export function useSchemeBackground(key: 'default' | 'paper'): string {
   return theme.colorSchemes[resolvedMode]?.palette.background[key] ?? '#fff'
 }
 
+// The calendar color to draw on the background with at least minContrast:
+// MIN_UI_CONTRAST for borders and checkboxes, MIN_TEXT_CONTRAST for text
 export function getBestColor(
   colors: { light: string; dark: string },
-  background = '#fff'
+  background = '#fff',
+  minContrast = MIN_UI_CONTRAST
 ): string {
   if (!colors?.light || !colors?.dark) return colors?.light ?? colors?.dark
   try {
     if (getLuminance(background) < 0.5) {
-      return lightenToContrast(pickBestColor(colors, background), background)
+      return lightenToContrast(
+        pickBestColor(colors, background, minContrast),
+        background,
+        minContrast
+      )
     }
     // The dark pair of a pale custom color is darkened so much that every
     // pastel turns the same gray-brown: darken the color itself instead,
@@ -70,11 +76,11 @@ export function getBestColor(
     // their hand-picked dark pair
     if (
       !isDefaultColor(colors) &&
-      getContrastRatio(colors.light, background) < MIN_UI_CONTRAST
+      getContrastRatio(colors.light, background) < minContrast
     ) {
-      return darkenToContrast(colors.light, background)
+      return darkenToContrast(colors.light, background, minContrast)
     }
-    return pickBestColor(colors, background)
+    return pickBestColor(colors, background, minContrast)
   } catch {
     return colors.light
   }
@@ -82,7 +88,8 @@ export function getBestColor(
 
 function pickBestColor(
   colors: { light: string; dark: string },
-  background: string
+  background: string,
+  minContrast: number
 ): string {
   // getAccessiblePair falls back to white or black when it finds no tinted
   // pair: keep the calendar's hue rather than a colorless variant. The pair of
@@ -93,7 +100,7 @@ function pickBestColor(
     const hued = isColorless(colors.dark) ? colors.light : colors.dark
     if (
       getLuminance(background) < 0.5 ||
-      getContrastRatio(hued, background) >= MIN_UI_CONTRAST
+      getContrastRatio(hued, background) >= minContrast
     ) {
       return hued
     }
@@ -103,69 +110,12 @@ function pickBestColor(
   return contrastToDark > contrastToLight ? colors.dark : colors.light
 }
 
-// On a dark background, lighten the color until it reaches the 3:1 contrast
-// that WCAG asks of UI components, keeping its hue
-function lightenToContrast(color: string, background: string): string {
-  let lightened = color
-  for (
-    let coefficient = 0.1;
-    getContrastRatio(lightened, background) < MIN_UI_CONTRAST &&
-    coefficient < 1;
-    coefficient += 0.1
-  ) {
-    lightened = lighten(color, coefficient)
-  }
-  return lightened
-}
-
-// On a light background, lower the lightness of the color until it reaches the
-// 3:1 contrast that WCAG asks of UI components, keeping its hue and giving it
-// enough saturation to stay recognizable
-function darkenToContrast(color: string, background: string): string {
-  const [hue, saturation, lightness] = toHsl(color)
-  const tinted = isColorless(color)
-    ? saturation
-    : Math.max(saturation, MIN_DARKENED_SATURATION)
-  let darkened = color
-  for (
-    let level = Math.round(lightness);
-    level >= 0 && getContrastRatio(darkened, background) < MIN_UI_CONTRAST;
-    level--
-  ) {
-    darkened = hslToRgb(
-      `hsl(${Math.round(hue)}, ${Math.round(tinted)}%, ${level}%)`
-    )
-  }
-  return darkened
-}
-
-function toHsl(color: string): [number, number, number] {
-  const [r, g, b] = decomposeColor(color).values.map(value => value / 255)
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const lightness = (max + min) / 2
-  if (max === min) return [0, 0, lightness * 100]
-  const delta = max - min
-  const saturation =
-    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
-  let hue: number
-  if (max === r) hue = (g - b) / delta + (g < b ? 6 : 0)
-  else if (max === g) hue = (b - r) / delta + 2
-  else hue = (r - g) / delta + 4
-  return [hue * 60, saturation * 100, lightness * 100]
-}
-
 function isDefaultColor(colors: { light: string; dark: string }): boolean {
   return defaultColors.some(
     color =>
       color.light.toLowerCase() === colors.light.toLowerCase() &&
       color.dark.toLowerCase() === colors.dark.toLowerCase()
   )
-}
-
-function isColorless(color: string): boolean {
-  const [r, g, b] = decomposeColor(color).values
-  return Math.max(r, g, b) - Math.min(r, g, b) < 16
 }
 
 export function getEventTimes(
