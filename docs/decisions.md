@@ -121,3 +121,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: claude, applying the remediation of the twake-qa security review of 2026-12-02 (SEV-1, [#2257](https://github.com/linagora/twake-calendar-frontend/issues/2257)); to be confirmed in the review of the pull request.
 - Why: the organizer of an invitation writes its VTIMEZONEs, and ical.js expands their rules on the main thread with no limit: `FREQ=SECONDLY` from 1601 hung, then crashed, the tab of each attendee who opened the event. A zone of Outlook (two yearly observances from 1601) costs about 1,200 changes; ical.js expands about 50,000 a second, so the budget bounds the work at well under a second.
 - Scope: `common/src/utils/timezone.ts`, `common/src/utils/vtimezoneExpansionCost.ts`, every reader of a stored event in `common`, `apps/private` and `apps/public`.
+  
+## 2026-12-02, [Product] Settings link to application accounts
+
+- Decision: the Settings tab shows a "Use your calendar in other apps" section, under "Calendar and events", when the platform enables `settings.applicative-accounts.enabled`. "Connect an app" opens in a new tab the page set by `settings.applicative-accounts.url`, or else the creation page of Settings (`#/app-accounts/new`). "Copy CalDAV address" copies `DAV_BASE_URL`, the bare host the user guide gives. The section does not depend on the home banner of the mockup ("Your calendar on your phone"), which is a decision of its own.
+- Decided by: Julien Ficheux, in the plan of task 13 of [linagora/cozy-settings#925](https://github.com/linagora/cozy-settings/issues/925); the banner is its sub-task 13.1.
+- Why: the section needs no product decision, while the banner depends on its dismissal rules (what "Later" and the close button do, per device or per account).
+- Scope: desktop and mobile, settings page (`common/src/features/Settings`).

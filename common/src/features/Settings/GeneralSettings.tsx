@@ -5,6 +5,7 @@ import { ThemeSelector } from './ThemeSelector'
 import { TimezoneSelector } from './TimezoneSelector'
 import { WorkingDaysSettings } from './WorkingDaysSettings'
 import { CalendarEventsSettings } from './CalendarEventsSettings'
+import OtherAppsSettingsWrapper from './OtherAppsSettingsWrapper'
 
 interface GeneralSettingsProps {
   onLanguageError: () => void
@@ -56,6 +57,8 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
         onHideDeclinedEventsError={onHideDeclinedEventsError}
         onDisplayWeekNumbersError={onDisplayWeekNumbersError}
       />
+
+      <OtherAppsSettingsWrapper maxWidth={inputMinWidth} />
     </Box>
   )
 }

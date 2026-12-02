@@ -431,6 +431,11 @@
     "displayWeekNumbersUpdateError": "Échec de la mise à jour de l'affichage du numéro de la semaine",
     "sync.empty": "Paramètres de synchronisation à venir",
     "calAndEvent": "Calendrier et événements",
+    "otherApps": {
+      "title": "Utiliser votre calendrier dans d'autres applications",
+      "description": "Synchronisez vos événements avec Apple Calendar, Google Agenda, Outlook ou Thunderbird sur votre téléphone ou votre ordinateur.",
+      "connect": "Connecter une application"
+    },
     "showDeclinedEvent": "Afficher les événements déclinés",
     "hideDeclinedEventsUpdateError": "Échec de la mise à jour du masquage des événements déclinés.",
     "back": "Retour au calendrier",

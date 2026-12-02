@@ -431,6 +431,11 @@
     "displayWeekNumbersUpdateError": "Failed to update show week number",
     "sync.empty": "Sync settings coming soon",
     "calAndEvent": "Calendar and events",
+    "otherApps": {
+      "title": "Use your calendar in other apps",
+      "description": "Sync events with Apple Calendar, Google Calendar, Outlook or Thunderbird on your phone or computer.",
+      "connect": "Connect an app"
+    },
     "showDeclinedEvent": "Show declined events",
     "hideDeclinedEventsUpdateError": "Failed to update hide declined event.",
     "back": "Back to calendar",
