@@ -114,3 +114,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, after a user report that the shared calendars could no longer be told apart by their checkbox since [#1851](https://github.com/linagora/twake-calendar-frontend/pull/1851); the text target follows the review of [#2255](https://github.com/linagora/twake-calendar-frontend/pull/2255).
 - Why: darkening by 60 % gives about 7:1 where a UI component needs 3:1 (WCAG 1.4.11), and turns every pastel into a near-identical gray-brown. Lowering the lightness only as far as needed, with enough saturation, keeps each calendar recognizable and accessible. Text needs 4.5:1 (WCAG 1.4.3), so the same color stopping at 3:1 would make the titles harder to read than before.
 - Scope: `getBestColor` and `common/src/utils/colorContrast.ts` of `common`, calendar list of `apps/private`, event chips and booking link chips of `common`.
+
+## 2026-12-02, [Product] Settings link to application accounts
+
+- Decision: the Settings tab shows a "Use your calendar in other apps" section, under "Calendar and events", when the platform enables `settings.applicative-accounts.enabled`. "Connect an app" opens in a new tab the page set by `settings.applicative-accounts.url`, or else the creation page of Settings (`#/app-accounts/new`). "Copy CalDAV address" copies `DAV_BASE_URL`, the bare host the user guide gives. The section does not depend on the home banner of the mockup ("Your calendar on your phone"), which is a decision of its own.
+- Decided by: Julien Ficheux, in the plan of task 13 of [linagora/cozy-settings#925](https://github.com/linagora/cozy-settings/issues/925); the banner is its sub-task 13.1.
+- Why: the section needs no product decision, while the banner depends on its dismissal rules (what "Later" and the close button do, per device or per account).
+- Scope: desktop and mobile, settings page (`common/src/features/Settings`).

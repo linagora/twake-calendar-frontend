@@ -431,6 +431,11 @@
     "displayWeekNumbersUpdateError": "Не удалось обновить отображение номера недели",
     "sync.empty": "Настройки синхронизации скоро появятся",
     "calAndEvent": "Календарь и мероприятия",
+    "otherApps": {
+      "title": "Используйте календарь в других приложениях",
+      "description": "Синхронизируйте события с Apple Calendar, Google Календарём, Outlook или Thunderbird на телефоне или компьютере.",
+      "connect": "Подключить приложение"
+    },
     "showDeclinedEvent": "Показать отклонённые мероприятия",
     "hideDeclinedEventsUpdateError": "Не удалось обновить скрытие отклонённых событий.",
     "back": "Вернуться к календарю",
