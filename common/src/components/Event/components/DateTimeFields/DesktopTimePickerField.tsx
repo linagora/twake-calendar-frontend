@@ -30,6 +30,8 @@ export const DesktopTimePickerField: React.FC<TimePickerFieldProps> = ({
     slotProps={{
       openPickerButton: { sx: { display: 'none' } },
       popper: { sx: timePickerPopperSx },
+      // Keep focus in the input while the list is open
+      desktopTrapFocus: { disableEnforceFocus: true },
       field: getTimeFieldSlotProps(testId, hasError, label, false, errorId),
       textField: { disabled }
     }}
