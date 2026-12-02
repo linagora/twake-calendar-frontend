@@ -44,6 +44,61 @@ const openIntent = (): void => {
   )
 }
 
+// Chat asks for the reply `partstat`, from a card that shows `start`
+const openAskingReply = async (
+  start = CARD.start,
+  partstat = 'ACCEPTED'
+): Promise<void> => {
+  openIntent()
+  await answerHandshake({
+    uid: EVENT_UID,
+    partstat,
+    expected: { ...CARD, start }
+  })
+}
+
+// The reply to a whole series: shown in the preview, written once, on the
+// master, without « this occurrence or all of them? »
+const expectOneReplyOnMaster = async (
+  reply: 'ACCEPTED' | 'DECLINED'
+): Promise<void> => {
+  await findPreview()
+  await waitFor(() =>
+    expect(replyButton(reply)).toHaveAttribute('aria-pressed', 'true')
+  )
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await settle()
+  expect(writes()).toHaveLength(1)
+  expect(userReplyIn(written()[0])).toBe(reply)
+}
+
+// The body of the tests of a cancelled event, a whole one or an occurrence
+const saysCancelledThenCancels = async (
+  _: string,
+  stored: ReturnType<typeof calendarObject>,
+  data: unknown
+): Promise<void> => {
+  serve(stored)
+  const user = userEvent.setup()
+  openIntent()
+  await answerHandshake(data)
+
+  expect(
+    await screen.findByText(t('error.eventCanceled'), undefined, {
+      timeout: 10000
+    })
+  ).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Weekly sync' })).toBeNull()
+  // Told at once, or once the user closed the message
+  const close = screen.queryByRole('button', { name: t('actions.close') })
+  if (answers().length === 0 && close) await user.click(close)
+
+  await waitFor(() =>
+    expect(answers()).toEqual([[{ type: 'intent-intent-1:cancel' }, CHAT]])
+  )
+  expect(writes()).toEqual([])
+}
+
 describe('the events of other shapes Twake Chat opens', () => {
   beforeEach(resetServers)
   fakeTodayBeforeTheMeetings()
@@ -84,21 +139,16 @@ describe('the events of other shapes Twake Chat opens', () => {
   })
 
   describe('a recurring series', () => {
+    const seriesAndOccurrence = calendarObject(
+      { isSeries: true },
+      { recurrenceId: NEXT_WEEK, user: 'NEEDS-ACTION' }
+    )
+
     // The card of a series shows the start of its master, or of the
     // occurrence the message is about (its RECURRENCE-ID)
     it('sends the reply at once when the card shows the start of an occurrence of the series', async () => {
-      serve(
-        calendarObject(
-          { isSeries: true },
-          { recurrenceId: NEXT_WEEK, user: 'NEEDS-ACTION' }
-        )
-      )
-      openIntent()
-      await answerHandshake({
-        uid: EVENT_UID,
-        partstat: 'ACCEPTED',
-        expected: { ...CARD, start: NEXT_WEEK }
-      })
+      serve(seriesAndOccurrence)
+      await openAskingReply(NEXT_WEEK)
 
       await findPreview()
       await waitFor(() => expect(writes()).toHaveLength(1))
@@ -107,18 +157,8 @@ describe('the events of other shapes Twake Chat opens', () => {
     // CodeRabbit on PR #2218 (round 2): the WEEKLY rule generates every
     // Monday at 10:00 (IN_TWO_WEEKS among them); a Wednesday is none of them
     it('sends nothing, and shows the preview, when the card shows a start the series never has', async () => {
-      serve(
-        calendarObject(
-          { isSeries: true },
-          { recurrenceId: NEXT_WEEK, user: 'NEEDS-ACTION' }
-        )
-      )
-      openIntent()
-      await answerHandshake({
-        uid: EVENT_UID,
-        partstat: 'ACCEPTED',
-        expected: { ...CARD, start: '2026-12-02T10:00:00Z' }
-      })
+      serve(seriesAndOccurrence)
+      await openAskingReply('2026-12-02T10:00:00Z')
 
       await findPreview()
       await settle()
@@ -128,22 +168,9 @@ describe('the events of other shapes Twake Chat opens', () => {
 
     it('replies for the whole series without asking which occurrences: one reply, on the master, shown in the preview', async () => {
       serve(calendarObject({ isSeries: true }))
-      openIntent()
-      await answerHandshake({
-        uid: EVENT_UID,
-        partstat: 'ACCEPTED',
-        expected: CARD
-      })
+      await openAskingReply()
 
-      await findPreview()
-      await waitFor(() =>
-        expect(replyButton('ACCEPTED')).toHaveAttribute('aria-pressed', 'true')
-      )
-      // No « this occurrence or all of them? »
-      expect(screen.queryByRole('dialog')).toBeNull()
-      await settle()
-      expect(writes()).toHaveLength(1)
-      expect(userReplyIn(written()[0])).toBe('ACCEPTED')
+      await expectOneReplyOnMaster('ACCEPTED')
       expect(screen.getByText('2 yes, 1 waiting')).toBeInTheDocument()
 
       await closePreview()
@@ -151,27 +178,10 @@ describe('the events of other shapes Twake Chat opens', () => {
     })
 
     it('gives the reply to the occurrences of the series the user is invited to as well', async () => {
-      serve(
-        calendarObject(
-          { isSeries: true },
-          { recurrenceId: NEXT_WEEK, user: 'NEEDS-ACTION' }
-        )
-      )
-      openIntent()
-      await answerHandshake({
-        uid: EVENT_UID,
-        partstat: 'DECLINED',
-        expected: CARD
-      })
+      serve(seriesAndOccurrence)
+      await openAskingReply(CARD.start, 'DECLINED')
 
-      await findPreview()
-      await waitFor(() =>
-        expect(replyButton('DECLINED')).toHaveAttribute('aria-pressed', 'true')
-      )
-      expect(screen.queryByRole('dialog')).toBeNull()
-      await settle()
-      expect(writes()).toHaveLength(1)
-      expect(userReplyIn(written()[0])).toBe('DECLINED')
+      await expectOneReplyOnMaster('DECLINED')
       expect(userReplyIn(written()[0], NEXT_WEEK)).toBe('DECLINED')
     })
   })
@@ -195,12 +205,7 @@ describe('the events of other shapes Twake Chat opens', () => {
       'records the reply asked for that occurrence and shows it once the event is loaded again (%s)',
       async (_, stored, start) => {
         serve(stored)
-        openIntent()
-        await answerHandshake({
-          uid: EVENT_UID,
-          partstat: 'ACCEPTED',
-          expected: { ...CARD, start }
-        })
+        await openAskingReply(start)
 
         await findPreview()
         await waitFor(() => expect(written().length).toBeGreaterThan(0))
@@ -236,12 +241,7 @@ describe('the events of other shapes Twake Chat opens', () => {
             { recurrenceId: IN_TWO_WEEKS, user: 'NEEDS-ACTION' }
           )
         )
-        openIntent()
-        await answerHandshake({
-          uid: EVENT_UID,
-          partstat: 'ACCEPTED',
-          expected: { ...CARD, start: cardStart }
-        })
+        await openAskingReply(cardStart)
 
         await findPreview()
         await waitFor(() => expect(written().length).toBeGreaterThan(0))
@@ -322,12 +322,7 @@ describe('the events of other shapes Twake Chat opens', () => {
         ;(fetchEventJCal as Mock).mockImplementation(async () =>
           structuredClone(now)
         )
-        openIntent()
-        await answerHandshake({
-          uid: EVENT_UID,
-          partstat: 'ACCEPTED',
-          expected: { ...CARD, start }
-        })
+        await openAskingReply(start)
 
         await screen.findByRole(
           'button',
@@ -352,12 +347,7 @@ describe('the events of other shapes Twake Chat opens', () => {
           { recurrenceId: IN_TWO_WEEKS, user: 'NEEDS-ACTION' }
         )
       )
-      openIntent()
-      await answerHandshake({
-        uid: EVENT_UID,
-        partstat: 'ACCEPTED',
-        expected: CARD
-      })
+      await openAskingReply()
 
       await findPreview()
       await settle()
@@ -395,30 +385,7 @@ describe('the events of other shapes Twake Chat opens', () => {
       ]
     ])(
       'says the event was cancelled, writes nothing, then cancels the intent, when that occurrence is cancelled (%s)',
-      async (_, stored, data) => {
-        serve(stored)
-        const user = userEvent.setup()
-        openIntent()
-        await answerHandshake(data)
-
-        expect(
-          await screen.findByText(t('error.eventCanceled'), undefined, {
-            timeout: 10000
-          })
-        ).toBeVisible()
-        expect(
-          screen.queryByRole('heading', { name: 'Weekly sync' })
-        ).toBeNull()
-        const close = screen.queryByRole('button', { name: t('actions.close') })
-        if (answers().length === 0 && close) await user.click(close)
-
-        await waitFor(() =>
-          expect(answers()).toEqual([
-            [{ type: 'intent-intent-1:cancel' }, CHAT]
-          ])
-        )
-        expect(writes()).toEqual([])
-      }
+      saysCancelledThenCancels
     )
 
     // CodeRabbit on PR #2218 (openEventIntent.ts:266, pickEvent): with no
@@ -453,39 +420,17 @@ describe('the events of other shapes Twake Chat opens', () => {
   })
 
   describe('a cancelled event', () => {
+    const cancelled = calendarObject({ status: 'CANCELLED' })
     it.each([
-      ['without a reply asked', { uid: EVENT_UID }],
+      ['without a reply asked', cancelled, { uid: EVENT_UID }],
       [
         'with a reply asked',
+        cancelled,
         { uid: EVENT_UID, partstat: 'ACCEPTED', expected: CARD }
       ]
     ])(
       'says the event was cancelled, writes nothing, then cancels the intent (%s)',
-      async (_, data) => {
-        serve(calendarObject({ status: 'CANCELLED' }))
-        const user = userEvent.setup()
-        openIntent()
-        await answerHandshake(data)
-
-        expect(
-          await screen.findByText(t('error.eventCanceled'), undefined, {
-            timeout: 10000
-          })
-        ).toBeVisible()
-        expect(
-          screen.queryByRole('heading', { name: 'Weekly sync' })
-        ).toBeNull()
-        // Told at once, or once the user closed the message
-        const close = screen.queryByRole('button', { name: t('actions.close') })
-        if (answers().length === 0 && close) await user.click(close)
-
-        await waitFor(() =>
-          expect(answers()).toEqual([
-            [{ type: 'intent-intent-1:cancel' }, CHAT]
-          ])
-        )
-        expect(writes()).toEqual([])
-      }
+      saysCancelledThenCancels
     )
   })
 
