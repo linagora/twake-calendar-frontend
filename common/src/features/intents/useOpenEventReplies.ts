@@ -52,7 +52,7 @@ export function useReplyToOccurrence(uid: string): ReplyToOccurrence {
       const afterChoice = (updater as () => (type: 'solo') => Promise<void>)()
       await afterChoice('solo')
       const order = ++reloadsRef.current
-      const reload = getEventByUid({ userId, uid })
+      const reload = getEventByUid({ userId, uid, asStored: true })
       // Two clicks reload the event at once, and each answer replaces the
       // event in the store (getEventByUid, shared with the rest of Calendar).
       // A newer reload starts once the newer reply was answered, which the

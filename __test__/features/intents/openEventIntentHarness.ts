@@ -339,6 +339,8 @@ export type Vevent = {
   user?: Reply | null
   recurrenceId?: string
   isSeries?: boolean
+  /** Occurrences the series leaves out (EXDATE) */
+  exdates?: string[]
   status?: string
   title?: string
   /** Other attendees, beside Bob, the user and Carol: [address, reply] */
@@ -355,6 +357,7 @@ const vevent = ({
   user = 'NEEDS-ACTION',
   recurrenceId,
   isSeries = false,
+  exdates = [],
   status,
   title = 'Weekly sync',
   others = []
@@ -372,6 +375,7 @@ const vevent = ({
       ['dtstart', {}, 'date-time', start],
       ['dtend', {}, 'date-time', end],
       ...(isSeries ? [['rrule', {}, 'recur', { freq: 'WEEKLY' }]] : []),
+      ...exdates.map(date => ['exdate', {}, 'date-time', date]),
       ...(status ? [['status', {}, 'text', status]] : []),
       ['organizer', { cn: 'Bob' }, 'cal-address', 'mailto:bob@example.com'],
       [

@@ -237,6 +237,28 @@ describe('getEventByUid on a recurring series', () => {
     expect(storedKeys(store)).toEqual([])
   })
 
+  it.each([
+    ['present', [master()]],
+    [
+      'excluded',
+      [master([['exdate', tzid, 'date-time', '2027-01-25T03:00:00']])]
+    ],
+    ['overridden', [master(), firstOverride()]]
+  ])(
+    'returns the master under its bare uid, asked as stored, when the first occurrence is %s',
+    async (_, vevents) => {
+      fetchEventByUid.mockResolvedValue(found(vevents))
+
+      const result = await storeFactory()
+        .dispatch(getEventByUid({ userId: 'dave', uid: UID, asStored: true }))
+        .unwrap()
+
+      const stored = result?.events.find(event => event.uid === UID)
+      expect(stored?.recurrenceId).toBeUndefined()
+      expect(stored?.repetition?.freq).toBe('daily')
+    }
+  )
+
   it('stores a non recurring event under its uid', async () => {
     fetchEventByUid.mockResolvedValue(
       found([
