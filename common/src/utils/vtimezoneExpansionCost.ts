@@ -48,20 +48,28 @@ function weekdayCount(byDay: string[], perScope: number): number {
     .reduce((sum, count) => sum + count, 0)
 }
 
-// An upper bound of the days a period of the rule selects
-function daysPerPeriod(recur: ICAL.Recur): number {
-  const { parts, freq } = recur
-  const daySelectors =
-    partLength(parts, 'BYMONTHDAY') + partLength(parts, 'BYYEARDAY')
-  if (daySelectors) return daySelectors
-  if (freq === 'DAILY') return 1
-  if (freq === 'WEEKLY') return partLength(parts, 'BYDAY') || 1
+// The days a BYMONTHDAY or BYYEARDAY part selects, 0 without such a part
+const selectedDays = (parts: RecurParts): number =>
+  partLength(parts, 'BYMONTHDAY') + partLength(parts, 'BYYEARDAY')
+
+// An upper bound of the days a period of a MONTHLY or YEARLY rule selects
+// through its BYDAY and BYWEEKNO parts
+function weekBasedDays({ parts, freq }: ICAL.Recur): number {
   const monthScope = freq === 'MONTHLY' || partLength(parts, 'BYMONTH') > 0
-  const byDay = parts.BYDAY ?? []
   const perScope = monthScope ? WEEKDAYS_PER_MONTH : WEEKDAYS_PER_YEAR
   const weeks = partLength(parts, 'BYWEEKNO')
+  const byDay = parts.BYDAY ?? []
   if (byDay.length) return weekdayCount(byDay, weeks || perScope)
   return weeks ? weeks * 7 : 1
+}
+
+// An upper bound of the days a period of the rule selects
+function daysPerPeriod(recur: ICAL.Recur): number {
+  const days = selectedDays(recur.parts)
+  if (days) return days
+  if (recur.freq === 'DAILY') return 1
+  if (recur.freq === 'WEEKLY') return partLength(recur.parts, 'BYDAY') || 1
+  return weekBasedDays(recur)
 }
 
 // An upper bound of the occurrences of the rule in a year
