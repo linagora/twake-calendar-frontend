@@ -94,6 +94,32 @@ describe('the event Twake Chat opens, found in a calendar delegated to the user'
     expect(userReplyIn(last, NEXT_WEEK, ALICE)).toBe('NEEDS-ACTION')
   })
 
+  // CodeRabbit on PR #2264: the lookup gives the master as its first
+  // occurrence; its reply goes to the whole series, still as the user's
+  it('sends the reply asked as the reply of the user, not of the owner of the calendar, for a whole series', async () => {
+    serve(
+      calendarObject(
+        { isSeries: true, others: [[ALICE, 'NEEDS-ACTION']] },
+        { recurrenceId: NEXT_WEEK, others: [[ALICE, 'NEEDS-ACTION']] }
+      ),
+      inSharedCalendar
+    )
+    openIntentWith(true)
+    await answerHandshake({
+      uid: EVENT_UID,
+      partstat: 'ACCEPTED',
+      expected: CARD
+    })
+
+    await findPreview()
+    await waitFor(() => expect(written()).toHaveLength(1))
+    const [reply] = written()
+    expect(userReplyIn(reply)).toBe('ACCEPTED')
+    expect(userReplyIn(reply, NEXT_WEEK)).toBe('ACCEPTED')
+    expect(userReplyIn(reply, undefined, ALICE)).toBe('NEEDS-ACTION')
+    expect(userReplyIn(reply, NEXT_WEEK, ALICE)).toBe('NEEDS-ACTION')
+  })
+
   it.each([
     ['an event', calendarObject({ others: [[ALICE, 'NEEDS-ACTION']] })],
     [

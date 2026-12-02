@@ -5,7 +5,10 @@ import {
 } from '@common/features/Calendars/services/getEventByUidAsync'
 import type { RejectedError } from '@common/features/Calendars/types/RejectedError'
 import type { userAttendee } from '@common/features/User/models/attendee'
-import type { CalendarEvent } from '@common/types/EventsTypes'
+import type {
+  CalendarEvent,
+  ContextualizedEvent
+} from '@common/types/EventsTypes'
 import { normalizeIdentity } from '@common/utils/normalizeIdentity'
 import { isIntent, NEW_EVENT_INTENT } from './newEventIntent'
 
@@ -167,6 +170,23 @@ export type EventLookup =
  */
 export function isMaster(event: CalendarEvent): boolean {
   return !event.recurrenceId || !!event.repetition?.freq
+}
+
+/**
+ * The event as OPEN replies to it: the master of a series (isMaster) as one
+ * event, not as an occurrence, though the lookup names it `<uid>/<instant>`.
+ * handleRSVPClick then patches the row of the signed-in user in every
+ * VEVENT of the series and stores the reply confirmed, as it did when the
+ * lookup gave the master its bare uid; the path of a whole series ("all")
+ * would write the row of the owner of a delegated calendar, and store
+ * nothing. Used by useAskedReply and OpenEventIntentPage.
+ */
+export function asReplied(
+  contextualizedEvent: ContextualizedEvent
+): ContextualizedEvent {
+  return isMaster(contextualizedEvent.event)
+    ? { ...contextualizedEvent, isRecurring: false }
+    : contextualizedEvent
 }
 
 // The VEVENT a uid names in the events given: the master by its UID, whether

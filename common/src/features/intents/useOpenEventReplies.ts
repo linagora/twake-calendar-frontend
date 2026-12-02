@@ -14,9 +14,9 @@ import type { CalendarEvent } from '@common/types/EventsTypes'
 import type { UnknownAction } from '@reduxjs/toolkit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  asReplied,
   cardCandidates,
   isExpectedEvent,
-  isMaster,
   isStillInvited,
   replyToSend,
   type ExpectedEvent,
@@ -38,26 +38,20 @@ const noop = (): void => {}
  * answered to a state setter, as an updater. The frame asks no question:
  * the reply goes to that occurrence alone (its RECURRENCE-ID, with the
  * address of the user, as the lookup checked it), then the event is loaded
- * again. The master of a series, which the lookup gives as its first
- * occurrence (isMaster), is replied to for the whole series.
+ * again. A series whose master invites the user never asks: OPEN replies to
+ * its master as one event (asReplied).
  *
  * @returns the setter, whose promise ends once the event is loaded again
  *   (loaded or not: the reply confirmed is already in the store)
  */
-export function useReplyToOccurrence(
-  uid: string,
-  event: CalendarEvent | undefined
-): ReplyToOccurrence {
+export function useReplyToOccurrence(uid: string): ReplyToOccurrence {
   const dispatch = useAppDispatch()
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
   const reloadsRef = useRef(0)
-  const choice = event && isMaster(event) ? 'all' : 'solo'
   return useCallback(
     async (updater: unknown): Promise<void> => {
-      const afterChoice = (
-        updater as () => (type: 'solo' | 'all') => Promise<void>
-      )()
-      await afterChoice(choice)
+      const afterChoice = (updater as () => (type: 'solo') => Promise<void>)()
+      await afterChoice('solo')
       const order = ++reloadsRef.current
       const reload = getEventByUid({ userId, uid })
       // Two clicks reload the event at once, and each answer replaces the
@@ -77,7 +71,7 @@ export function useReplyToOccurrence(
         )
       )
     },
-    [dispatch, userId, uid, choice]
+    [dispatch, userId, uid]
   )
 }
 
@@ -166,7 +160,7 @@ export function useAskedReply(
       }
       await handleRSVPClick(
         reply,
-        createEventContext(event, calendar, user),
+        asReplied(createEventContext(event, calendar, user)),
         user,
         updater => {
           followUp = replyToOccurrence(updater)
