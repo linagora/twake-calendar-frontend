@@ -1,7 +1,7 @@
 import { ResponsiveDialog } from '@common/components/Dialog'
 import * as dynamicPosition from '@common/components/Dialog/useDynamicPosition'
 import { Button, TextField, TwakeMuiThemeProvider } from '@linagora/twake-mui'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import React from 'react'
 
 vi.mock('twake-i18n', () => ({
@@ -629,6 +629,30 @@ describe('ResponsiveDialog', () => {
 
       expect(inner.style.transform).toBe('translate(50px, 20px)')
     })
+
+    it('keeps its dragged place while it closes', () => {
+      const dialog = (open: boolean): React.JSX.Element => (
+        <TwakeMuiThemeProvider>
+          <ResponsiveDialog
+            open={open}
+            onClose={mockOnClose}
+            title="Moved"
+            draggable
+          >
+            <div>Content</div>
+          </ResponsiveDialog>
+        </TwakeMuiThemeProvider>
+      )
+      const { rerender } = render(dialog(true))
+      const paper = paperOf('Moved')
+
+      press(titleOf('Moved'))
+      moveTo(paper, 150)
+      pointer('pointerup', paper)
+      rerender(dialog(false))
+
+      expect(paper.style.transform).toBe('translate(50px, 20px)')
+    })
   })
 
   describe('fullscreen-view body class', () => {
@@ -723,6 +747,41 @@ describe('ResponsiveDialog', () => {
       expect(document.body).not.toHaveClass('fullscreen-view')
     })
   })
+  it('closes where it stands when closing clears its anchor', async () => {
+    const position = vi
+      .spyOn(dynamicPosition, 'default')
+      .mockReturnValue({ top: 120, left: 280 })
+    // The calendar closes the new event form by clearing its anchor, which
+    // turns the dynamic positioning off in the same render
+    const dialog = (open: boolean): React.JSX.Element => (
+      <TwakeMuiThemeProvider>
+        <ResponsiveDialog
+          open={open}
+          onClose={mockOnClose}
+          title="New event"
+          dynamicPositioning={open}
+        >
+          <div>Event details</div>
+        </ResponsiveDialog>
+      </TwakeMuiThemeProvider>
+    )
+
+    try {
+      const { rerender } = render(dialog(true))
+      const paper = screen.getByRole('dialog', { name: 'New event' })
+      expect(paper).toHaveStyle({ left: '280px' })
+
+      rerender(dialog(false))
+
+      // No fade out from the centre of the screen: it leaves at once
+      await waitFor(() => expect(paper).not.toBeInTheDocument(), {
+        timeout: 100
+      })
+    } finally {
+      position.mockRestore()
+    }
+  })
+
   it('takes the focus and closes on Escape while its position is pending', () => {
     // Positions come from an animation frame: the dialog opens without one
     const position = vi.spyOn(dynamicPosition, 'default').mockReturnValue(null)
