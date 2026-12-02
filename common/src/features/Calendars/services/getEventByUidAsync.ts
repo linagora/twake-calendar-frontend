@@ -30,10 +30,22 @@ export const getEventByUidThunk = (create: ReducerCreators<CalendarState>) =>
   create.asyncThunk<
     FoundEvent | null,
     // calId: the only calendar the event may belong to (the embed route)
-    { userId: string; uid: string; calId?: string; signal?: AbortSignal },
+    // asStored: keep the VEVENTs as the server holds them, a series master
+    // included, for the page that replies to an event (the OPEN intent): its
+    // store has no grid to draw a master twice
+    {
+      userId: string
+      uid: string
+      calId?: string
+      asStored?: boolean
+      signal?: AbortSignal
+    },
     { rejectValue: RejectedError }
   >(
-    async ({ userId, uid, calId, signal }, { rejectWithValue, getState }) => {
+    async (
+      { userId, uid, calId, asStored, signal },
+      { rejectWithValue, getState }
+    ) => {
       const listed = Object.values((getState() as RootState).calendars.list)
       const calendars = calId ? listed.filter(cal => cal.id === calId) : listed
       try {
@@ -48,7 +60,8 @@ export const getEventByUidThunk = (create: ReducerCreators<CalendarState>) =>
         if (found && isCanceled(found, uid)) {
           return rejectWithValue({ message: EVENT_CANCELED_ERROR })
         }
-        return found && { ...found, events: asGridEvents(found.events) }
+        if (!found || asStored) return found
+        return { ...found, events: asGridEvents(found.events) }
       } catch (err) {
         return rejectWithValue(toRejectedError(err))
       }
@@ -155,7 +168,8 @@ function isCanceled({ events }: FoundEvent, uid: string): boolean {
 }
 
 // The lookup reads the stored calendar object: a series comes as its master
-// (RRULE, no RECURRENCE-ID) plus its overrides. The grid never stores a master:
+// (RRULE, no RECURRENCE-ID) plus its overrides. Unless asked `asStored`, it
+// is handed to the grid, which never stores a master:
 // the period loader gets every occurrence, the first one included, from an
 // expanded REPORT and keys it `<uid>/<instant>`. Kept under its bare uid, the
 // master would be drawn a second time over its first occurrence (#2247): it

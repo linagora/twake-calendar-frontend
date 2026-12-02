@@ -184,6 +184,39 @@ describe('the events of other shapes Twake Chat opens', () => {
       await expectOneReplyOnMaster('DECLINED')
       expect(userReplyIn(written()[0], NEXT_WEEK)).toBe('DECLINED')
     })
+
+    // The master invites the user and still gets the one reply when its first
+    // occurrence (the start the card shows) is left out or has an override of
+    // its own: the series is not read as the occurrences the user is in
+    it.each([
+      ['excluded', calendarObject({ isSeries: true, exdates: [CARD.start] })],
+      [
+        'overridden',
+        calendarObject(
+          { isSeries: true },
+          { recurrenceId: CARD.start, user: 'NEEDS-ACTION' }
+        )
+      ]
+    ])(
+      'replies for the whole series on its master, without the question, when its first occurrence is %s',
+      async (_, stored) => {
+        serve(stored)
+        await openAskingReply()
+
+        await expectOneReplyOnMaster('ACCEPTED')
+      }
+    )
+
+    it('writes one reply on the master, without the question, when the user clicks one in the preview of a series', async () => {
+      serve(calendarObject({ isSeries: true, exdates: [CARD.start] }))
+      openIntent()
+      await answerHandshake({ uid: EVENT_UID })
+      await findPreview()
+
+      await userEvent.setup().click(replyButton('DECLINED'))
+
+      await expectOneReplyOnMaster('DECLINED')
+    })
   })
 
   describe('a user invited to one occurrence of a series only', () => {

@@ -14,7 +14,9 @@ import {
 /**
  * Looks the event up by its UID in the calendars of the user, once, with
  * the thunk of the `/events/:uid` link (getEventByUid, which puts it in the
- * store). In an Effect, as it talks to the calendar server; the ref keeps it
+ * store) asked `asStored`: a series comes with its master, which the reply
+ * goes to (the grid, not shown here, would have it as its first occurrence).
+ * In an Effect, as it talks to the calendar server; the ref keeps it
  * to once under StrictMode. Used by OpenEventIntentPage.
  */
 export function useEventLookup(
@@ -29,7 +31,7 @@ export function useEventLookup(
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
-    dispatch(getEventByUid({ userId, uid }))
+    dispatch(getEventByUid({ userId, uid, asStored: true }))
       .unwrap()
       .then(found => setLookup(foundLookup(found, uid, email, expected)))
       // unwrap rejects with the rejected value of the thunk
