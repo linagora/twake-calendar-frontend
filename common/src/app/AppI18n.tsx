@@ -65,6 +65,7 @@ export function AppI18n({ children }: { children: ReactNode }): JSX.Element {
       dictRequire={(lang: keyof typeof locale) => locale[lang]}
       lang={lang}
       locales={dateLocales}
+      overrides={window.I18N_OVERRIDES}
     >
       {children}
     </I18n>

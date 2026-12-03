@@ -19,6 +19,7 @@
 .env.test.js
 .env.production.js
 appList.js
+i18n-overrides.js
 
 npm-debug.log*
 yarn-debug.log*

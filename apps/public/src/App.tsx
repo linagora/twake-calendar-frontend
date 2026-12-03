@@ -72,6 +72,7 @@ export default function App(): JSX.Element {
         dictRequire={(lang: keyof typeof locale) => locale[lang]}
         lang={lang}
         locales={dateLocales}
+        overrides={window.I18N_OVERRIDES}
       >
         <PublicLanguageContext.Provider
           value={{
