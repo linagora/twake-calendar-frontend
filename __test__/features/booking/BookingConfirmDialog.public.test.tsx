@@ -61,4 +61,62 @@ describe('BookingConfirmDialog visitor form (#1792)', () => {
       ).toHaveFocus()
     )
   })
+
+  it('shows every error at once on a refused Confirm', async () => {
+    renderDialog()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'booking.confirm.button' })
+    )
+
+    const name = screen.getByRole('textbox', { name: 'booking.form.name' })
+    await waitFor(() => expect(name).toHaveFocus())
+    expect(name).toHaveAccessibleDescription('booking.error.nameRequired')
+    expect(
+      screen.getByRole('textbox', { name: 'booking.form.email' })
+    ).toHaveAccessibleDescription('booking.error.emailRequired')
+  })
+
+  it('checks the email when it is left, not while typing', () => {
+    renderDialog()
+
+    const email = screen.getByRole('textbox', { name: 'booking.form.email' })
+    expect(email).toHaveAttribute('inputmode', 'email')
+
+    fireEvent.change(email, { target: { value: 'd' } })
+    expect(email).not.toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(email, { target: { value: 'dana@' } })
+    fireEvent.blur(email)
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(email).toHaveAccessibleDescription(
+      'peopleSearch.invalidEmail'.replace('%{email}', 'dana@')
+    )
+
+    // Once in error, the field is checked again on each change
+    fireEvent.change(email, { target: { value: 'dana@example.org' } })
+    expect(email).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('does not flag an empty email when it is left', () => {
+    renderDialog()
+
+    const email = screen.getByRole('textbox', { name: 'booking.form.email' })
+    fireEvent.focus(email)
+    fireEvent.blur(email)
+    expect(email).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('clears the name error as soon as a name is typed', async () => {
+    renderDialog()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'booking.confirm.button' })
+    )
+    const name = screen.getByRole('textbox', { name: 'booking.form.name' })
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'))
+
+    fireEvent.change(name, { target: { value: 'D' } })
+    expect(name).not.toHaveAttribute('aria-invalid', 'true')
+  })
 })

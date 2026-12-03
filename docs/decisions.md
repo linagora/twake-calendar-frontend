@@ -263,3 +263,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: claude, fix of [#2250](https://github.com/linagora/twake-calendar-frontend/issues/2250); to be confirmed in the review of the pull request.
 - Why: twake-mui already gives `DialogActions` a 32px side margin, and the padding added on top put the buttons 64px from the edges, inside the column of the fields.
 - Scope: `common/src/features/Events/EventUpdateModal.tsx` and `EventSettingsUpdateModal.tsx`.
+## 2026-12-01, [UX] The desktop booking page header does not write the host name
+
+- Decision: point 1 of [#1832](https://github.com/linagora/twake-calendar-frontend/issues/1832) is not applied. The desktop header of the public booking page keeps the host's avatar alone, with the name in its tooltip; the name shows in the dialog once a slot is picked. The labels and validation timing of the booking form are applied.
+- Decided by: Camille Moussu, 2026-12-01.
+- Why: not stated.
+- Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
