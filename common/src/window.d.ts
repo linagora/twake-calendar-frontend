@@ -38,6 +38,8 @@ declare global {
 
     DEBUG: boolean
     LANG: string
+    // Texts of the deployment, per language, from the optional i18n-overrides.js
+    I18N_OVERRIDES?: Record<string, Record<string, unknown>>
 
     WEBSOCKET_URL: string
     WS_DEBOUNCE_PERIOD_MS: number
