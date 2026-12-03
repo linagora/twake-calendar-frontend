@@ -4,6 +4,11 @@ import type { AppDispatch } from '@common/app/store'
 import type { Calendar } from '@common/types/CalendarTypes'
 import { renderHook, waitFor } from '@testing-library/react'
 
+vi.mock('@common/features/Calendars/CalendarSlice', () => ({
+  getEventByUid: vi.fn((arg: unknown) => ({ type: 'getEventByUid', arg })),
+  getEvent: vi.fn((arg: unknown) => ({ type: 'getEvent', arg }))
+}))
+
 const calendars = {
   'team1/team1': { id: 'team1/team1' },
   'alice/alice': { id: 'alice/alice' }
@@ -81,5 +86,125 @@ describe('useOpenEventFromUrl on the embed route', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(dispatch).not.toHaveBeenCalled()
     expect(sessionStorage.getItem(PENDING_EVENT_UID_KEY)).toBe('other')
+  })
+})
+
+describe('useOpenEventFromUrl on a recurring event deep link', () => {
+  const OCC = 'series1/20261209T090000Z'
+  const CAL = 'alice/alice'
+  const withEvent = (event: Record<string, unknown>) =>
+    ({
+      [CAL]: { id: CAL, events: { [OCC]: { uid: OCC, calId: CAL, ...event } } }
+    }) as unknown as Record<string, Calendar>
+
+  const openByDeepLink = async (initial: Record<string, Calendar>) => {
+    sessionStorage.setItem(PENDING_EVENT_UID_KEY, 'series1')
+    const dispatch = vi.fn((action: unknown) => {
+      const { type } = action as { type: string }
+      return type === 'getEventByUid'
+        ? {
+            unwrap: () =>
+              Promise.resolve({ calId: CAL, events: [{ uid: OCC }] })
+          }
+        : undefined
+    }) as unknown as AppDispatch
+    const setOpenEventDisplay = vi.fn()
+    const hook = renderHook(
+      ({
+        calendars,
+        displayedEventUid = OCC
+      }: {
+        calendars: Record<string, Calendar>
+        displayedEventUid?: string | null
+      }) =>
+        useOpenEventFromUrl({
+          userId: 'user1',
+          calendars,
+          dispatch,
+          setEventDisplayedId: vi.fn(),
+          setEventDisplayedCalId: vi.fn(),
+          setEventDisplayedTemp: vi.fn(),
+          setOpenEventDisplay,
+          displayedEventUid
+        } as Parameters<typeof useOpenEventFromUrl>[0]),
+      { initialProps: { calendars: initial } as {
+          calendars: Record<string, Calendar>
+          displayedEventUid?: string | null
+        } }
+    )
+    await waitFor(() => expect(setOpenEventDisplay).toHaveBeenCalledWith(true))
+    const rereads = () =>
+      (dispatch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+        ([a]) => (a as { type: string }).type === 'getEvent'
+      )
+    return { ...hook, rereads }
+  }
+
+  afterEach(() => sessionStorage.clear())
+
+  it('reads the event again when the week load replaces it without its series rule', async () => {
+    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+    const { rerender, rereads } = await openByDeepLink(withEvent(full))
+    expect(rereads()).toHaveLength(0)
+
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    expect(rereads()[0][0]).toMatchObject({
+      arg: { uid: OCC, calId: CAL }
+    })
+  })
+
+  it('reads the event again when it opens already lacking its series rule', async () => {
+    const { rereads } = await openByDeepLink(
+      withEvent({ timezone: 'Europe/Paris' })
+    )
+
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+  })
+
+  it('reads the event again when it lacks its original timezone', async () => {
+    const { rereads } = await openByDeepLink(
+      withEvent({ repetition: { freq: 'daily' } })
+    )
+
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+  })
+
+  it('does not read again an event that has its series rule and timezone', async () => {
+    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+    const { rerender, rereads } = await openByDeepLink(withEvent(full))
+
+    rerender({ calendars: withEvent(full) })
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(rereads()).toHaveLength(0)
+  })
+
+  it('does not read the event again once its preview is closed', async () => {
+    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+    const { rerender, rereads } = await openByDeepLink(withEvent(full))
+
+    rerender({ calendars: withEvent(full), displayedEventUid: null })
+    rerender({
+      calendars: withEvent({ timezone: 'Europe/Paris' }),
+      displayedEventUid: null
+    })
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(rereads()).toHaveLength(0)
+  })
+
+  it('does not read the event again while the preview shows another event', async () => {
+    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+    const { rerender, rereads } = await openByDeepLink(withEvent(full))
+
+    rerender({
+      calendars: withEvent({ timezone: 'Europe/Paris' }),
+      displayedEventUid: 'other-event'
+    })
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(rereads()).toHaveLength(0)
   })
 })

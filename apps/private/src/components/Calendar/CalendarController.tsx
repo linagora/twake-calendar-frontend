@@ -303,7 +303,8 @@ const CalendarController: React.FC<CalendarControllerProps> = ({
     setEventDisplayedTemp,
     setOpenEventDisplay,
     uid: eventUid,
-    calId: eventCalendarId
+    calId: eventCalendarId,
+    displayedEventUid: openEventDisplay ? eventDisplayedId : null
   })
 
   // Open the create event modal with prefilled attendee(s) when arriving from a
