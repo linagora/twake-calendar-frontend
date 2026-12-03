@@ -20,18 +20,22 @@ import {
   STANDUP,
   cancelStoredStandup,
   installServer,
+  place,
   serveAllDay,
+  serveEvents,
   serveSeries,
   serveWeeklyOffsite,
   server,
   serverError,
   stamps,
-  timedWithoutEnd
+  timedWithoutEnd,
+  videoConference
 } from './pickEventIntentServer'
-import type { Lookup } from './pickEventIntentServer'
+import type { Lookup, OneOffDescription } from './pickEventIntentServer'
 import type { Mock } from 'vitest'
 import { fetchEventByUid } from '@common/features/Calendars/CalendarDAO'
 import { setupStore } from '@common/app/store'
+import fr from '@common/locales/fr.json'
 import { api } from '@common/utils/apiUtils'
 import { IntentsApp } from '@private/IntentsApp'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -83,20 +87,45 @@ const searchField = async (): Promise<HTMLElement> => {
   )
 }
 
-const eventList = (): HTMLElement => {
-  const lists = [
-    ...screen.queryAllByRole('list'),
-    ...screen.queryAllByRole('listbox'),
-    ...screen.queryAllByRole('menu')
-  ]
-  if (lists.length === 0) throw new Error('No list of events on the page')
-  return lists[0]
-}
-
-// The list of events, once the events are shown
-const findList = async (): Promise<HTMLElement> => {
+// The events are shown once the first of them is
+const findEvents = async (): Promise<void> => {
   await screen.findByText('Design review', {}, { timeout: 10000 })
-  return eventList()
+}
+const findTitle = async (title: string): Promise<HTMLElement> =>
+  screen.findByText(title, {}, { timeout: 10000 })
+
+// What the page says, day by day: the headers (the title of the page apart)
+const dayHeaders = (): string[] =>
+  screen
+    .queryAllByRole('heading')
+    .map(heading => heading.textContent ?? '')
+    .filter(
+      text => ![t('intents.pick.title'), fr.intents.pick.title].includes(text)
+    )
+// The list of a day, labelled by its header
+const listOf = (day: string | RegExp): HTMLElement =>
+  screen.getByRole('list', { name: day })
+const rowOf = (title: string): HTMLElement =>
+  screen.getByText(title).closest('li') as HTMLElement
+const TODAY = t('menubar.today')
+// The words of the design that en.json does not hold yet
+const WORDS = {
+  tomorrow: 'Tomorrow',
+  now: 'Now',
+  recurring: 'Recurring',
+  videoConference: 'Video conference'
+}
+// "10:00 – 10:30": hours only, 24 h
+const hours = (from: string, to: string): RegExp =>
+  new RegExp(`${from}\\s*[–-]\\s*${to}`)
+
+// The store of a user whose zone is `timeZone`
+const storeIn = (timeZone: string): ReturnType<typeof signedInStore> => {
+  const base = signedInStore().getState()
+  return setupStore({
+    ...base,
+    settings: { ...base.settings, timeZone }
+  })
 }
 
 const titlesShown = (): string[] =>
@@ -120,6 +149,7 @@ const cancelled = [[{ type: 'intent-intent-1:cancel' }, CHAT]]
 type Picked = Record<string, unknown>
 const startOf = ({ start }: Picked): number => Date.parse(String(start))
 const endOf = ({ end }: Picked): number => Date.parse(String(end))
+const LOS_ANGELES = 'America/Los_Angeles'
 type Series = { rrule: string; exdates: string[] }
 
 describe('the event Twake Chat asks a user to pick with a cozy-stack intent', () => {
@@ -137,7 +167,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('shows the coming events of the user, for PICK in any case', async () => {
       await openPick({ action: 'pick' })
 
-      await findList()
+      await findEvents()
       expect(sentOfType('ready')).toHaveLength(1)
       expect(screen.getByText('Retro')).toBeInTheDocument()
       expect(screen.getByText('Daily standup')).toBeInTheDocument()
@@ -146,73 +176,62 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('puts the soonest first', async () => {
       await openPick()
 
-      const text = (await findList()).textContent ?? ''
+      await findEvents()
+      const text = screen
+        .getAllByRole('list')
+        .map(list => list.textContent)
+        .join(' ')
       expect(text.indexOf('Daily standup')).toBeGreaterThanOrEqual(0)
       expect(text.indexOf('Daily standup')).toBeLessThan(text.indexOf('Retro'))
       expect(text.indexOf('Retro')).toBeLessThan(text.indexOf('Design review'))
     })
 
-    // An event is offered until it ENDS. The row of the series: its day.
-    const standupRow = async (): Promise<string | undefined> => {
-      const list = await findList()
-      expect(within(list).getAllByText('Daily standup')).toHaveLength(1)
-      return within(list).getByText('Daily standup').closest('li, [role]')
-        ?.textContent
+    // An event is offered until it ENDS. The day of the series: the list of
+    // its header holds it once
+    const standupIsUnder = async (day: string): Promise<void> => {
+      await findEvents()
+      expect(within(listOf(day)).getAllByText('Daily standup')).toHaveLength(1)
+      expect(screen.getAllByText('Daily standup')).toHaveLength(1)
     }
 
-    it('marks the row of a series as recurrent, and not the row of a one-off event', async () => {
+    it('says Recurring on the row of a series, and not on the row of a one-off event', async () => {
       await openPick()
 
-      const list = await findList()
-      const rowOf = (title: HTMLElement): HTMLElement =>
-        title.closest('li') as HTMLElement
-      const name = t('eventPreview.recurrentEvent')
+      await findEvents()
       expect(
-        within(rowOf(within(list).getByText('Daily standup'))).getByRole(
-          'img',
-          { name }
-        )
+        within(rowOf('Daily standup')).getByText(WORDS.recurring)
       ).toBeInTheDocument()
       expect(
-        within(rowOf(within(list).getByText('Design review'))).queryByRole(
-          'img',
-          { name }
-        )
+        within(rowOf('Design review')).queryByText(WORDS.recurring)
       ).toBeNull()
     })
 
     it('shows a daily series once, at its next occurrence', async () => {
       await openPick()
 
-      // Today 09:00Z-09:30Z is not over: the 20th, not the 16th (where the
-      // series began) nor the 21st
-      const text = await standupRow()
-      expect(text).toMatch(/\b20\b/)
-      expect(text).not.toMatch(/\b21\b/)
+      // Today 09:00Z-09:30Z is not over: today, not the 16th (where the
+      // series began) nor tomorrow
+      await standupIsUnder(TODAY)
     })
 
     it('still offers an occurrence that started and is not over', async () => {
       vi.setSystemTime(new Date('2026-11-20T09:15:00Z'))
       await openPick()
 
-      const text = await standupRow()
-      expect(text).toMatch(/\b20\b/)
-      expect(text).not.toMatch(/\b21\b/)
+      await standupIsUnder(TODAY)
     })
 
     it('shows the next occurrence when today’s is over', async () => {
       vi.setSystemTime(new Date('2026-11-20T09:45:00Z'))
       await openPick()
 
-      const text = await standupRow()
-      expect(text).toMatch(/\b21\b/)
-      expect(text).not.toMatch(/\b20\b/)
+      await standupIsUnder(WORDS.tomorrow)
     })
 
     it('does not offer an event already over, nor a cancelled one', async () => {
       await openPick()
 
-      await findList()
+      await findEvents()
       expect(titlesShown()).toEqual(['Daily standup', 'Design review', 'Retro'])
     })
 
@@ -239,10 +258,13 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       expect(screen.queryByText('Quick sync')).toBeNull()
     })
 
-    it('has a name for the list and for the search', async () => {
+    it('has a name for each list and for the search', async () => {
       await openPick()
 
-      expect(await findList()).toHaveAccessibleName()
+      await findEvents()
+      screen
+        .getAllByRole('list')
+        .forEach(list => expect(list).toHaveAccessibleName())
       expect(await searchField()).toHaveAccessibleName()
     })
 
@@ -256,7 +278,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       await waitFor(() => expect(isLoading()).toBe(true))
       expect(screen.queryByText('Design review')).toBeNull()
       release()
-      await findList()
+      await findEvents()
       expect(isLoading()).toBe(false)
     })
 
@@ -290,7 +312,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
   describe('the search', () => {
     it('narrows the list to the events whose title matches, in any case', async () => {
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().type(await searchField(), 'DESIGN')
 
@@ -300,7 +322,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('says so when no event matches, and gives the list back when the search is cleared', async () => {
       const user = userEvent.setup()
       await openPick()
-      await findList()
+      await findEvents()
       const field = await searchField()
 
       await user.type(field, 'zzzz')
@@ -322,7 +344,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
   describe('the choice', () => {
     it('answers a one-off event as CREATE does, with no recurrence', async () => {
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().click(screen.getByText('Design review'))
 
@@ -350,7 +372,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
 
     it('answers a series with its stored master and its rule, its exceptions and its moved occurrences', async () => {
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().click(screen.getByText('Daily standup'))
 
@@ -393,7 +415,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
 
     it('answers once, and writes nothing to the server', async () => {
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().click(screen.getByText('Design review'))
       await doneBy()
@@ -413,8 +435,8 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('can be reached and chosen with the keyboard alone', async () => {
       const user = userEvent.setup()
       await openPick()
-      const list = await findList()
-      const row = within(list).getByText('Design review')
+      await findEvents()
+      const row = screen.getByText('Design review')
 
       for (
         let presses = 0;
@@ -435,7 +457,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('shows an error and does not answer when the chosen series cannot be read', async () => {
       server.failLookup.add(STANDUP)
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().click(screen.getByText('Daily standup'))
 
@@ -448,7 +470,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
     it('shows an error and does not answer when the stored series is cancelled', async () => {
       cancelStoredStandup()
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent.setup().click(screen.getByText('Daily standup'))
 
@@ -595,15 +617,20 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       // 20:00 on 20 November in Los Angeles is 04:00Z on the 21st
       vi.setSystemTime(new Date('2026-11-21T04:00:00Z'))
       serveAllDay({ first: '2026-11-20', endExclusive: '2026-11-21' })
-      const base = signedInStore().getState()
-      const store = setupStore({
-        ...base,
-        settings: { ...base.settings, timeZone: 'America/Los_Angeles' }
-      })
 
-      await openPick({ store })
+      await openPick({ store: storeIn(LOS_ANGELES) })
 
       await screen.findByText('Offsite', {}, { timeout: 10000 })
+    })
+
+    it('of today is under Today, in the evening of a zone west of UTC', async () => {
+      vi.setSystemTime(new Date('2026-11-21T04:00:00Z'))
+      serveAllDay({ first: '2026-11-20', endExclusive: '2026-11-21' })
+
+      await openPick({ store: storeIn(LOS_ANGELES) })
+
+      await findTitle('Offsite')
+      expect(within(listOf(TODAY)).getByText('Offsite')).toBeInTheDocument()
     })
   })
 
@@ -622,7 +649,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       })
       const user = userEvent.setup()
       await openPick()
-      await findList()
+      await findEvents()
 
       await user.click(screen.getByText('Design review'))
       await user.click(screen.getByText('Daily standup'))
@@ -637,14 +664,20 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
   })
 
   describe('the structure of the list', () => {
-    it('holds list items only, each with its button', async () => {
+    it('holds list items only, each with its button, one list per day', async () => {
       await openPick()
-      const list = await findList()
+      await findEvents()
 
-      const items = within(list).getAllByRole('listitem')
+      const lists = screen.getAllByRole('list')
+      expect(lists).toHaveLength(3)
+      const items = lists.flatMap(list => [
+        ...within(list).getAllByRole('listitem')
+      ])
       expect(items).toHaveLength(3)
-      expect(items.every(item => item.parentElement === list)).toBe(true)
-      expect(list.children).toHaveLength(items.length)
+      lists.forEach(list => {
+        expect(list.children).toHaveLength(1)
+        expect(items.some(item => item.parentElement === list)).toBe(true)
+      })
       items.forEach(item => {
         expect(within(item).getByRole('button')).toBeInTheDocument()
       })
@@ -654,7 +687,7 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
   describe('the close', () => {
     it('cancels the intent: the client gets null, and nothing was written', async () => {
       await openPick()
-      await findList()
+      await findEvents()
 
       await userEvent
         .setup()
@@ -676,6 +709,463 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
         .click(screen.getByRole('button', { name: t('actions.close') }))
 
       await waitFor(() => expect(answers()).toEqual(cancelled))
+    })
+  })
+
+  // ---- The design of the list (day headers, rows) -----------------------
+
+  // An event of the one-off kind, written as the specs below read it
+  type Meeting = {
+    title: string
+    from: string
+    to: string
+    extra?: OneOffDescription['extra']
+  }
+  const serveMeetings = (meetings: Meeting[]): void =>
+    serveEvents(
+      meetings.map(({ title, from, to, extra }) => ({
+        uid: title,
+        title,
+        startZ: from,
+        endZ: to,
+        extra
+      }))
+    )
+
+  describe('the days', () => {
+    it('puts each event under the header of its day, the soonest day first', async () => {
+      await openPick()
+
+      await findEvents()
+      const [today, sunday, monday] = dayHeaders()
+      expect(today).toBe(TODAY)
+      expect(sunday).toMatch(/Sunday.*22.*November/)
+      expect(monday).toMatch(/Monday.*23.*November/)
+      expect(within(listOf(today)).getByText('Daily standup')).toBeVisible()
+      expect(within(listOf(sunday)).getByText('Retro')).toBeVisible()
+      expect(within(listOf(monday)).getByText('Design review')).toBeVisible()
+      expect(within(listOf(today)).queryByText('Retro')).toBeNull()
+    })
+
+    it('puts the events of one day under one header, in one list', async () => {
+      serveMeetings([
+        {
+          title: 'Late',
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-23T16:00:00Z'
+        },
+        {
+          title: 'Early',
+          from: '2026-11-23T08:00:00Z',
+          to: '2026-11-23T09:00:00Z'
+        }
+      ])
+      await openPick()
+
+      await findTitle('Early')
+      expect(dayHeaders()).toHaveLength(1)
+      const rows = within(listOf(dayHeaders()[0])).getAllByRole('listitem')
+      expect(rows).toHaveLength(2)
+      expect(rows[0]).toHaveTextContent('Early')
+      expect(rows[1]).toHaveTextContent('Late')
+    })
+
+    it('draws the header as a heading, not as an item of a list', async () => {
+      await openPick()
+
+      await findEvents()
+      const header = screen.getByRole('heading', { name: TODAY })
+      expect(header.closest('li')).toBeNull()
+      expect(screen.queryAllByRole('listitem')).toHaveLength(3)
+      expect(listOf(TODAY)).toHaveAccessibleName(TODAY)
+    })
+
+    it('calls the day after Tomorrow, and does not name today then', async () => {
+      vi.setSystemTime(new Date('2026-11-20T09:45:00Z'))
+      await openPick()
+
+      await findEvents()
+      expect(dayHeaders()[0]).toBe(WORDS.tomorrow)
+      expect(dayHeaders()).not.toContain(TODAY)
+    })
+
+    it('names another day of the year by its weekday and its date, without the year', async () => {
+      await openPick()
+
+      await findEvents()
+      dayHeaders()
+        .slice(1)
+        .forEach(header => expect(header).not.toMatch(/2026/))
+    })
+
+    it('adds the year to a day of another year', async () => {
+      serveMeetings([
+        {
+          title: 'New year',
+          from: '2027-01-15T09:00:00Z',
+          to: '2027-01-15T10:00:00Z'
+        }
+      ])
+      await openPick()
+
+      await findTitle('New year')
+      expect(dayHeaders()).toEqual([
+        expect.stringMatching(/Friday.*15.*January.*2027/)
+      ])
+    })
+
+    it('speaks the language of the user', async () => {
+      const base = signedInStore().getState()
+      const store = setupStore({
+        ...base,
+        user: {
+          ...base.user,
+          coreConfig: { ...base.user.coreConfig, language: 'fr' }
+        }
+      })
+
+      await openPick({ store })
+
+      await findTitle('Retro')
+      expect(dayHeaders()[0]).toBe(fr.menubar.today)
+      expect(dayHeaders()[1]).toMatch(/dimanche.*22.*novembre/i)
+    })
+
+    // 23:30 and 00:30 of Paris are 22:30Z and 23:30Z: UTC puts both on the 20th
+    it('cuts the days at midnight in the zone of the user', async () => {
+      serveMeetings([
+        {
+          title: 'Before midnight',
+          from: '2026-11-20T22:30:00Z',
+          to: '2026-11-20T22:45:00Z'
+        },
+        {
+          title: 'After midnight',
+          from: '2026-11-20T23:30:00Z',
+          to: '2026-11-20T23:45:00Z'
+        }
+      ])
+
+      await openPick({ store: storeIn(PARIS) })
+
+      await findTitle('After midnight')
+      expect(within(listOf(TODAY)).getByText('Before midnight')).toBeVisible()
+      expect(
+        within(listOf(WORDS.tomorrow)).getByText('After midnight')
+      ).toBeVisible()
+    })
+
+    // 20:00 on the 20th in Los Angeles is 04:00Z on the 21st
+    it('calls Today the day of the user, when UTC is already the next', async () => {
+      vi.setSystemTime(new Date('2026-11-21T04:00:00Z'))
+      serveMeetings([
+        {
+          title: 'This evening',
+          from: '2026-11-21T06:00:00Z',
+          to: '2026-11-21T07:00:00Z'
+        },
+        {
+          title: 'Tomorrow morning',
+          from: '2026-11-21T17:00:00Z',
+          to: '2026-11-21T18:00:00Z'
+        }
+      ])
+
+      await openPick({ store: storeIn(LOS_ANGELES) })
+
+      await findTitle('This evening')
+      expect(within(listOf(TODAY)).getByText('This evening')).toBeVisible()
+      expect(
+        within(listOf(WORDS.tomorrow)).getByText('Tomorrow morning')
+      ).toBeVisible()
+    })
+  })
+
+  describe('a row', () => {
+    it('shows the hours of the event in the zone of the user, without the date', async () => {
+      await openPick({ store: storeIn(PARIS) })
+
+      await findEvents()
+      // 15:00Z-16:00Z and 16:00Z-17:00Z
+      expect(rowOf('Design review')).toHaveTextContent(hours('16:00', '17:00'))
+      expect(rowOf('Retro')).toHaveTextContent(hours('17:00', '18:00'))
+      expect(rowOf('Daily standup')).toHaveTextContent(hours('10:00', '10:30'))
+      ;['Design review', 'Retro', 'Daily standup'].forEach(title => {
+        expect(rowOf(title)).not.toHaveTextContent(/November|\b2026\b/)
+      })
+    })
+
+    it('shows the hours on 24 hours', async () => {
+      await openPick({ store: storeIn(PARIS) })
+
+      await findEvents()
+      expect(rowOf('Retro')).not.toHaveTextContent(/\b[AP]M\b/i)
+    })
+
+    it('says All day for an all-day event, with no hour', async () => {
+      serveAllDay({ first: '2026-11-26', endExclusive: '2026-11-27' })
+
+      await openPick()
+
+      await findTitle('Offsite')
+      expect(
+        within(listOf(/Thursday.*26.*November/)).getByText('Offsite')
+      ).toBeVisible()
+      expect(rowOf('Offsite')).toHaveTextContent(t('event.form.allDay'))
+      expect(rowOf('Offsite')).not.toHaveTextContent(/\d{2}:\d{2}|November/)
+    })
+
+    it('says the last day of an all-day event over several days', async () => {
+      serveAllDay({ first: '2026-11-26', endExclusive: '2026-11-28' })
+
+      await openPick()
+
+      await findTitle('Offsite')
+      expect(rowOf('Offsite')).toHaveTextContent(t('event.form.allDay'))
+      expect(rowOf('Offsite')).toHaveTextContent(/\b27\b/)
+    })
+
+    it('says the end date of a timed event over several days', async () => {
+      serveMeetings([
+        {
+          title: 'Conference',
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-25T10:00:00Z'
+        }
+      ])
+
+      await openPick({ store: storeIn(PARIS) })
+
+      await findTitle('Conference')
+      expect(rowOf('Conference')).toHaveTextContent(/16:00/)
+      expect(rowOf('Conference')).toHaveTextContent(/\b25\b/)
+      expect(rowOf('Conference')).toHaveTextContent(/11:00/)
+    })
+
+    it('shows the place of an event under its hours', async () => {
+      serveMeetings([
+        {
+          title: 'Workshop',
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-23T16:00:00Z',
+          extra: [place('Room 4, second floor')]
+        }
+      ])
+
+      await openPick()
+
+      await findTitle('Workshop')
+      expect(rowOf('Workshop')).toHaveTextContent('Room 4, second floor')
+    })
+
+    it('says Video conference for an event that has one, not its address', async () => {
+      serveMeetings([
+        {
+          title: 'Call',
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-23T16:00:00Z',
+          extra: [videoConference('https://visio.example.com/abc')]
+        }
+      ])
+
+      await openPick()
+
+      await findTitle('Call')
+      expect(rowOf('Call')).toHaveTextContent(WORDS.videoConference)
+      expect(rowOf('Call')).not.toHaveTextContent('visio.example.com')
+    })
+
+    it('shows the place then Video conference for an event with both, never the address', async () => {
+      serveMeetings([
+        {
+          title: 'Hybrid',
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-23T16:00:00Z',
+          extra: [
+            place('Room 4, second floor'),
+            videoConference('https://visio.example.com/abc')
+          ]
+        }
+      ])
+
+      await openPick()
+
+      await findTitle('Hybrid')
+      expect(rowOf('Hybrid')).toHaveTextContent(
+        `Room 4, second floor · ${WORDS.videoConference}`
+      )
+      expect(rowOf('Hybrid')).not.toHaveTextContent('visio.example.com')
+    })
+
+    it('shows neither a place nor Video conference for an event with none', async () => {
+      await openPick()
+
+      await findEvents()
+      expect(rowOf('Design review')).not.toHaveTextContent(
+        WORDS.videoConference
+      )
+    })
+
+    it('says Now on an event running now, and on no other', async () => {
+      serveMeetings([
+        {
+          title: 'Running',
+          from: '2026-11-20T08:30:00Z',
+          to: '2026-11-20T09:30:00Z'
+        },
+        {
+          title: 'Later',
+          from: '2026-11-20T11:00:00Z',
+          to: '2026-11-20T12:00:00Z'
+        }
+      ])
+
+      await openPick()
+
+      await findTitle('Later')
+      expect(within(rowOf('Running')).getByText(WORDS.now)).toBeInTheDocument()
+      expect(within(rowOf('Later')).queryByText(WORDS.now)).toBeNull()
+    })
+
+    it('keeps the whole title of a long one in its accessible name', async () => {
+      const long =
+        `Review of the plan for the move of the whole team ${'and its guests '.repeat(8)}`.trim()
+      serveMeetings([
+        {
+          title: long,
+          from: '2026-11-23T15:00:00Z',
+          to: '2026-11-23T16:00:00Z'
+        }
+      ])
+
+      await openPick()
+
+      await findTitle(long)
+      expect(
+        screen.getByRole('button', {
+          name: (name: string) => name.includes(long)
+        })
+      ).toBeInTheDocument()
+    })
+
+    it('shows a progress on the row being read, and on it alone', async () => {
+      const lookUp = (fetchEventByUid as Mock).getMockImplementation() as (
+        ...call: Lookup
+      ) => Promise<unknown>
+      let release: () => void = () => undefined
+      const gate = new Promise<void>(resolve => {
+        release = resolve
+      })
+      ;(fetchEventByUid as Mock).mockImplementation(async (...call: Lookup) => {
+        await gate
+        return lookUp(...call)
+      })
+      await openPick()
+      await findEvents()
+
+      await userEvent.setup().click(screen.getByText('Design review'))
+
+      await waitFor(() =>
+        expect(
+          within(rowOf('Design review')).getByRole('progressbar')
+        ).toBeInTheDocument()
+      )
+      expect(within(rowOf('Retro')).queryByRole('progressbar')).toBeNull()
+      expect(
+        within(rowOf('Daily standup')).queryByRole('progressbar')
+      ).toBeNull()
+      release()
+      await doneBy()
+    })
+
+    it('does nothing when another row is chosen by the keyboard while one is read', async () => {
+      const lookUp = (fetchEventByUid as Mock).getMockImplementation() as (
+        ...call: Lookup
+      ) => Promise<unknown>
+      let release: () => void = () => undefined
+      const gate = new Promise<void>(resolve => {
+        release = resolve
+      })
+      ;(fetchEventByUid as Mock).mockImplementation(async (...call: Lookup) => {
+        await gate
+        return lookUp(...call)
+      })
+      const user = userEvent.setup()
+      await openPick()
+      await findEvents()
+      await user.click(screen.getByText('Design review'))
+
+      within(rowOf('Retro')).getByRole('button').focus()
+      await user.keyboard('{Enter}')
+      release()
+
+      expect(await doneBy()).toMatchObject({ uid: DESIGN })
+      await settle()
+      expect(answers()).toHaveLength(1)
+    })
+  })
+
+  describe('the search field', () => {
+    it('has the focus when the page opens', async () => {
+      await openPick()
+
+      await findEvents()
+      expect(await searchField()).toHaveFocus()
+    })
+
+    it('has no clear button while empty, and one once filled that empties it', async () => {
+      const user = userEvent.setup()
+      await openPick()
+      await findEvents()
+      const field = await searchField()
+      const clear = (): HTMLElement | null =>
+        screen.queryByRole('button', { name: t('common.clear') })
+      expect(clear()).toBeNull()
+
+      await user.type(field, 'design')
+      await user.click(clear() as HTMLElement)
+
+      expect(field).toHaveValue('')
+      expect(clear()).toBeNull()
+      expect(titlesShown()).toEqual(['Daily standup', 'Design review', 'Retro'])
+    })
+
+    it('takes away the header of a day with nothing left under it', async () => {
+      await openPick()
+      await findEvents()
+
+      await userEvent.setup().type(await searchField(), 'design')
+
+      await waitFor(() => expect(dayHeaders()).toHaveLength(1))
+      expect(dayHeaders()[0]).toMatch(/Monday.*23.*November/)
+    })
+
+    it('shows no header when no event matches', async () => {
+      await openPick()
+      await findEvents()
+
+      await userEvent.setup().type(await searchField(), 'zzzz')
+
+      await screen.findByRole('status')
+      expect(dayHeaders()).toEqual([])
+    })
+  })
+
+  describe('with nothing to show', () => {
+    it('has no header when the user has no coming event', async () => {
+      serveEvents([])
+      await openPick()
+
+      await screen.findByRole('status', {}, { timeout: 10000 })
+      expect(dayHeaders()).toEqual([])
+    })
+
+    it('has no header when the server fails', async () => {
+      server.failure = serverError()
+      await openPick()
+
+      await screen.findByRole('alert', {}, { timeout: 10000 })
+      expect(dayHeaders()).toEqual([])
     })
   })
 

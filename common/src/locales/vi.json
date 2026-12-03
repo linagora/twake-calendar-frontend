@@ -782,7 +782,11 @@
   },
   "intents": {
     "pick": {
-      "title": "Chọn một sự kiện"
+      "title": "Chọn một sự kiện",
+      "tomorrow": "Ngày mai",
+      "now": "Đang diễn ra",
+      "recurring": "Lặp lại",
+      "videoConference": "Hội nghị video"
     },
     "replyNotSent": "Sự kiện này đã thay đổi kể từ khi được chia sẻ: câu trả lời của bạn chưa được gửi. Hãy chọn lại ở bên dưới.",
     "unavailable": {

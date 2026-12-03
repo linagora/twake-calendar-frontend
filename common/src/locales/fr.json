@@ -780,7 +780,11 @@
   },
   "intents": {
     "pick": {
-      "title": "Choisir un événement"
+      "title": "Choisir un événement",
+      "tomorrow": "Demain",
+      "now": "En cours",
+      "recurring": "Récurrent",
+      "videoConference": "Visioconférence"
     },
     "replyNotSent": "Cet événement a changé depuis son partage : votre réponse n'a pas été envoyée. Choisissez-la ci-dessous.",
     "unavailable": {

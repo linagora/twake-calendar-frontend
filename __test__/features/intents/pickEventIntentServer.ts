@@ -30,15 +30,16 @@ type EventDescription = {
   status?: string
 }
 // A one-off event as the server expands it, its times in UTC
-type OneOffDescription = {
+export type OneOffDescription = {
   uid: string
   title: string
   startZ: string
   endZ: string
   status?: string
+  extra?: Prop[]
 }
 // Times by name; `tzid` says the zone they were written in, if any
-type Times = Record<string, string | undefined>
+type Times = Record<string, string>
 
 const props = ({ uid, title, extra, status }: EventDescription): Prop[] => [
   ['uid', {}, 'text', uid],
@@ -79,13 +80,15 @@ export const calendarObject = (...components: unknown[]): VCalComponent =>
   ['vcalendar', [], components] as unknown as VCalComponent
 
 // date-time properties: { dtstart: '2026-11-16T10:00:00', tzid: PARIS }
-export const stamps = ({ tzid, ...times }: Times): Prop[] =>
-  Object.entries(times).map(([name, value]) => [
+export const stamps = ({ tzid, ...times }: Times): Prop[] => {
+  const params: Record<string, string> = tzid ? { tzid } : {}
+  return Object.entries(times).map(([name, value]) => [
     name,
-    tzid ? { tzid } : {},
+    params,
     'date-time',
     value
   ])
+}
 // date properties, for an all-day event
 export const dates = (times: Times): Prop[] =>
   Object.entries(times).map(([name, value]) => [name, {}, 'date', value])
@@ -96,17 +99,28 @@ const oneOff = ({
   title,
   startZ,
   endZ,
-  status
+  status,
+  extra = []
 }: OneOffDescription): Occurrence => ({
   start: Date.parse(startZ),
   end: Date.parse(endZ),
   vevent: vevent({
     uid,
     title,
-    extra: stamps({ dtstart: startZ, dtend: endZ }),
+    extra: [...stamps({ dtstart: startZ, dtend: endZ }), ...extra],
     status
   })
 })
+
+// The place of an event, and its video conference (the properties of the
+// calendar server for them)
+export const place = (value: string): Prop => ['location', {}, 'text', value]
+export const videoConference = (url: string): Prop => [
+  'x-openpaas-videoconference',
+  {},
+  'text',
+  url
+]
 
 // ---- The events of the user -------------------------------------------
 
@@ -197,6 +211,15 @@ const objects = (): ServedEvent[] => [
 
 // A timed event with neither DTEND nor DURATION. The server still returns it
 // while its display end (30 minutes after the start) lies ahead.
+// These one-off events, and no other
+export const serveEvents = (descriptions: OneOffDescription[]): void => {
+  server.events = () =>
+    descriptions.map(description => ({
+      uid: description.uid,
+      items: [oneOff(description)]
+    }))
+}
+
 export const timedWithoutEnd = ({
   uid,
   title,

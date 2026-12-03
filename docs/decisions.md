@@ -276,6 +276,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: Clément Guyon (Twake Chat), 2026-12-03: pick an event already in the calendar, one-off or recurring, to send it to a room or associate it with it.
 - Why: Twake Chat shares a meeting that already exists, and needs the rule of a series to say « Every Monday » and to show its next occurrence.
 - Scope: `common/src/features/intents/` (pickEventIntent.ts, PickEventIntentPage.tsx, IntentPage routing by action), `intents.pick.title` in every locale.
+- Look (2026-12-03, asked by Clément Guyon): the events are grouped under a sticky day heading (Today, Tomorrow, else weekday and date); a row has the calendar color bar, the title on two lines at most, the hours, « Recurring » for a series, « Now » for a running event and the place; the title and the search stay in view and only the list scrolls (at most 440 px, so the frame stays bounded).
 
 ## 2026-12-03, [Product] Intent PICK: what the list offers and how it fails
 
