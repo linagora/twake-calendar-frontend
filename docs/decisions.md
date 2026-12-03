@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+
+## 2026-12-03, [Product] A deployment can replace texts of the product
+
+- Decision: the private and public apps load an optional `i18n-overrides.js`, served next to `.env.js`, that sets `var I18N_OVERRIDES = { <lang>: { '<dotted key>': '<text>' } }`. Each text replaces the text of the product at that key of `common/src/locales/<lang>.json` for that language; a key that is not a text of the product (unknown, a group, a value that is not a string) is left out with a console warning. Without the file, the product texts show. nginx serves it uncached, like `.env.js`. The product keeps one wording (« Calendriers d'équipe »); a customer's own wording (« Calendriers d'unité ») is a file of its deployment, not a key of the product.
+- Decided by: Benoit Tellier, 2026-12-03, for a customer that calls its team calendars after its units.
+- Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text.
+- Scope: `common/src/utils/i18nOverrides.ts`, `apps/private/src/AppI18n.tsx`, `apps/public/src/App.tsx`, `public/index.html`, `apps/public/index.html`, `nginx.conf`, the Dockerfiles, `public/i18n-overrides.example.js`, README.

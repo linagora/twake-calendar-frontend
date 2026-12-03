@@ -20,8 +20,9 @@ import de from '@common/locales/de.json'
 import it from '@common/locales/it.json'
 import ru from '@common/locales/ru.json'
 import vi from '@common/locales/vi.json'
+import { withI18nOverrides } from '@common/utils/i18nOverrides'
 
-const locale = { en, fr, es, de, it, ru, vi }
+const locale = withI18nOverrides({ en, fr, es, de, it, ru, vi })
 const dateLocales = {
   en: enGB,
   fr: frLocale,
