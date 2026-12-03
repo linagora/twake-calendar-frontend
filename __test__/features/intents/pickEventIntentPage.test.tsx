@@ -418,6 +418,21 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
         ?.textContent
     }
 
+    it('marks the row of a series as recurrent, and not the row of a one-off event', async () => {
+      await openPick()
+
+      const list = await findList()
+      const rowOf = (title: string): HTMLElement =>
+        within(list).getByText(title).closest('li') as HTMLElement
+      const name = t('eventPreview.recurrentEvent')
+      expect(
+        within(rowOf('Daily standup')).getByRole('img', { name })
+      ).toBeInTheDocument()
+      expect(
+        within(rowOf('Design review')).queryByRole('img', { name })
+      ).toBeNull()
+    })
+
     it('shows a daily series once, at its next occurrence', async () => {
       await openPick()
 

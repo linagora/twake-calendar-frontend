@@ -18,6 +18,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 import CloseIcon from '@mui/icons-material/Close'
+import RepeatIcon from '@mui/icons-material/Repeat'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
@@ -153,11 +154,20 @@ function EventChoices({
     >
       {events.map(event => (
         <ListItem key={event.uid} disablePadding>
-          <ListItemButton onClick={() => onPick(uidOf(event))}>
+          {/* ellipsis={false} is on the row: ListItemButton clones its ListItemText
+              child with its own ellipsis (true by default), which wins over the child's prop */}
+          <ListItemButton ellipsis={false} onClick={() => onPick(uidOf(event))}>
             <ListItemText
+              sx={{ overflowWrap: 'anywhere' }}
               primary={event.title || t('event.untitled')}
               secondary={formatDate(event.start, t, timezone, event.allday)}
             />
+            {event.recurrenceId && (
+              <RepeatIcon
+                fontSize="small"
+                titleAccess={t('eventPreview.recurrentEvent')}
+              />
+            )}
           </ListItemButton>
         </ListItem>
       ))}
