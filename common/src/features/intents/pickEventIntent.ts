@@ -114,15 +114,34 @@ export function uidOf(event: CalendarEvent): string {
     : event.uid
 }
 
-// An all-day date is a day of the zone of the user, not of UTC
-const instantOf = (
-  value: string,
-  allday: boolean | undefined,
+/** The time zone and the all-day flag, which always go together */
+interface Zone {
   timeZone: string
-): number => (allday ? moment.tz(value, timeZone) : moment(value)).valueOf()
+  allday?: boolean
+}
 
-const isOver = (event: CalendarEvent, now: number, timeZone: string): boolean =>
-  instantOf(event.end ?? event.start, event.allday, timeZone) <= now
+/** A date or an instant in a zone, with the TZID it was written with */
+interface Stamp extends Zone {
+  value: string | number
+  tzid?: string
+}
+
+const zoneOf = (event: CalendarEvent, user: Zone): Zone => ({
+  ...user,
+  allday: event.allday
+})
+
+// An all-day date is a day of the zone of the user, not of UTC
+const instantOf = ({ value, allday, timeZone }: Stamp): number =>
+  (allday ? moment.tz(value, timeZone) : moment(value)).valueOf()
+
+// A timed event without DTEND nor DURATION ends when it starts (RFC 5545
+// §3.6.1): its end in the model, 30 minutes later, is for display only
+const isOver = (event: CalendarEvent, now: number, zone: Zone): boolean =>
+  instantOf({
+    ...zone,
+    value: event.implicitEnd ? event.start : (event.end ?? event.start)
+  }) <= now
 
 /**
  * What the user may pick: the events not yet over (a running one counts),
@@ -136,14 +155,16 @@ export function comingEvents(
   timeZone: string = browserDefaultTimeZone
 ): CalendarEvent[] {
   const seen = new Set<string>()
+  const user = { timeZone }
   return events
     .filter(
-      event => event.status !== 'CANCELLED' && !isOver(event, now, timeZone)
+      event =>
+        event.status !== 'CANCELLED' && !isOver(event, now, zoneOf(event, user))
     )
     .sort(
       (a, b) =>
-        instantOf(a.start, a.allday, timeZone) -
-        instantOf(b.start, b.allday, timeZone)
+        instantOf({ ...zoneOf(a, user), value: a.start }) -
+        instantOf({ ...zoneOf(b, user), value: b.start })
     )
     .filter(event => {
       const uid = uidOf(event)
@@ -158,25 +179,20 @@ const API_DATE = 'YYYYMMDDTHHmmss'
 const DAY = 'YYYY-MM-DD'
 
 // A date or an instant, as the local time of the zone (a date for all-day)
-function localTime(
-  instant: number | string,
-  timeZone: string,
-  allday: boolean | undefined
-): string {
+function localTime({ value, allday, timeZone }: Stamp): string {
   return allday
-    ? moment.utc(instant).format(DAY)
-    : moment.tz(instant, timeZone).format(LOCAL)
+    ? moment.utc(value).format(DAY)
+    : moment.tz(value, timeZone).format(LOCAL)
 }
 
 // A RECURRENCE-ID or EXDATE as stored: a local time, or UTC
-function localValue(
-  value: string,
-  timeZone: string,
-  allday: boolean | undefined,
-  tzid?: string
-): string {
-  if (allday) return moment.utc(value).format(DAY)
-  return localTime(recurrenceInstant(value, tzid, timeZone), timeZone, false)
+function localValue(stamp: Stamp): string {
+  const { value, tzid, timeZone } = stamp
+  if (stamp.allday) return moment.utc(value).format(DAY)
+  return localTime({
+    timeZone,
+    value: recurrenceInstant(String(value), tzid, timeZone)
+  })
 }
 
 // The RRULE as stored (every part: BYSETPOS, BYMONTHDAY...), written by
@@ -191,14 +207,10 @@ function rruleOf(props: VObjectProperty[]): string {
 
 // The EXDATEs as stored, each in the TZID it was written with; one property
 // may hold several values
-function exdatesOf(
-  props: VObjectProperty[],
-  timeZone: string,
-  allday: boolean | undefined
-): string[] {
+function exdatesOf(props: VObjectProperty[], zone: Zone): string[] {
   return getFieldValues(props, 'exdate').flatMap(prop =>
     (prop.slice(3) as string[]).map(value =>
-      localValue(value, timeZone, allday, getTzidParam(prop[1]))
+      localValue({ ...zone, value, tzid: getTzidParam(prop[1]) })
     )
   )
 }
@@ -218,19 +230,18 @@ function recurrenceOf(
   props: VObjectProperty[],
   overrides: CalendarEvent[]
 ): Recurrence {
-  const { timezone: zone, allday } = master
+  const zone = { timeZone: master.timezone, allday: master.allday }
   return {
     rrule: rruleOf(props),
-    exdates: exdatesOf(props, zone, allday),
+    exdates: exdatesOf(props, zone),
     overrides: overrides.map(override => ({
-      recurrenceId: localValue(
-        override.recurrenceId as string,
-        zone,
-        allday,
-        override.recurrenceTzid
-      ),
-      start: localTime(override.start, zone, allday),
-      end: localTime(override.end ?? override.start, zone, allday),
+      recurrenceId: localValue({
+        ...zone,
+        value: override.recurrenceId as string,
+        tzid: override.recurrenceTzid
+      }),
+      start: localTime({ ...zone, value: override.start }),
+      end: localTime({ ...zone, value: override.end ?? override.start }),
       cancelled: override.status === 'CANCELLED'
     }))
   }
