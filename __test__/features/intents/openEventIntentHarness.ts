@@ -176,12 +176,16 @@ export const CARD = { title: 'Weekly sync', start: '2026-11-23T10:00:00Z' }
 export const NOTICE =
   'This event changed since it was shared: your answer was not sent. Choose it below.'
 
+// The action of the intent the stack keeps: OPEN, or what a spec of another
+// action sets (pickEventIntentPage.test.tsx)
+export const stackIntent = { action: 'OPEN' }
+
 const intentDocument = (id: string): unknown => ({
   data: {
     type: 'io.cozy.intents',
     id,
     attributes: {
-      action: 'OPEN',
+      action: stackIntent.action,
       type: 'io.cozy.calendar.events',
       frameAncestors: [CHAT],
       permissions: ['GET'],
@@ -429,14 +433,14 @@ export const serve = (
   )
 }
 
-// Everything written to the calendar server, whatever the path
+// Everything written to the calendar server, whatever the path (a REPORT
+// reads: it is no write)
 export const writes = (): unknown[] => [
   ...(putEvent as Mock).mock.calls,
-  ...((api as unknown as Mock).mock?.calls ?? []).filter(
-    ([, init]) =>
-      (init as RequestInit | undefined)?.method !== undefined &&
-      (init as RequestInit).method !== 'GET'
-  )
+  ...((api as unknown as Mock).mock?.calls ?? []).filter(([, init]) => {
+    const method = (init as RequestInit | undefined)?.method
+    return method !== undefined && method !== 'GET' && method !== 'REPORT'
+  })
 ]
 
 // The reply of `address` (the user by default) in the VEVENT of a jCal

@@ -269,3 +269,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+
+## 2026-12-03, [Product] Intent PICK io.cozy.calendar.events: the choice of an event
+
+- Decision: Twake Calendar serves `PICK io.cozy.calendar.events` (no data needed): the page lists the events of the user that are not over (one running counts), soonest first, a series once at its next occurrence, no cancelled event or occurrence, with a search field and a close button. Choosing one reads the stored event again by its UID and answers the result of `CREATE` for its master (`uid`, `start`, `end` are the master's) plus `recurrence`: null for a one-off event, else `{ rrule, exdates, overrides: [{ recurrenceId, start, end, cancelled }] }`, `rrule` is the rule as stored (every part, BYSETPOS and BYMONTHDAY included, UNTIL as RFC 5545 writes it), `exdates` and `overrides` are local times `YYYY-MM-DDTHH:mm:ss` of `timeZone` (`YYYY-MM-DD` for an all-day series), an EXDATE read in the TZID it was stored with. An all-day event answers `start` and `end` as `CREATE` does: midnight UTC, ISO date-time. Closing cancels the intent. Nothing is written to the server. `CREATE` and `OPEN` are unchanged; `recurrence` in the result of `CREATE` is not added here.
+- Asked by: Clément Guyon (Twake Chat), 2026-12-03: pick an event already in the calendar, one-off or recurring, to send it to a room or associate it with it.
+- Why: Twake Chat shares a meeting that already exists, and needs the rule of a series to say « Every Monday » and to show its next occurrence.
+- Scope: `common/src/features/intents/` (pickEventIntent.ts, PickEventIntentPage.tsx, IntentPage routing by action), `intents.pick.title` in every locale.
+
+## 2026-12-03, [Product] Intent PICK: what the list offers and how it fails
+
+- Decision: the list reads the calendars the user owns (no shared, delegated or resource calendar) over the next 3 months from the start of today; the search keeps the events whose title contains the text, in any case, in the loaded list only. The page shows a loader while the events load, a message (`role="status"`) when there is no event or no match, and an error (`role="alert"`) when the list cannot be read. A chosen event that cannot be read again, or whose master is cancelled, shows an error and answers nothing; the user may choose another or close. While one choice is read, the other choices do nothing and the list is marked busy (`aria-busy`). A user invited to one occurrence only, with no stored master, gets the same error: that limit stays. The close after a failure cancels the intent: the client is never failed behind the user's back.
+- Proposed by: Twake Chat team (branch feat/pick-event-intent), to be confirmed by the maintainers of Twake Calendar.
+- Why: the client needs a bounded list; the rules on which calendars and how far were not stated.
+- Scope: `common/src/features/intents/pickEventIntent.ts`, PickEventIntentPage.

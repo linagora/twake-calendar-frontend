@@ -17,6 +17,8 @@ import { isNewEventIntent, parseNewEventData } from './newEventIntent'
 import { NewEventIntentPage } from './NewEventIntentPage'
 import { isOpenEventIntent, parseOpenEventData } from './openEventIntent'
 import { OpenEventIntentPage } from './OpenEventIntentPage'
+import { isPickEventIntent } from './pickEventIntent'
+import { PickEventIntentPage } from './PickEventIntentPage'
 import { useIntentService } from './useIntentService'
 
 /**
@@ -53,7 +55,11 @@ function rejectionOf(
   if (hasSessionEnded) {
     return { message: 'sessionExpired', error: 'The session has ended' }
   }
-  if (!isNewEventIntent(action, type) && !isOpenEventIntent(action, type)) {
+  if (
+    !isNewEventIntent(action, type) &&
+    !isOpenEventIntent(action, type) &&
+    !isPickEventIntent(action, type)
+  ) {
     return {
       message: 'unsupported',
       error: `Twake Calendar does not handle ${action} ${type}`
@@ -114,9 +120,10 @@ function OpenEventIntent({
 /**
  * The `/intents?intent=<id>` page, signed in: the service of an intent
  * another app (Twake Chat) started with cozy-interapp, by its action.
- * Twake Calendar serves two: `CREATE io.cozy.calendar.events`, a new event
- * (newEventIntent.ts), and `OPEN io.cozy.calendar.events`, the preview of an
- * event (OpenEventIntent). A crash of the form is reported to Sentry (reportCrash) and fails the
+ * Twake Calendar serves three: `CREATE io.cozy.calendar.events`, a new event
+ * (newEventIntent.ts), `OPEN io.cozy.calendar.events`, the preview of an
+ * event (OpenEventIntent), and `PICK io.cozy.calendar.events`, the choice of
+ * an event (PickEventIntentPage). A crash of the form is reported to Sentry (reportCrash) and fails the
  * intent, once the outcome of a save in flight is known: saved, the client
  * got the event. Used by IntentsApp.
  */
@@ -144,6 +151,9 @@ export function IntentPage({ intentId }: { intentId: string }): JSX.Element {
   const { action, type } = service.getIntent().attributes
   if (isOpenEventIntent(action, type)) {
     return <OpenEventIntent service={service} data={state.data} />
+  }
+  if (isPickEventIntent(action, type)) {
+    return <PickEventIntentPage service={service} />
   }
   // Read once, when the client answered (useIntentService): later data of
   // the client never replaces the form

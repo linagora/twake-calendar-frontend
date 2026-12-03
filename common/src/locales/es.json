@@ -779,6 +779,9 @@
     "calendarUnavailable": "Este calendario no está disponible. Es posible que no seas miembro."
   },
   "intents": {
+    "pick": {
+      "title": "Elegir un evento"
+    },
     "replyNotSent": "Este evento ha cambiado desde que se compartió: su respuesta no se ha enviado. Elíjala a continuación.",
     "unavailable": {
       "title": "Twake Calendar no se puede abrir aquí",
