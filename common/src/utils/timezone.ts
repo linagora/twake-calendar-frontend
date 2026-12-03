@@ -160,7 +160,8 @@ const isCustomTzid = (tzid: string | undefined): tzid is string =>
  * The TZIDs registered for the custom VTIMEZONEs of a calendar object. The
  * organizer of an invitation writes them, and ical.js expands their rules with
  * no bound: a zone whose expansion exceeds what is left of the budget of the
- * object (a sub-daily rule, a daily one from 1601...) is not registered, and
+ * object (a rule that is not yearly, one whose days never come, a yearly one
+ * from year 1...) is not registered, and
  * reads like a TZID without a VTIMEZONE.
  */
 function registerCustomTimezones(vtimezones: VCalComponent[]): string[] {

@@ -70,7 +70,42 @@ describe('a VTIMEZONE too costly to expand', () => {
     ['DTSTART:16010101T000000', 'RRULE:FREQ=HOURLY;COUNT=2'],
     ['DTSTART:16010101T000000', 'RRULE:FREQ=YEARLY;BYHOUR=1,2'],
     ['DTSTART:16010101T000000', 'RRULE:FREQ=DAILY'],
-    ['DTSTART:00010101T000000', 'RRULE:FREQ=YEARLY;BYDAY=MO,TU']
+    ['DTSTART:00010101T000000', 'RRULE:FREQ=YEARLY;BYDAY=MO,TU'],
+    // A rule whose BY parts never match: ical.js steps through the days, or
+    // searches the years, for a candidate that never comes, whatever its
+    // COUNT
+    [
+      'DTSTART:20200101T000000',
+      'RRULE:FREQ=DAILY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=30'
+    ],
+    [
+      'DTSTART:20200101T000000',
+      'RRULE:FREQ=DAILY;COUNT=10;BYMONTH=4;BYMONTHDAY=31'
+    ],
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30'],
+    [
+      'DTSTART:20200101T000000',
+      'RRULE:FREQ=YEARLY;BYMONTH=2;BYDAY=SU;BYMONTHDAY=30'
+    ],
+    [
+      'DTSTART:20200101T000000',
+      'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYMONTHDAY=20'
+    ],
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=6SU'],
+    [
+      'DTSTART:20200101T000000',
+      'RRULE:FREQ=YEARLY;BYMONTH=3;BYSETPOS=40;BYDAY=SU'
+    ],
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;BYYEARDAY=60'],
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=MONTHLY;BYDAY=-1SU'],
+    // Every RRULE of the observance is expanded
+    [
+      'DTSTART:16010101T030000',
+      'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+      'RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30'
+    ],
+    // Expanded from nothing to start from
+    ['RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU']
   ]
 
   it.each(costly)('is refused before ical.js expands it: %s %s', (...lines) => {
@@ -125,15 +160,40 @@ describe('a VTIMEZONE cheap to expand', () => {
     )
   })
 
-  it('registers a bounded sub-yearly rule', () => {
+  it.each([
+    ['the last Sunday of October', 'FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU'],
+    ['the second Sunday of March', 'FREQ=YEARLY;BYMONTH=3;BYDAY=2SU'],
+    [
+      'the Sunday from the 8th to the 14th',
+      'FREQ=YEARLY;BYMONTH=3;BYDAY=SU;BYMONTHDAY=8,9,10,11,12,13,14'
+    ],
+    [
+      'the Friday before the last Sunday',
+      'FREQ=YEARLY;BYMONTH=3;BYDAY=FR;BYMONTHDAY=23,24,25,26,27,28,29'
+    ],
+    ['a fifth Sunday, some years', 'FREQ=YEARLY;BYMONTH=3;BYDAY=5SU'],
+    ['a day of the month', 'FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=21'],
+    ['the day of DTSTART', 'FREQ=YEARLY'],
+    ['the day of DTSTART in a month', 'FREQ=YEARLY;BYMONTH=4'],
+    ['until a year', 'FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20100101T000000Z']
+  ])('accepts the rule of a real zone: %s', (_, rule) => {
+    expect(costOf([['DTSTART:16010401T030000', `RRULE:${rule}`]])).toBeLessThan(
+      MAX_EXPANSION_COST
+    )
+  })
+
+  it('counts a yearly rule by its COUNT and its days', () => {
     expect(
-      costOf([['DTSTART:20200101T000000', 'RRULE:FREQ=DAILY;COUNT=10']])
+      costOf([['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;COUNT=10']])
     ).toBe(10)
     expect(
       costOf([
-        ['DTSTART:16010101T000000', 'RRULE:FREQ=DAILY;UNTIL=16020101T000000Z']
+        [
+          'DTSTART:20000101T000000',
+          'RRULE:FREQ=YEARLY;BYMONTH=3,10;BYDAY=-1SU;UNTIL=20091231T000000Z'
+        ]
       ])
-    ).toBeLessThan(MAX_EXPANSION_COST)
+    ).toBe(20)
   })
 
   it('counts every RDATE', () => {

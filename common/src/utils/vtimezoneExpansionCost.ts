@@ -18,80 +18,118 @@ export const MAX_EXPANSION_COST = 20_000
 
 const LAST_EXPANDED_YEAR = MAX_COVERAGE_YEAR + ICAL.Timezone.EXTRA_COVERAGE
 
-type Frequency = ICAL.Recur['freq']
 type RecurParts = ICAL.Recur['parts']
 
-// Periods of each frequency in a year. A sub-daily rule is never accepted:
-// ical.js steps through every hour, minute or second of the span, whatever
-// its BY parts keep
-const PERIODS_PER_YEAR: Partial<Record<Frequency, number>> = {
-  YEARLY: 1,
-  MONTHLY: 12,
-  WEEKLY: 53,
-  DAILY: 366
-}
-
-const SUB_DAILY_PARTS: (keyof RecurParts)[] = ['BYHOUR', 'BYMINUTE', 'BYSECOND']
-
 const DAYS_PER_YEAR = 366
-const WEEKDAYS_PER_MONTH = 5
-const WEEKDAYS_PER_YEAR = 53
 
-const partLength = (parts: RecurParts, name: keyof RecurParts): number =>
-  parts[name]?.length ?? 0
+// The parts a rule of a real zone uses: the day of the change of offset in a
+// month, as an ordinal weekday ("-1SU"), a day of the month, or both ("SU"
+// and 8 to 14)
+const ZONE_PARTS = new Set<string>(['BYMONTH', 'BYMONTHDAY', 'BYDAY'])
 
-// A BYDAY value with an ordinal ("-1SU") selects one day of the month or
-// year, a bare one ("SU") every such weekday of it
-function weekdayCount(byDay: string[], perScope: number): number {
-  return byDay
-    .map(day => (/^[+-]?\d/.test(day) ? 1 : perScope))
-    .reduce((sum, count) => sum + count, 0)
+// 28 consecutive years of the Gregorian calendar between 1901 and 2099 start
+// on every weekday, leap or not: the 14 kinds of year
+const KINDS_OF_YEAR = Array.from({ length: 28 }, (_, index) => 2000 + index)
+
+const daysInMonth = (year: number, month: number): number =>
+  new Date(Date.UTC(year, month, 0)).getUTCDate()
+
+const weekdayOf = (year: number, month: number, day: number): string =>
+  ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][
+    new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  ]
+
+const BYDAY_VALUE = /^([+-]?\d{1,2})?(SU|MO|TU|WE|TH|FR|SA)$/
+
+// Whether a BYDAY value ("SU", "2SU", "-1SU") selects the day of the month
+function matchesWeekday(
+  value: string,
+  weekday: string,
+  day: number,
+  length: number
+): boolean {
+  const [, ordinal, name] = BYDAY_VALUE.exec(value) ?? []
+  if (name !== weekday) return false
+  if (!ordinal) return true
+  const nth = Number(ordinal)
+  const index =
+    nth > 0 ? Math.ceil(day / 7) : -Math.ceil((length - day + 1) / 7)
+  return index === nth
 }
 
-// The days a BYMONTHDAY or BYYEARDAY part selects, 0 without such a part
-const selectedDays = (parts: RecurParts): number =>
-  partLength(parts, 'BYMONTHDAY') + partLength(parts, 'BYYEARDAY')
-
-// An upper bound of the days a period of a MONTHLY or YEARLY rule selects
-// through its BYDAY and BYWEEKNO parts
-function weekBasedDays({ parts, freq }: ICAL.Recur): number {
-  const monthScope = freq === 'MONTHLY' || partLength(parts, 'BYMONTH') > 0
-  const perScope = monthScope ? WEEKDAYS_PER_MONTH : WEEKDAYS_PER_YEAR
-  const weeks = partLength(parts, 'BYWEEKNO')
+// Whether the yearly rule selects the day of the month, as RFC 5545 reads
+// BYMONTHDAY and BYDAY in the months of BYMONTH, or else the day of DTSTART
+function selectsDay(
+  parts: RecurParts,
+  dtstart: ICAL.Time,
+  [year, month, day]: [number, number, number]
+): boolean {
+  const length = daysInMonth(year, month)
+  const monthDays = parts.BYMONTHDAY ?? []
   const byDay = parts.BYDAY ?? []
-  if (byDay.length) return weekdayCount(byDay, weeks || perScope)
-  return weeks ? weeks * 7 : 1
-}
-
-// An upper bound of the days a period of the rule selects
-function daysPerPeriod(recur: ICAL.Recur): number {
-  const days = selectedDays(recur.parts)
-  if (days) return days
-  if (recur.freq === 'DAILY') return 1
-  if (recur.freq === 'WEEKLY') return partLength(recur.parts, 'BYDAY') || 1
-  return weekBasedDays(recur)
-}
-
-// An upper bound of the occurrences of the rule in a year
-function occurrencesPerYear(recur: ICAL.Recur): number {
-  const periods = PERIODS_PER_YEAR[recur.freq] ?? Infinity
-  const interval = Math.max(1, recur.interval || 1)
-  const months =
-    recur.freq === 'YEARLY'
-      ? Math.max(1, partLength(recur.parts, 'BYMONTH'))
-      : 1
-  return Math.min(
-    DAYS_PER_YEAR,
-    Math.ceil(periods / interval) * months * daysPerPeriod(recur)
+  if (!monthDays.length && !byDay.length) return day === dtstart.day
+  const weekday = weekdayOf(year, month, day)
+  return (
+    (!monthDays.length ||
+      monthDays.some(n => (n > 0 ? n : length + 1 + n) === day)) &&
+    (!byDay.length ||
+      byDay.some(value => matchesWeekday(value, weekday, day, length)))
   )
 }
 
-const isSubDaily = (recur: ICAL.Recur): boolean =>
-  !(recur.freq in PERIODS_PER_YEAR) ||
-  SUB_DAILY_PARTS.some(part => partLength(recur.parts, part) > 0)
+// Whether the yearly rule selects a day in at least one kind of year: ical.js
+// searches the years one after another for a rule that never selects one
+// ("BYMONTH=2;BYMONTHDAY=30;BYDAY=SU"), for seconds
+function selectsSomeDay(parts: RecurParts, dtstart: ICAL.Time): boolean {
+  const months = parts.BYMONTH ?? [dtstart.month]
+  return KINDS_OF_YEAR.some(year =>
+    months.some(
+      month =>
+        Number.isInteger(month) &&
+        month >= 1 &&
+        month <= 12 &&
+        Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1).some(
+          day => selectsDay(parts, dtstart, [year, month, day])
+        )
+    )
+  )
+}
+
+const partNames = (parts: RecurParts): string[] =>
+  Object.entries(parts)
+    .filter(([, values]) => (values as unknown[] | undefined)?.length)
+    .map(([name]) => name)
+
+/**
+ * Whether the rule has the shape of the observances of a real zone: yearly,
+ * on a day of the months of BYMONTH. ical.js steps through every candidate
+ * of a rule until one passes its BY parts, with no bound: a daily rule that
+ * never matches ("BYMONTH=2;BYMONTHDAY=30") never returns, whatever its COUNT,
+ * so its occurrences cannot bound its cost.
+ */
+function hasZoneShape(recur: ICAL.Recur, dtstart: ICAL.Time): boolean {
+  if (recur.freq !== 'YEARLY') return false
+  const names = partNames(recur.parts)
+  if (names.some(name => !ZONE_PARTS.has(name))) return false
+  if (names.length && !names.includes('BYMONTH')) return false
+  return selectsSomeDay(recur.parts, dtstart)
+}
+
+// An upper bound of the occurrences of a yearly rule of a zone in a year:
+// one per BYMONTHDAY, ordinal BYDAY or day of DTSTART, five per bare weekday,
+// in each month
+function occurrencesPerYear({ parts }: ICAL.Recur): number {
+  const months = Math.max(1, parts.BYMONTH?.length ?? 0)
+  const byDay = parts.BYDAY ?? []
+  const days = parts.BYMONTHDAY?.length
+    ? parts.BYMONTHDAY.length
+    : byDay.reduce((sum, day) => sum + (/^[+-]?\d/.test(day) ? 1 : 5), 0) || 1
+  return Math.min(DAYS_PER_YEAR, months * days)
+}
+
 
 function recurrenceCost(recur: ICAL.Recur, dtstart: ICAL.Time): number {
-  if (isSubDaily(recur)) return Infinity
+  if (!hasZoneShape(recur, dtstart)) return Infinity
   const lastYear = Math.min(
     LAST_EXPANDED_YEAR,
     recur.until?.year ?? LAST_EXPANDED_YEAR
@@ -106,20 +144,30 @@ const rdateCount = (observance: ICAL.Component): number =>
     .getAllProperties('rdate')
     .reduce((sum, rdate) => sum + rdate.getValues().length, 0)
 
+// ical.js expands every RRULE of an observance, from its DTSTART: one it
+// cannot read, or without a DTSTART to start from, costs Infinity
 function observanceCost(observance: ICAL.Component): number {
   const dtstart = observance.getFirstPropertyValue('dtstart')
-  const rrule = observance.getFirstPropertyValue('rrule')
+  const rrules = observance
+    .getAllProperties('rrule')
+    .map(property => property.getFirstValue())
   const rdates = rdateCount(observance)
-  if (!(rrule instanceof ICAL.Recur)) return Math.max(1, rdates)
-  if (!(dtstart instanceof ICAL.Time)) return rdates + 1
-  return rdates + recurrenceCost(rrule, dtstart)
+  if (!rrules.length) return Math.max(1, rdates)
+  if (!(dtstart instanceof ICAL.Time)) return Infinity
+  return rrules.reduce<number>(
+    (sum, rrule) =>
+      sum +
+      (rrule instanceof ICAL.Recur ? recurrenceCost(rrule, dtstart) : Infinity),
+    rdates
+  )
 }
 
 /**
  * An upper bound of the changes of offset ical.js expands a VTIMEZONE to, up
  * to MAX_COVERAGE_YEAR: ical.js expands every subcomponent, from its DTSTART,
- * on the main thread and with no limit of its own. A sub-daily rule, or one
- * that cannot be read, costs Infinity.
+ * on the main thread and with no limit of its own. A rule without the shape
+ * of a real zone (yearly, on days of BYMONTH that some year has), or one that
+ * cannot be read, costs Infinity.
  */
 export function vtimezoneExpansionCost(vtimezone: ICAL.Component): number {
   try {
