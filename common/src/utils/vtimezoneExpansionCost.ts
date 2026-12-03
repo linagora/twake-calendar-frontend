@@ -41,6 +41,38 @@ const weekdayOf = (year: number, month: number, day: number): string =>
 
 const BYDAY_VALUE = /^([+-]?\d{1,2})?(SU|MO|TU|WE|TH|FR|SA)$/
 
+const isIntegerIn = (value: unknown, min: number, max: number): boolean =>
+  Number.isInteger(value) &&
+  (value as number) >= min &&
+  (value as number) <= max
+
+const isMonth = (value: unknown): boolean => isIntegerIn(value, 1, 12)
+
+const isMonthDay = (value: unknown): boolean =>
+  isIntegerIn(Math.abs(value as number), 1, 31)
+
+// A weekday, alone or with its rank in the month: from the first to the
+// fifth, from the start or the end
+function isMonthWeekday(value: unknown): boolean {
+  const [, ordinal, name] = BYDAY_VALUE.exec(String(value)) ?? []
+  return !!name && (!ordinal || isIntegerIn(Math.abs(Number(ordinal)), 1, 5))
+}
+
+const SELECTOR_DOMAINS: Record<string, (value: unknown) => boolean> = {
+  BYMONTH: isMonth,
+  BYMONTHDAY: isMonthDay,
+  BYDAY: isMonthWeekday
+}
+
+// Whether each selector lists distinct values of its domain: the days of a
+// rule are searched for value by value, so a repeated or impossible one only
+// multiplies the work, and a real zone writes neither
+const hasDistinctSelectorsInDomain = (parts: RecurParts): boolean =>
+  Object.entries(SELECTOR_DOMAINS).every(([name, inDomain]) => {
+    const values = (parts[name as keyof RecurParts] ?? []) as unknown[]
+    return values.every(inDomain) && new Set(values).size === values.length
+  })
+
 // Whether a BYDAY value ("SU", "2SU", "-1SU") selects the day of the month
 function matchesWeekday(
   value: string,
@@ -83,14 +115,10 @@ function selectsDay(
 function selectsSomeDay(parts: RecurParts, dtstart: ICAL.Time): boolean {
   const months = parts.BYMONTH ?? [dtstart.month]
   return KINDS_OF_YEAR.some(year =>
-    months.some(
-      month =>
-        Number.isInteger(month) &&
-        month >= 1 &&
-        month <= 12 &&
-        Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1).some(
-          day => selectsDay(parts, dtstart, [year, month, day])
-        )
+    months.some(month =>
+      Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1).some(
+        day => selectsDay(parts, dtstart, [year, month, day])
+      )
     )
   )
 }
@@ -112,6 +140,7 @@ function hasZoneShape(recur: ICAL.Recur, dtstart: ICAL.Time): boolean {
   const names = partNames(recur.parts)
   if (names.some(name => !ZONE_PARTS.has(name))) return false
   if (names.length && !names.includes('BYMONTH')) return false
+  if (!hasDistinctSelectorsInDomain(recur.parts)) return false
   return selectsSomeDay(recur.parts, dtstart)
 }
 
@@ -127,8 +156,12 @@ function occurrencesPerYear({ parts }: ICAL.Recur): number {
   return Math.min(DAYS_PER_YEAR, months * days)
 }
 
+// A COUNT, when present, is a number of occurrences: a positive integer
+const hasValidCount = ({ count }: ICAL.Recur): boolean =>
+  count === null || count === undefined || isIntegerIn(count, 1, Infinity)
+
 function recurrenceCost(recur: ICAL.Recur, dtstart: ICAL.Time): number {
-  if (!hasZoneShape(recur, dtstart)) return Infinity
+  if (!hasValidCount(recur) || !hasZoneShape(recur, dtstart)) return Infinity
   const lastYear = Math.min(
     LAST_EXPANDED_YEAR,
     recur.until?.year ?? LAST_EXPANDED_YEAR

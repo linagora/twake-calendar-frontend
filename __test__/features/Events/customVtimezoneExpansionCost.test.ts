@@ -105,7 +105,16 @@ describe('a VTIMEZONE too costly to expand', () => {
       'RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30'
     ],
     // Expanded from nothing to start from
-    ['RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU']
+    ['RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU'],
+    // A COUNT that is no number of occurrences
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;COUNT=-1000000'],
+    ['DTSTART:20200101T000000', 'RRULE:FREQ=YEARLY;COUNT=0'],
+    // A negative COUNT does not pay for another rule
+    [
+      'DTSTART:00010101T000000',
+      'RRULE:FREQ=YEARLY;BYMONTH=1,2,3,4,5,6,7,8,9,10,11,12;BYDAY=MO,TU,WE,TH,FR,SA,SU',
+      'RRULE:FREQ=YEARLY;COUNT=-1000000'
+    ]
   ]
 
   it.each(costly)('is refused before ical.js expands it: %s %s', (...lines) => {
@@ -123,6 +132,46 @@ describe('a VTIMEZONE too costly to expand', () => {
     withStoredTimezones(vtimezonesOf(jcal), () => {
       expect(storedTimezone(CUSTOM_ZONE)).toBeUndefined()
     })
+  })
+
+  // The parser of ical.js collapses repeated values and refuses impossible
+  // ones, but a jCal object is read as written
+  it.each([
+    ['a repeated month', { bymonth: [3, 3], byday: '-1SU' }],
+    ['a repeated day', { bymonth: 3, byday: 'SU', bymonthday: [8, 8] }],
+    ['a repeated weekday', { bymonth: 3, byday: ['SU', 'SU'] }],
+    [
+      'many repeated values',
+      {
+        bymonth: Array(10_000).fill(2),
+        bymonthday: Array(10_000).fill(30)
+      }
+    ],
+    ['month 13', { bymonth: 13 }],
+    ['day 32', { bymonth: 3, bymonthday: 32 }],
+    ['day 0', { bymonth: 3, bymonthday: 0 }],
+    ['a sixth Sunday', { bymonth: 3, byday: '6SU' }]
+  ])('is refused when read from jCal: %s', (_, rule) => {
+    const vtimezone = new ICAL.Component([
+      'vtimezone',
+      [['tzid', {}, 'text', CUSTOM_ZONE]],
+      [
+        [
+          'standard',
+          [
+            ['dtstart', {}, 'date-time', '2020-01-01T00:00:00'],
+            ['rrule', {}, 'recur', { freq: 'YEARLY', ...rule }],
+            ['tzoffsetfrom', {}, 'utc-offset', '+02:00'],
+            ['tzoffsetto', {}, 'utc-offset', '+01:00']
+          ],
+          []
+        ]
+      ]
+    ])
+    const started = Date.now()
+
+    expect(vtimezoneExpansionCost(vtimezone)).toBe(Infinity)
+    expect(Date.now() - started).toBeLessThan(1000)
   })
 
   it('counts the zones of the object against one budget', () => {
