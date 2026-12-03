@@ -127,7 +127,6 @@ function occurrencesPerYear({ parts }: ICAL.Recur): number {
   return Math.min(DAYS_PER_YEAR, months * days)
 }
 
-
 function recurrenceCost(recur: ICAL.Recur, dtstart: ICAL.Time): number {
   if (!hasZoneShape(recur, dtstart)) return Infinity
   const lastYear = Math.min(
