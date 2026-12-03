@@ -59,7 +59,26 @@ describe('applyI18nOverrides', () => {
     expect(warn).toHaveBeenCalledWith(
       'i18n-overrides.js: calendar.unknown is not a text of the product, left out'
     )
-    expect(warn).toHaveBeenCalledTimes(4)
+    expect(warn).toHaveBeenCalledWith(
+      'i18n-overrides.js: constructor is not a text of the product, left out'
+    )
+    expect(warn).toHaveBeenCalledTimes(5)
+  })
+
+  it('leaves out a __proto__ path without polluting the prototype', () => {
+    const result = applyI18nOverrides(dictionary, {
+      '__proto__.polluted': 'x'
+    })
+    expect(result).toEqual(dictionary)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('replaces a text whose key is numeric, given by its dotted path', () => {
+    const result = applyI18nOverrides(fr, { 'months.standalone.0': 'JANVIER' })
+    expect(result.months.standalone['0']).toBe('JANVIER')
+    expect(result.months.standalone['1']).toBe(fr.months.standalone['1'])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('returns the dictionary as is without overrides', () => {

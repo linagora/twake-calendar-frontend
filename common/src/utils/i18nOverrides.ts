@@ -1,4 +1,4 @@
-import { cloneDeep, isPlainObject, set } from 'lodash'
+import { cloneDeep, isPlainObject } from 'lodash'
 
 type Dictionary = Record<string, unknown>
 
@@ -28,9 +28,24 @@ export function applyI18nOverrides<T extends object>(
   if (!isPlainObject(overrides)) return dictionary
   const result = cloneDeep(dictionary) as Dictionary
   Object.entries(overrides as Dictionary).forEach(([path, value]) => {
-    replaceTexts(result, set({}, path, value), '')
+    replaceTexts(result, nestedPatch(path, value), '')
   })
   return result as T
+}
+
+/**
+ * The dotted path as nested plain objects, every segment an own key: a
+ * numeric segment (`months.standalone.0`) stays an object key, and a segment
+ * such as `constructor` or `__proto__` reaches the check of the texts of the
+ * product, which leaves it out with a warning.
+ */
+function nestedPatch(path: string, value: unknown): Dictionary {
+  return path
+    .split('.')
+    .reduceRight<unknown>(
+      (inner, key) => ({ [key]: inner }),
+      value
+    ) as Dictionary
 }
 
 function replaceTexts(
