@@ -269,9 +269,46 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+  
 ## 2026-12-04, [Fix] A link to a recurring event keeps its series rule
 
 - Decision: while the preview opened by `/events/:uid` shows that event, the event is read again in full (`getEvent`) whenever the store holds it without its series rule or its original zone (`needsFullRead`, shared with the click in the grid), once per store object; it stops when the preview closes or shows another event. The week load keeps replacing the stored occurrence, as before.
 - Decided by: claude, fix of DEEP-12 failing on [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269); to be confirmed in the review of the pull request.
 - Why: the week load (expanded REPORT, no RRULE) may land after the UID lookup and replace the occurrence: the « Recurrent Event » row showed, then went away.
 - Scope: `common/src/components/Calendar/hooks/useOpenEventFromUrl.ts`, `common/src/features/Calendars/utils/needsFullRead.ts`.
+
+## 2026-12-03, [Product] Intent PICK io.cozy.calendar.events: the choice of an event
+
+- Decision: Twake Calendar serves `PICK io.cozy.calendar.events` (no data needed): the page lists the events of the user that are not over (one running counts), soonest first, a series once at its next occurrence, no cancelled event or occurrence, with a search field and a close button. Choosing one reads the stored event again by its UID and answers the result of `CREATE` for its master (`uid`, `start`, `end` are the master's) plus `recurrence`: null for a one-off event, else `{ rrule, exdates, overrides: [{ recurrenceId, start, end, cancelled }] }`, `rrule` is the rule as stored (every part, BYSETPOS and BYMONTHDAY included, UNTIL as RFC 5545 writes it), `exdates` and `overrides` are local times `YYYY-MM-DDTHH:mm:ss` of `timeZone` (`YYYY-MM-DD` for an all-day series), an EXDATE read in the TZID it was stored with. An all-day event answers `start` and `end` as `CREATE` does: midnight UTC, ISO date-time. Closing cancels the intent. Nothing is written to the server. `CREATE` and `OPEN` are unchanged; `recurrence` in the result of `CREATE` is not added here.
+- Asked by: Clément Guyon (Twake Chat), 2026-12-03: pick an event already in the calendar, one-off or recurring, to send it to a room or associate it with it.
+- Why: Twake Chat shares a meeting that already exists, and needs the rule of a series to say « Every Monday » and to show its next occurrence.
+- Scope: `common/src/features/intents/` (pickEventIntent.ts, PickEventIntentPage.tsx, IntentPage routing by action), `intents.pick.title` in every locale.
+- Look (2026-12-03, asked by Clément Guyon): the events are grouped under a sticky day heading (Today, Tomorrow, else weekday and date); a row has the calendar color bar, the title on two lines at most, the hours, « Recurring » for a series, « Now » for a running event and the place; the title and the search stay in view and only the list scrolls (at most 440 px, so the frame stays bounded).
+
+## 2026-12-03, [Product] Intent PICK: what the list offers and how it fails
+
+- Decision: the list reads the calendars the user owns (no shared, delegated or resource calendar) over the next 3 months from the start of today; the search keeps the events whose title contains the text, in any case, in the loaded list only. The page shows a loader while the events load, a message (`role="status"`) when there is no event or no match, and an error (`role="alert"`) when the list cannot be read. A chosen event that cannot be read again, or whose master is cancelled, shows an error and answers nothing; the user may choose another or close. While one choice is read, the other choices do nothing and the list is marked busy (`aria-busy`). A user invited to one occurrence only, with no stored master, gets the same error: that limit stays. The close after a failure cancels the intent: the client is never failed behind the user's back.
+- Proposed by: Twake Chat team (branch feat/pick-event-intent), to be confirmed by the maintainers of Twake Calendar.
+- Why: the client needs a bounded list; the rules on which calendars and how far were not stated.
+- Scope: `common/src/features/intents/pickEventIntent.ts`, PickEventIntentPage.
+  
+## 2026-12-04, [Fix] PICK filters its list again at each choice
+
+- Decision: choosing a row filters the list again with the clock of the click. A one-off event over by then is not read nor answered, and its row goes; a series whose shown occurrence is over still answers its master, and the list shows its next occurrence. No timer refreshes the list while nobody clicks.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list was filtered once, at load; the PICK list holds events that are not over.
+- Scope: `common/src/features/intents/pick/useComingEvents.ts`, `common/src/features/intents/pick/usePick.ts`.
+  
+## 2026-12-04, [Fix] PICK looks a UID up in every own calendar
+
+- Decision: the pick reads the event by its UID across the user's own calendars, as `/events/:uid` does; the calendar of the chosen row is not passed.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list shows own calendars only, all in the user's home, and one UID in two own calendars is not a case the app creates. Choosing the copy of one calendar means changing how the lookup picks among its items, which the `/events/:uid` link shares.
+- Scope: `common/src/features/intents/pick/usePick.ts`.
+  
+## 2026-12-04, [UX] The visibility setting of a calendar names the calendar, not its new events
+
+- Decision: in the Settings tab of a calendar, the visibility setting reads « Who can see this calendar: » (`calendar.newEventsVisibility`, key kept) and its buttons « Everyone » / « Private » (new keys `calendar.visibilityAll` and `calendar.visibilityPrivate`), translated in every locale, instead of « New events created will be visible to: » « All » / « You ». `common.all` and `common.you` stay in the locales.
+- Decided by: Zoé Bellot, 2026-12-04, « Private » after the review of the pull request.
+- Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would. « Private » rather than « Only you »: it removes only the public right; the people the calendar is shared with and the members of a team keep their access (review of [#2273](https://github.com/linagora/twake-calendar-frontend/pull/2273)).
+- Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.

@@ -34,7 +34,9 @@
     "import_to": "Nhập vào",
     "new_calendar": "Lịch mới",
     "color": "Màu",
-    "newEventsVisibility": "Sự kiện mới tạo sẽ hiển thị với:",
+    "newEventsVisibility": "Ai có thể xem lịch này:",
+    "visibilityAll": "Mọi người",
+    "visibilityPrivate": "Riêng tư",
     "browseOtherCalendars": "Xem các lịch khác",
     "noPublicCalendarsFor": "Không có lịch công khai cho %{name}",
     "noMoreCalendarsFor": "Không còn lịch nào cho %{name}",
@@ -781,6 +783,13 @@
     "calendarUnavailable": "Lịch này không khả dụng. Có thể bạn không phải là thành viên của lịch."
   },
   "intents": {
+    "pick": {
+      "title": "Chọn một sự kiện",
+      "tomorrow": "Ngày mai",
+      "now": "Đang diễn ra",
+      "recurring": "Lặp lại",
+      "videoConference": "Hội nghị video"
+    },
     "replyNotSent": "Sự kiện này đã thay đổi kể từ khi được chia sẻ: câu trả lời của bạn chưa được gửi. Hãy chọn lại ở bên dưới.",
     "unavailable": {
       "title": "Không thể mở Twake Calendar tại đây",

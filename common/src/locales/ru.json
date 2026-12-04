@@ -34,7 +34,9 @@
     "import_to": "Импортировать в",
     "new_calendar": "Новый календарь",
     "color": "Цвет",
-    "newEventsVisibility": "Новые события будут видны:",
+    "newEventsVisibility": "Кто может видеть этот календарь:",
+    "visibilityAll": "Все",
+    "visibilityPrivate": "Приватный",
     "browseOtherCalendars": "Просмотреть другие календари",
     "noPublicCalendarsFor": "Нет общедоступных календарей для %{name}",
     "noMoreCalendarsFor": "Других календарей для %{name} нет",
@@ -781,6 +783,13 @@
     "calendarUnavailable": "Этот календарь недоступен. Возможно, вы не являетесь его участником."
   },
   "intents": {
+    "pick": {
+      "title": "Выберите событие",
+      "tomorrow": "Завтра",
+      "now": "Сейчас",
+      "recurring": "Повторяется",
+      "videoConference": "Видеоконференция"
+    },
     "replyNotSent": "Это событие изменилось после того, как им поделились: ваш ответ не был отправлен. Выберите его ниже.",
     "unavailable": {
       "title": "Twake Calendar не может открыться здесь",

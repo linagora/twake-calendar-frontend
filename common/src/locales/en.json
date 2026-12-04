@@ -34,7 +34,9 @@
     "import_to": "Import to",
     "new_calendar": "New calendar",
     "color": "Color",
-    "newEventsVisibility": "New events created will be visible to:",
+    "newEventsVisibility": "Who can see this calendar:",
+    "visibilityAll": "Everyone",
+    "visibilityPrivate": "Private",
     "browseOtherCalendars": "Browse other calendars",
     "noPublicCalendarsFor": "No publicly available calendars for %{name}",
     "noMoreCalendarsFor": "No more calendars for %{name}",
@@ -779,6 +781,13 @@
     "calendarUnavailable": "This calendar is not available. You may not be a member of it."
   },
   "intents": {
+    "pick": {
+      "title": "Choose an event",
+      "tomorrow": "Tomorrow",
+      "now": "Now",
+      "recurring": "Recurring",
+      "videoConference": "Video conference"
+    },
     "replyNotSent": "This event changed since it was shared: your answer was not sent. Choose it below.",
     "unavailable": {
       "title": "Twake Calendar cannot open here",

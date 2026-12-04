@@ -91,7 +91,7 @@ function storedVtimezonesOfOtherZones(
   return storedVtimezones.length > 0 ? { storedVtimezones } : {}
 }
 
-function isUtcDtstart(targetVevent: VCalComponent): boolean {
+export function isUtcDtstart(targetVevent: VCalComponent): boolean {
   const dtstartValue = findDtstart(targetVevent)?.[3]
   return typeof dtstartValue === 'string' && dtstartValue.endsWith('Z')
 }
