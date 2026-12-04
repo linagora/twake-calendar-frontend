@@ -137,6 +137,14 @@ const titlesShown = (): string[] =>
     'Cancelled lunch'
   ].filter(title => screen.queryByText(title) !== null)
 
+// An event is offered until it ENDS. The day of the series: the list of
+// its header holds it once
+const standupIsUnder = async (day: string): Promise<void> => {
+  await findEvents()
+  expect(within(listOf(day)).getAllByText('Daily standup')).toHaveLength(1)
+  expect(screen.getAllByText('Daily standup')).toHaveLength(1)
+}
+
 const doneBy = async (): Promise<Record<string, unknown>> => {
   await waitFor(() => expect(answers()).toHaveLength(1))
   const [[message, origin]] = answers()
@@ -185,14 +193,6 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       expect(text.indexOf('Daily standup')).toBeLessThan(text.indexOf('Retro'))
       expect(text.indexOf('Retro')).toBeLessThan(text.indexOf('Design review'))
     })
-
-    // An event is offered until it ENDS. The day of the series: the list of
-    // its header holds it once
-    const standupIsUnder = async (day: string): Promise<void> => {
-      await findEvents()
-      expect(within(listOf(day)).getAllByText('Daily standup')).toHaveLength(1)
-      expect(screen.getAllByText('Daily standup')).toHaveLength(1)
-    }
 
     it('says Recurring on the row of a series, and not on the row of a one-off event', async () => {
       await openPick()
@@ -631,6 +631,53 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
 
       await findTitle('Offsite')
       expect(within(listOf(TODAY)).getByText('Offsite')).toBeInTheDocument()
+    })
+  })
+
+  // The list is filtered again with the clock of the click: what ended while
+  // the page was open is no longer offered.
+  describe('an event that ended while the list was open', () => {
+    it('answers nothing for a one-off event over at the click, and drops its row', async () => {
+      vi.setSystemTime(new Date('2026-11-22T15:00:00Z'))
+      await openPick()
+      await findEvents()
+      expect(screen.getByText('Retro')).toBeInTheDocument()
+
+      // Retro ran from 16:00 to 17:00
+      vi.setSystemTime(new Date('2026-11-22T17:30:00Z'))
+      await userEvent.setup().click(screen.getByText('Retro'))
+      await settle()
+
+      expect(fetchEventByUid).not.toHaveBeenCalled()
+      expect(answers()).toHaveLength(0)
+      await waitFor(() => expect(screen.queryByText('Retro')).toBeNull())
+      expect(screen.getByText('Design review')).toBeInTheDocument()
+    })
+
+    it('still answers a series whose shown occurrence is over, and shows the next one', async () => {
+      await openPick()
+      await standupIsUnder(TODAY)
+
+      // Today 09:00Z-09:30Z is over
+      vi.setSystemTime(new Date('2026-11-20T09:45:00Z'))
+      await userEvent.setup().click(screen.getByText('Daily standup'))
+
+      const event = await doneBy()
+      expect(event).toMatchObject({ uid: STANDUP, title: 'Daily standup' })
+      expect(startOf(event)).toBe(Date.UTC(2026, 10, 16, 9))
+      await standupIsUnder(WORDS.tomorrow)
+    })
+
+    it('answers an event still running at the click', async () => {
+      vi.setSystemTime(new Date('2026-11-23T14:30:00Z'))
+      await openPick()
+      await findEvents()
+
+      // Design review runs from 15:00 to 16:00
+      vi.setSystemTime(new Date('2026-11-23T15:30:00Z'))
+      await userEvent.setup().click(screen.getByText('Design review'))
+
+      expect(await doneBy()).toMatchObject({ uid: DESIGN })
     })
   })
 

@@ -284,3 +284,15 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Proposed by: Twake Chat team (branch feat/pick-event-intent), to be confirmed by the maintainers of Twake Calendar.
 - Why: the client needs a bounded list; the rules on which calendars and how far were not stated.
 - Scope: `common/src/features/intents/pickEventIntent.ts`, PickEventIntentPage.
+## 2026-12-04, [Fix] PICK filters its list again at each choice
+
+- Decision: choosing a row filters the list again with the clock of the click. A one-off event over by then is not read nor answered, and its row goes; a series whose shown occurrence is over still answers its master, and the list shows its next occurrence. No timer refreshes the list while nobody clicks.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list was filtered once, at load; the PICK list holds events that are not over.
+- Scope: `common/src/features/intents/pick/useComingEvents.ts`, `common/src/features/intents/pick/usePick.ts`.
+## 2026-12-04, [Fix] PICK looks a UID up in every own calendar
+
+- Decision: the pick reads the event by its UID across the user's own calendars, as `/events/:uid` does; the calendar of the chosen row is not passed.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list shows own calendars only, all in the user's home, and one UID in two own calendars is not a case the app creates. Choosing the copy of one calendar means changing how the lookup picks among its items, which the `/events/:uid` link shares.
+- Scope: `common/src/features/intents/pick/usePick.ts`.

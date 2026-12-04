@@ -33,9 +33,9 @@ export function PickEventIntentPage({
   const { t } = useI18n()
   const timezone =
     useAppSelector(state => state.settings.timeZone) ?? browserDefaultTimeZone
-  const coming = useComingEvents()
+  const { coming, isStillOffered } = useComingEvents()
   const settle = useSettle<PickedEvent>(service)
-  const { pick, hasFailed, readingUid } = usePick(settle)
+  const { pick, hasFailed, readingUid } = usePick(settle, isStillOffered)
   const [search, setSearch] = useState('')
   useNotifyShown(service, coming.status !== 'loading')
 

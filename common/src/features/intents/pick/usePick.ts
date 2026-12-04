@@ -15,10 +15,12 @@ export interface PickState {
  * Reads the series of the UID as stored (its master, which the list does not
  * hold), once the user chose it, and gives the client its result. A failed
  * read, or a master that is cancelled or gone, shows an error and answers
- * nothing: the user may choose again. Used by PickEventIntentPage.
+ * nothing: the user may choose again. An event over at the click (not
+ * `isStillOffered`) is not read: nothing is answered. Used by PickEventIntentPage.
  */
 export function usePick(
-  settle: (result: PickedEvent | null) => void
+  settle: (result: PickedEvent | null) => void,
+  isStillOffered: (uid: string) => boolean
 ): PickState {
   const dispatch = useAppDispatch()
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
@@ -32,15 +34,13 @@ export function usePick(
     setHasFailed(false)
     busyRef.current = true
     setReadingUid(uid)
-    let picked: PickedEvent | null = null
-    try {
-      const found = await dispatch(
-        getEventByUid({ userId, uid, asStored: true })
-      ).unwrap()
-      picked = pickedEvent(found?.events ?? [], uid, found?.components)
-    } catch {
+    const picked = await dispatch(
+      getEventByUid({ userId, uid, asStored: true })
+    )
+      .unwrap()
+      .then(found => pickedEvent(found?.events ?? [], uid, found?.components))
       // The same error as a master that is gone: shown by the page
-    }
+      .catch(() => null)
     // Once answered, the page is done: it stays busy. A failure frees it.
     if (picked) settle(picked)
     else {
@@ -50,7 +50,7 @@ export function usePick(
     setHasFailed(!picked)
   }
   const pick = (uid: string): void => {
-    if (!busyRef.current) void run(uid)
+    if (!busyRef.current && isStillOffered(uid)) void run(uid)
   }
   return { pick, hasFailed, readingUid }
 }
