@@ -199,8 +199,8 @@ class DeepLinksTest extends TwakeCalendarE2ETest {
 
         PlaywrightAssertions.assertThat(page.getByText(title).first())
             .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
-        assertThat(page.locator(".MuiPopover-root:visible, [role=dialog]:visible").last().innerText())
-            .contains("Recurrent Event");
+        PlaywrightAssertions.assertThat(page.locator(".MuiPopover-root:visible, [role=dialog]:visible").last())
+            .containsText("Recurrent Event", new LocatorAssertions.ContainsTextOptions().setTimeout(30_000));
     }
 
     @Test
