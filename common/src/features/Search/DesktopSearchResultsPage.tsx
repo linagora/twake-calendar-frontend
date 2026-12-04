@@ -36,7 +36,7 @@ export default function DesktopSearchResultsPage(): JSX.Element {
             onClick={() => dispatch(setView('calendar'))}
             aria-label={t('settings.back')}
           >
-            <ArrowBackIcon />
+            <ArrowBackIcon sx={{ fontSize: 28 }} />
           </IconButton>
           <Typography variant="h5" component="h1">
             <SearchResultsHeading />

@@ -26,6 +26,7 @@ const WeekDayStyle = (
   const desktopStyle = {
     width: 40,
     height: 40,
+    padding: 0,
     borderRadius: '4px',
     border: '1px solid',
     borderColor: isSelected ? 'primary.main' : 'border.ghost',
