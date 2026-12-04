@@ -7,20 +7,32 @@ import {
   type UriTemplateContext
 } from '@linagora/twake-utils'
 
+const MEETING_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz'
+// Largest multiple of the alphabet size that fits in a byte: bytes at or
+// above it are redrawn so that every letter is equally likely.
+const UNBIASED_BYTE_LIMIT =
+  Math.floor(256 / MEETING_ID_ALPHABET.length) * MEETING_ID_ALPHABET.length
+
+const randomLetter = (): string => {
+  const byte = new Uint8Array(1)
+  do {
+    crypto.getRandomValues(byte)
+  } while (byte[0] >= UNBIASED_BYTE_LIMIT)
+  return MEETING_ID_ALPHABET[byte[0] % MEETING_ID_ALPHABET.length]
+}
+
+const randomSegment = (length: number): string =>
+  Array.from({ length }, randomLetter).join('')
+
 /**
- * Generate a random meeting ID in format xxx-xxxx-xxx
+ * Generate a random meeting ID in format xxx-xxxx-xxx.
+ *
+ * The ID is the only secret of a video-conference room, so its letters are
+ * drawn from the Web Crypto API, never from the predictable Math.random.
  * @returns {string} Random meeting ID
  */
 export function generateMeetingId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz'
-  const generateSegment = (length: number): string => {
-    return Array.from(
-      { length },
-      () => chars[Math.floor(Math.random() * chars.length)]
-    ).join('')
-  }
-
-  return `${generateSegment(3)}-${generateSegment(4)}-${generateSegment(3)}`
+  return `${randomSegment(3)}-${randomSegment(4)}-${randomSegment(3)}`
 }
 
 /**
