@@ -10,6 +10,7 @@ import {
   getTzidParam,
   recurrenceInstant
 } from '@common/features/Events/transformers/recurrenceInstant'
+import { isUtcDtstart } from '@common/features/Events/transformers/parseFetchedEvent'
 import { findFieldValue, getFieldValues } from '@common/features/Events/utils'
 import type { Calendar } from '@common/types/CalendarTypes'
 import type { CalendarEvent } from '@common/types/EventsTypes'
@@ -215,14 +216,24 @@ function exdatesOf(props: VObjectProperty[], zone: Zone): string[] {
   )
 }
 
-// The properties of the master VEVENT of the raw calendar object: the one
-// without a RECURRENCE-ID
-function masterProps(components: VCalComponent[]): VObjectProperty[] {
-  const master = components.find(
+// The master VEVENT of the raw calendar object: the one without a
+// RECURRENCE-ID
+function masterComponent(
+  components: VCalComponent[]
+): VCalComponent | undefined {
+  return components.find(
     ([name, props]) =>
       name.toLowerCase() === 'vevent' && !findFieldValue(props, 'recurrence-id')
   )
-  return master?.[1] ?? []
+}
+
+// A DTSTART in UTC stays in UTC, as parseFetchedEvent reads it: the parsed
+// master has no zone for it, and getEventByUid's reducer then stamps the
+// browser's on that very object. Else as the store does for an event the
+// server gave no zone.
+function zoneOfMaster(master: CalendarEvent, stored?: VCalComponent): string {
+  if (stored && isUtcDtstart(stored)) return 'UTC'
+  return master.timezone || browserDefaultTimeZone
 }
 
 function recurrenceOf(
@@ -259,13 +270,10 @@ export function pickedEvent(
 ): PickedEvent | null {
   const master = events.find(event => event.uid === uid && !event.recurrenceId)
   if (!master) return null
-  // As the store does for an event the server gave no zone
-  const zoned = {
-    ...master,
-    timezone: master.timezone || browserDefaultTimeZone
-  }
+  const stored = masterComponent(components)
+  const zoned = { ...master, timezone: zoneOfMaster(master, stored) }
   const overrides = events.filter(event => event.recurrenceId)
-  const props = masterProps(components)
+  const props = stored?.[1] ?? []
   const created = createdEvent(zoned)
   return {
     ...created,

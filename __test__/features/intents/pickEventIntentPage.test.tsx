@@ -18,12 +18,14 @@ import {
   DESIGN,
   PARIS,
   STANDUP,
+  UTC_SERIES,
   cancelStoredStandup,
   installServer,
   place,
   serveAllDay,
   serveEvents,
   serveSeries,
+  serveUtcSeries,
   serveWeeklyOffsite,
   server,
   serverError,
@@ -41,6 +43,15 @@ import { IntentsApp } from '@private/IntentsApp'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'
+
+// The zone of the browser, set by the case
+const browser = vi.hoisted(() => ({ timeZone: 'UTC' }))
+vi.mock('@common/utils/timezone', async () => ({
+  ...(await vi.importActual('@common/utils/timezone')),
+  get browserDefaultTimeZone() {
+    return browser.timeZone
+  }
+}))
 
 // Twake Chat lets a user pick an event of their calendar, to send it to a
 // room or associate it with that room:
@@ -579,6 +590,51 @@ describe('the event Twake Chat asks a user to pick with a cozy-stack intent', ()
       const { exdates } = await pickSeries()
 
       expect(exdates).toEqual(['2026-11-26T10:00:00'])
+    })
+  })
+
+  describe('a series stored in UTC', () => {
+    afterEach(() => {
+      browser.timeZone = 'UTC'
+    })
+
+    it('stays in UTC, whatever the zone of the browser', async () => {
+      browser.timeZone = PARIS
+      serveUtcSeries()
+      await openPick()
+      await screen.findByText('UTC series', {}, { timeout: 10000 })
+
+      await userEvent.setup().click(screen.getByText('UTC series'))
+
+      const event = await doneBy()
+      expect(event).toMatchObject({ uid: UTC_SERIES, timeZone: 'UTC' })
+      expect(startOf(event)).toBe(Date.UTC(2026, 10, 16, 9))
+      expect(event.recurrence).toEqual({
+        rrule: 'FREQ=DAILY',
+        exdates: ['2026-11-25T09:00:00'],
+        overrides: [
+          {
+            recurrenceId: '2026-11-22T09:00:00',
+            start: '2026-11-22T13:00:00',
+            end: '2026-11-22T13:30:00',
+            cancelled: false
+          }
+        ]
+      })
+    })
+
+    it('leaves a series with a TZID in its zone, the browser being elsewhere', async () => {
+      browser.timeZone = LOS_ANGELES
+      await openPick()
+      await findEvents()
+
+      await userEvent.setup().click(screen.getByText('Daily standup'))
+
+      const event = await doneBy()
+      expect(event).toMatchObject({ uid: STANDUP, timeZone: PARIS })
+      expect((event.recurrence as Series).exdates).toEqual([
+        '2026-11-25T10:00:00'
+      ])
     })
   })
 

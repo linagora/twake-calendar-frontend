@@ -541,3 +541,54 @@ export const serveAllDay = ({
   server.stored[uid] = () =>
     calendarObject(vevent({ uid, title: 'Offsite', extra }))
 }
+
+// A daily series stored with a DTSTART ending in Z, no TZID and no VTIMEZONE
+// (09:00Z from 16 November), with an exception and a moved occurrence
+export const UTC_SERIES = 'utc-series-1'
+export const serveUtcSeries = (): void => {
+  const title = 'UTC series'
+  server.events = () => [
+    {
+      uid: UTC_SERIES,
+      items: [
+        {
+          start: Date.UTC(2026, 10, 23, 9),
+          end: Date.UTC(2026, 10, 23, 9, 30),
+          vevent: vevent({
+            uid: UTC_SERIES,
+            title,
+            extra: stamps({
+              'recurrence-id': '2026-11-23T09:00:00Z',
+              dtstart: '2026-11-23T09:00:00Z',
+              dtend: '2026-11-23T09:30:00Z'
+            })
+          })
+        }
+      ]
+    }
+  ]
+  server.stored[UTC_SERIES] = () =>
+    calendarObject(
+      vevent({
+        uid: UTC_SERIES,
+        title,
+        extra: [
+          ...stamps({
+            dtstart: '2026-11-16T09:00:00Z',
+            dtend: '2026-11-16T09:30:00Z'
+          }),
+          ['rrule', {}, 'recur', { freq: 'DAILY' }],
+          ...stamps({ exdate: '2026-11-25T09:00:00Z' })
+        ]
+      }),
+      vevent({
+        uid: UTC_SERIES,
+        title,
+        extra: stamps({
+          'recurrence-id': '2026-11-22T09:00:00Z',
+          dtstart: '2026-11-22T13:00:00Z',
+          dtend: '2026-11-22T13:30:00Z'
+        })
+      })
+    )
+}
