@@ -36,7 +36,7 @@
     "color": "Color",
     "newEventsVisibility": "Who can see this calendar:",
     "visibilityAll": "Everyone",
-    "visibilityOnlyYou": "Only you",
+    "visibilityPrivate": "Private",
     "browseOtherCalendars": "Browse other calendars",
     "noPublicCalendarsFor": "No publicly available calendars for %{name}",
     "noMoreCalendarsFor": "No more calendars for %{name}",

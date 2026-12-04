@@ -246,7 +246,7 @@ class CalendarsTest extends TwakeCalendarE2ETest {
 
         var modal = calendar.addCalendar().name(name);
         assertThat(modal.text()).contains("Who can see this calendar:");
-        modal.newEventsVisibleTo("Only you");
+        modal.newEventsVisibleTo("Private");
         modal.create();
 
         PlaywrightAssertions.assertThat(calendar.calendarCheckbox(name))

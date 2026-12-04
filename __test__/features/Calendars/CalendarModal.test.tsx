@@ -442,7 +442,7 @@ describe('CalendarPopover - Tabs Scenarios', () => {
       name: 'calendar.visibilityAll'
     })
     const privateButton = screen.getByRole('button', {
-      name: 'calendar.visibilityOnlyYou'
+      name: 'calendar.visibilityPrivate'
     })
 
     expect(publicButton).toHaveAttribute('aria-pressed', 'true')
@@ -932,7 +932,7 @@ describe('CalendarPopover - public visibility of calendars administered by the u
       expect(publicButton).toHaveAttribute('aria-pressed', 'true')
       expect(publicButton).toBeDisabled()
       expect(
-        screen.getByRole('button', { name: 'calendar.visibilityOnlyYou' })
+        screen.getByRole('button', { name: 'calendar.visibilityPrivate' })
       ).toBeDisabled()
     }
   )
@@ -973,7 +973,7 @@ describe('CalendarPopover - public visibility of calendars administered by the u
       { user }
     )
     fireEvent.click(
-      screen.getByRole('button', { name: 'calendar.visibilityOnlyYou' })
+      screen.getByRole('button', { name: 'calendar.visibilityPrivate' })
     )
     fireEvent.click(screen.getByRole('button', { name: 'actions.save' }))
 

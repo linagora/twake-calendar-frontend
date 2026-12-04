@@ -163,7 +163,7 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
         setVisibility(team, "Everyone");
         stranger.awaitStatus(200, "a team calendar made public is readable by the whole domain");
 
-        setVisibility(team, "Only you");
+        setVisibility(team, "Private");
         stranger.awaitStatus(403,
             "a team calendar made private again is readable by its members only");
     }
@@ -182,7 +182,7 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
             .as("a resource starts public: anybody may see when it is booked")
             .isEqualTo(200);
 
-        setVisibility(room, "Only you");
+        setVisibility(room, "Private");
         stranger.awaitStatus(403, "a resource made private is readable by its administrators only");
 
         setVisibility(room, "Everyone");
@@ -230,13 +230,13 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
         PlaywrightAssertions.assertThat(modal.visibilityOption("Everyone"))
             .hasAttribute("aria-pressed", "true");
         PlaywrightAssertions.assertThat(modal.visibilityOption("Everyone")).isDisabled();
-        PlaywrightAssertions.assertThat(modal.visibilityOption("Only you")).isDisabled();
+        PlaywrightAssertions.assertThat(modal.visibilityOption("Private")).isDisabled();
         modal.close();
 
         probe.setPublicRight(user, CalendarProbe.PublicRight.NONE);
         CalendarModal reopened = borrowed.reopenDialog();
         // what the grantee is shown follows the calendar
-        PlaywrightAssertions.assertThat(reopened.visibilityOption("Only you"))
+        PlaywrightAssertions.assertThat(reopened.visibilityOption("Private"))
             .hasAttribute("aria-pressed", "true");
         reopened.close();
     }

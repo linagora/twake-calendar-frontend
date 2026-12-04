@@ -110,7 +110,7 @@ public class CalendarModal {
         return this;
     }
 
-    /** One of the two buttons of the public visibility of the calendar, Everyone or Only you. */
+    /** One of the two buttons of the public visibility of the calendar, Everyone or Private. */
     public Locator visibilityOption(String audience) {
         return dialog().getByRole(AriaRole.BUTTON,
             new Locator.GetByRoleOptions().setName(audience).setExact(true));

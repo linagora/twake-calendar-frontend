@@ -36,7 +36,7 @@
     "color": "Цвет",
     "newEventsVisibility": "Кто может видеть этот календарь:",
     "visibilityAll": "Все",
-    "visibilityOnlyYou": "Только вы",
+    "visibilityPrivate": "Приватный",
     "browseOtherCalendars": "Просмотреть другие календари",
     "noPublicCalendarsFor": "Нет общедоступных календарей для %{name}",
     "noMoreCalendarsFor": "Других календарей для %{name} нет",

@@ -187,7 +187,7 @@ export function SettingsTab({
 
               <ToggleButton value="private" sx={{ width: '140px' }}>
                 <LockOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
-                {t('calendar.visibilityOnlyYou')}
+                {t('calendar.visibilityPrivate')}
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
