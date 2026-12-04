@@ -284,15 +284,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Proposed by: Twake Chat team (branch feat/pick-event-intent), to be confirmed by the maintainers of Twake Calendar.
 - Why: the client needs a bounded list; the rules on which calendars and how far were not stated.
 - Scope: `common/src/features/intents/pickEventIntent.ts`, PickEventIntentPage.
+  
 ## 2026-12-04, [Fix] PICK filters its list again at each choice
 
 - Decision: choosing a row filters the list again with the clock of the click. A one-off event over by then is not read nor answered, and its row goes; a series whose shown occurrence is over still answers its master, and the list shows its next occurrence. No timer refreshes the list while nobody clicks.
 - Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
 - Why: the list was filtered once, at load; the PICK list holds events that are not over.
 - Scope: `common/src/features/intents/pick/useComingEvents.ts`, `common/src/features/intents/pick/usePick.ts`.
+  
 ## 2026-12-04, [Fix] PICK looks a UID up in every own calendar
 
 - Decision: the pick reads the event by its UID across the user's own calendars, as `/events/:uid` does; the calendar of the chosen row is not passed.
 - Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
 - Why: the list shows own calendars only, all in the user's home, and one UID in two own calendars is not a case the app creates. Choosing the copy of one calendar means changing how the lookup picks among its items, which the `/events/:uid` link shares.
 - Scope: `common/src/features/intents/pick/usePick.ts`.
+  
+## 2026-12-04, [UX] The visibility setting of a calendar names the calendar, not its new events
+
+- Decision: in the Settings tab of a calendar, the visibility setting reads « Who can see this calendar: » (`calendar.newEventsVisibility`, key kept) and its buttons « Everyone » / « Private » (new keys `calendar.visibilityAll` and `calendar.visibilityPrivate`), translated in every locale, instead of « New events created will be visible to: » « All » / « You ». `common.all` and `common.you` stay in the locales.
+- Decided by: Zoé Bellot, 2026-12-04, « Private » after the review of the pull request.
+- Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would. « Private » rather than « Only you »: it removes only the public right; the people the calendar is shared with and the members of a team keep their access (review of [#2273](https://github.com/linagora/twake-calendar-frontend/pull/2273)).
+- Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.

@@ -271,7 +271,7 @@ class SharingTest extends TwakeCalendarE2ETest {
                                                 E2ESessions sessions) {
         E2EUser owner = users.newUser("owner");
         CalendarPage ownerCalendar = sessions.openFor(owner);
-        ownerCalendar.modifyCalendar(OWN_CALENDAR).newEventsVisibleTo("All").save();
+        ownerCalendar.modifyCalendar(OWN_CALENDAR).newEventsVisibleTo("Everyone").save();
 
         CalendarPage calendar = LoginPage.loginAs(page, user);
         String answer = calendar.browseOtherCalendars().pickInOtherCalendars(owner.email());
@@ -293,7 +293,7 @@ class SharingTest extends TwakeCalendarE2ETest {
         E2EUser owner = users.newUser("owner");
         CalendarPage ownerCalendar = sessions.openFor(owner);
         String title = seedOwnerEvent(probe, owner, "Public stand-up", 9);
-        ownerCalendar.modifyCalendar(OWN_CALENDAR).newEventsVisibleTo("All").save();
+        ownerCalendar.modifyCalendar(OWN_CALENDAR).newEventsVisibleTo("Everyone").save();
 
         CalendarPage calendar = LoginPage.loginAs(page, user);
         calendar.browseOtherCalendars().pickInOtherCalendars(owner.email());

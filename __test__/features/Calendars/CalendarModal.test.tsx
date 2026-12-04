@@ -437,9 +437,13 @@ describe('CalendarPopover - Tabs Scenarios', () => {
       { user: baseUser }
     )
 
-    // By default: "All" (public) is selected
-    const publicButton = screen.getByRole('button', { name: /All/i })
-    const privateButton = screen.getByRole('button', { name: /You/i })
+    // By default: "Everyone" (public) is selected
+    const publicButton = screen.getByRole('button', {
+      name: 'calendar.visibilityAll'
+    })
+    const privateButton = screen.getByRole('button', {
+      name: 'calendar.visibilityPrivate'
+    })
 
     expect(publicButton).toHaveAttribute('aria-pressed', 'true')
     expect(privateButton).toHaveAttribute('aria-pressed', 'false')
@@ -922,10 +926,14 @@ describe('CalendarPopover - public visibility of calendars administered by the u
       expect(
         screen.getByText('calendar.newEventsVisibility')
       ).toBeInTheDocument()
-      const publicButton = screen.getByRole('button', { name: /All/i })
+      const publicButton = screen.getByRole('button', {
+        name: 'calendar.visibilityAll'
+      })
       expect(publicButton).toHaveAttribute('aria-pressed', 'true')
       expect(publicButton).toBeDisabled()
-      expect(screen.getByRole('button', { name: /You/i })).toBeDisabled()
+      expect(
+        screen.getByRole('button', { name: 'calendar.visibilityPrivate' })
+      ).toBeDisabled()
     }
   )
 
@@ -964,7 +972,9 @@ describe('CalendarPopover - public visibility of calendars administered by the u
       />,
       { user }
     )
-    fireEvent.click(screen.getByRole('button', { name: /You/i }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'calendar.visibilityPrivate' })
+    )
     fireEvent.click(screen.getByRole('button', { name: 'actions.save' }))
 
     await waitFor(() =>

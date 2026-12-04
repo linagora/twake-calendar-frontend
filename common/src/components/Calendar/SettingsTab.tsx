@@ -182,12 +182,12 @@ export function SettingsTab({
             >
               <ToggleButton value="public" sx={{ width: '140px' }}>
                 <PublicIcon fontSize="small" sx={{ mr: 1 }} />
-                {t('common.all')}
+                {t('calendar.visibilityAll')}
               </ToggleButton>
 
               <ToggleButton value="private" sx={{ width: '140px' }}>
                 <LockOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
-                {t('common.you')}
+                {t('calendar.visibilityPrivate')}
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
