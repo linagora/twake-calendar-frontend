@@ -4,6 +4,7 @@ import { ResourceIcon } from './ResourceIcon'
 import { SnackbarAlert } from '@common/components/Loading/SnackBarAlert'
 import {
   Autocomplete,
+  Box,
   Chip,
   CircularProgress,
   ListItem,
@@ -26,6 +27,7 @@ import {
 } from 'react'
 import { useI18n } from 'twake-i18n'
 import { useFieldLabelId } from '@common/components/Event/components/FieldWithLabel'
+import { visuallyHidden } from '@common/utils/visuallyHidden'
 
 export interface Resource {
   email?: string
@@ -163,9 +165,13 @@ export function ResourceSearch({
         }
       }
       const placeholderLabel = fieldLabelId && (
-        <span id={`${params.id}-placeholder`} className="visually-hidden">
+        <Box
+          component="span"
+          id={`${params.id}-placeholder`}
+          sx={visuallyHidden}
+        >
           {searchPlaceholder}
-        </span>
+        </Box>
       )
 
       const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement>) => {

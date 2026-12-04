@@ -123,7 +123,7 @@ export const MobileMenubar: React.FC<MobileMenubarProps> = ({
               aria-label={t('settings.back')}
               className="back-button"
             >
-              <ArrowBackIcon />
+              <ArrowBackIcon sx={{ fontSize: 28 }} />
             </IconButton>
 
             <Typography variant="h3" component="h1" sx={{ width: '100%' }}>

@@ -15,6 +15,13 @@ describe('MoreLinkContent', () => {
     render(<MoreLinkContent {...props} isCompact />)
 
     expect(screen.getByText('+5')).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getByText('+5 more')).toHaveClass('visually-hidden')
+    const fullText = screen.getByText('+5 more')
+    expect(fullText).not.toHaveAttribute('aria-hidden')
+    expect(fullText).toHaveStyle({
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden'
+    })
   })
 })

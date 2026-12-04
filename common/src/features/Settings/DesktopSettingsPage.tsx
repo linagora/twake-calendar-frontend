@@ -63,6 +63,11 @@ export const DesktopSettingsPage: React.FC<{
           <ListItemButton
             className={`settings-nav-item ${activeNavItem === 'settings' ? 'active' : ''}`}
             onClick={() => handleNavItemClick('settings')}
+            sx={{
+              '&:hover .MuiListItemIcon-root, &.active .MuiListItemIcon-root': {
+                color: 'primary.main'
+              }
+            }}
           >
             <ListItemIcon>
               <SettingsIcon />

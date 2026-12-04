@@ -3,7 +3,7 @@ import { useAppDispatch } from '@common/app/hooks'
 import Tooltip from '@common/components/Tooltip'
 import { clearSearch } from '@common/features/Search/SearchSlice'
 import { setView } from '@common/features/Settings/SettingsSlice'
-import { IconButton } from '@linagora/twake-mui'
+import { IconButton, Typography } from '@linagora/twake-mui'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import MenuIcon from '@mui/icons-material/Menu'
 import RefreshIcon from '@mui/icons-material/Refresh'
@@ -76,7 +76,9 @@ export const TabletMenubar: React.FC<SharedMenubarProps> = ({
 
         <div className="menu-items">
           <div className="current-date-time">
-            <p>{dateLabel}</p>
+            <Typography variant="inherit" component="p">
+              {dateLabel}
+            </Typography>
           </div>
         </div>
       </div>

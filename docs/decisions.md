@@ -347,3 +347,15 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Benoit Tellier, 2026-12-03, for a customer that calls its team calendars after its units.
 - Why: a customer wording changes no behaviour, and a file of the deployment needs no build, no fork of the locales and no new setting per text. The merge lives in twake-i18n so that the other Twake SPAs offer the same file.
 - Scope: `common/src/app/AppI18n.tsx` (the private and intents apps), `apps/public/src/App.tsx`, `public/index.html`, `apps/public/index.html`, `apps/intents/index.html`, `nginx.conf`, the Dockerfiles, `public/i18n-overrides.example.js`, README; twake-i18n (linagora/cozy-libs).
+## 2026-12-04, [Tech] The stylus files keep the FullCalendar overrides and the page layout only
+
+- Decision: the `.styl` files of the apps hold the FullCalendar overrides and the layout of the pages. A rule that styles one MUI component, or a single element of a component, lives in that component (`sx` or the `.u-*` classes of twake-css). Rules no element matches are removed: the selectors of FullCalendar v6 (FullCalendar 7 renders `div`s and only the class names `CalendarGrid` maps), the classes no component writes, and the `App.styl` files no entry imports. The global `* { margin: 0; padding: 0; box-sizing: border-box }` reset of `Menubar.styl` is removed: MUI `CssBaseline` and twake-css cover it, and the raw elements that relied on it (the period label `<p>` of the desktop and tablet menubars, the day buttons of `WeekDaySelector`) set their spacing themselves. Visually hidden text uses `@common/utils/visuallyHidden` instead of the `.visually-hidden` class.
+- Decided by: Camille Moussu, 2026-12-04, [#382](https://github.com/linagora/twake-calendar-frontend/issues/382).
+- Why: the global rules of the stylus files reached every screen of the bundle, overrode twake-mui, and many no longer matched anything since FullCalendar 7.
+- Scope: desktop and mobile, `apps/*/src/**/*.styl` and `common/src/**/*.styl`, the components whose rules moved to their code.
+
+## 2026-12-04, [UI] Pending: the global MenuItem and Divider rule of the calendar
+
+- Options: keep the rule of `CustomCalendar.styl` that gives every `MenuItem` of the private app an 8px vertical padding and 14px text, and removes the margin of full-width `Divider`s; or remove it and let twake-mui style the menus (4px vertical padding with a 40px minimum height from the sm breakpoint, 8px margin around a `Divider` in a menu). Until decided, the rule stays.
+- To decide: the designer, from the before/after capture of the menus sent on 2026-12-04 by Camille Moussu.
+- Scope: desktop and tablet, every MUI menu of the private app, including the intents and the TwakeSpace embed; the phone action menus are bottom sheets the rule does not touch.
