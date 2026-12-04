@@ -781,6 +781,13 @@
     "calendarUnavailable": "This calendar is not available. You may not be a member of it."
   },
   "intents": {
+    "pick": {
+      "title": "Choose an event",
+      "tomorrow": "Tomorrow",
+      "now": "Now",
+      "recurring": "Recurring",
+      "videoConference": "Video conference"
+    },
     "replyNotSent": "This event changed since it was shared: your answer was not sent. Choose it below.",
     "unavailable": {
       "title": "Twake Calendar cannot open here",

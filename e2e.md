@@ -827,6 +827,7 @@ day, 23:45) — 48 tests.
 - [x] `SEC-13` The session tokens are never written to web storage
 - [x] `SEC-14` The printed schedule runs sandboxed, out of reach of the application
 - [x] `SEC-15` Loading the application fetches nothing from a public CDN
+- [x] `SEC-17` The tokens of a public URL never reach the logs of the public frontend
 
 ---
 
