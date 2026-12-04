@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+
+## 2026-12-04, [UX] The visibility setting of a calendar names the calendar, not its new events
+
+- Decision: in the Settings tab of a calendar, the visibility setting reads « Who can see this calendar: » (`calendar.newEventsVisibility`, key kept) and its buttons « Everyone » / « Only you » (new keys `calendar.visibilityAll` and `calendar.visibilityOnlyYou`), translated in every locale, instead of « New events created will be visible to: » « All » / « You ». `common.all` and `common.you` stay in the locales.
+- Decided by: Zoé Bellot, 2026-12-04; to be confirmed in the review of the pull request.
+- Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would.
+- Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.

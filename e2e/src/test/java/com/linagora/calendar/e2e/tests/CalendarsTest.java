@@ -245,15 +245,15 @@ class CalendarsTest extends TwakeCalendarE2ETest {
         String name = name("Private one");
 
         var modal = calendar.addCalendar().name(name);
-        assertThat(modal.text()).contains("New events created will be visible to:");
-        modal.newEventsVisibleTo("You");
+        assertThat(modal.text()).contains("Who can see this calendar:");
+        modal.newEventsVisibleTo("Only you");
         modal.create();
 
         PlaywrightAssertions.assertThat(calendar.calendarCheckbox(name))
             .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
         assertThat(calendar.modifyCalendar(name).text())
             .as("the choice must come back when the calendar is reopened")
-            .contains("New events created will be visible to:");
+            .contains("Who can see this calendar:");
     }
 
 

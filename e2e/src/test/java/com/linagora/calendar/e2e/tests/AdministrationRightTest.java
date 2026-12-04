@@ -160,10 +160,10 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
             .as("a team calendar starts private")
             .isEqualTo(403);
 
-        setVisibility(team, "All");
+        setVisibility(team, "Everyone");
         stranger.awaitStatus(200, "a team calendar made public is readable by the whole domain");
 
-        setVisibility(team, "You");
+        setVisibility(team, "Only you");
         stranger.awaitStatus(403,
             "a team calendar made private again is readable by its members only");
     }
@@ -182,10 +182,10 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
             .as("a resource starts public: anybody may see when it is booked")
             .isEqualTo(200);
 
-        setVisibility(room, "You");
+        setVisibility(room, "Only you");
         stranger.awaitStatus(403, "a resource made private is readable by its administrators only");
 
-        setVisibility(room, "All");
+        setVisibility(room, "Everyone");
         stranger.awaitStatus(200, "a resource made public again is readable by the whole domain");
     }
 
@@ -203,7 +203,7 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
         assertThat(stranger.status()).isEqualTo(403);
         new SharedCalendar(administratorPage, user).awaitInSidebar();
 
-        setVisibility(new Row(administratorPage, user.uid()), "All");
+        setVisibility(new Row(administratorPage, user.uid()), "Everyone");
 
         stranger.awaitStatus(200,
             "the calendar its administrator made public is readable by the whole domain");
@@ -227,16 +227,16 @@ class AdministrationRightTest extends TwakeCalendarE2ETest {
         assertThat(modal.showsVisibility())
             .as("the grantee is told who else may see the events of the calendar")
             .isTrue();
-        PlaywrightAssertions.assertThat(modal.visibilityOption("All"))
+        PlaywrightAssertions.assertThat(modal.visibilityOption("Everyone"))
             .hasAttribute("aria-pressed", "true");
-        PlaywrightAssertions.assertThat(modal.visibilityOption("All")).isDisabled();
-        PlaywrightAssertions.assertThat(modal.visibilityOption("You")).isDisabled();
+        PlaywrightAssertions.assertThat(modal.visibilityOption("Everyone")).isDisabled();
+        PlaywrightAssertions.assertThat(modal.visibilityOption("Only you")).isDisabled();
         modal.close();
 
         probe.setPublicRight(user, CalendarProbe.PublicRight.NONE);
         CalendarModal reopened = borrowed.reopenDialog();
         // what the grantee is shown follows the calendar
-        PlaywrightAssertions.assertThat(reopened.visibilityOption("You"))
+        PlaywrightAssertions.assertThat(reopened.visibilityOption("Only you"))
             .hasAttribute("aria-pressed", "true");
         reopened.close();
     }
