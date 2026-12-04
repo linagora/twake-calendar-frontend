@@ -127,10 +127,12 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
           setOpenEventDisplay,
           displayedEventUid
         } as Parameters<typeof useOpenEventFromUrl>[0]),
-      { initialProps: { calendars: initial } as {
+      {
+        initialProps: { calendars: initial } as {
           calendars: Record<string, Calendar>
           displayedEventUid?: string | null
-        } }
+        }
+      }
     )
     await waitFor(() => expect(setOpenEventDisplay).toHaveBeenCalledWith(true))
     const rereads = () =>

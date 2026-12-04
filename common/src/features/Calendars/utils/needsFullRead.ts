@@ -14,8 +14,7 @@ const lacksSeriesRepetition = (event: CalendarEvent): boolean =>
  * the event back is the only way to reopen it in the zone it was created with,
  * rather than in the one of the browser.
  */
-const lacksOriginalTimezone = (event: CalendarEvent): boolean =>
-  !event.timezone
+const lacksOriginalTimezone = (event: CalendarEvent): boolean => !event.timezone
 
 export const needsFullRead = (event: CalendarEvent): boolean =>
   lacksSeriesRepetition(event) || lacksOriginalTimezone(event)
