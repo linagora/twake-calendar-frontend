@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.containers.ComposeContainer;
+import org.testcontainers.containers.ContainerState;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 /**
@@ -132,6 +133,13 @@ public class TwakeCalendarStack {
 
     public String url(Service service, String scheme) {
         return scheme + "://" + host(service) + ":" + port(service);
+    }
+
+    /** Everything a service has written so far, its stdout and its stderr together. */
+    public String logsOf(Service service) {
+        return environment.getContainerByServiceName(service.serviceName())
+            .map(ContainerState::getLogs)
+            .orElseThrow(() -> new IllegalStateException("No running container for " + service.serviceName()));
     }
 
     public String mongoUri() {
