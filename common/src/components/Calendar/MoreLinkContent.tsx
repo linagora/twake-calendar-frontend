@@ -1,4 +1,6 @@
+import { Box } from '@linagora/twake-mui'
 import React from 'react'
+import { visuallyHidden } from '@common/utils/visuallyHidden'
 
 export interface MoreLinkContentProps {
   text: string
@@ -19,7 +21,9 @@ export const MoreLinkContent: React.FC<MoreLinkContentProps> = ({
   return (
     <>
       <span aria-hidden="true">{shortText}</span>
-      <span className="visually-hidden">{text}</span>
+      <Box component="span" sx={visuallyHidden}>
+        {text}
+      </Box>
     </>
   )
 }

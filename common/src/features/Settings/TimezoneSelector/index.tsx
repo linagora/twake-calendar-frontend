@@ -100,12 +100,8 @@ export const TimezoneSelector: React.FC<TimezoneSelectorProps> = ({
   const inputMinWidth = isMobile ? '100%' : 500
 
   return (
-    <Box
-      sx={{
-        mb: 4
-      }}
-    >
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+    <Box className="u-mb-2">
+      <Typography variant="h6" component="h2" className="u-mb-half">
         {t('settings.timeZone')}
       </Typography>
       <Box>

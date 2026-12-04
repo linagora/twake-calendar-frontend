@@ -108,11 +108,11 @@ export const EventResourceRow: React.FC<{
           <Typography
             variant="body2"
             color="textPrimary"
+            className="u-w-100"
             sx={{
               whiteSpace: 'pre-line',
               maxHeight: '33vh',
               overflowY: 'auto',
-              width: '100%',
               overflowWrap: 'break-word'
             }}
           >
@@ -120,11 +120,11 @@ export const EventResourceRow: React.FC<{
             {index < resources.length - 1 ? ',' : ''}
           </Typography>
           <Typography
+            className="u-w-100"
             sx={{
               overflowWrap: 'break-word',
               whiteSpace: 'pre-line',
               overflowY: 'auto',
-              width: '100%',
               fontSize: '13px',
               color: 'text.secondary'
             }}

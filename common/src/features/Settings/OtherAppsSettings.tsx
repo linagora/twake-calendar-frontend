@@ -24,7 +24,7 @@ const OtherAppsSettings = ({
   const [isCopied, setIsCopied] = useState(false)
 
   return (
-    <Stack spacing={2} sx={{ mb: 4, maxWidth }}>
+    <Stack spacing={2} className="u-mb-2" sx={{ maxWidth }}>
       <Avatar
         variant="rounded"
         size="m"

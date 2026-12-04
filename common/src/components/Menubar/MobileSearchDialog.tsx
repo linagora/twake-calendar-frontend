@@ -42,7 +42,7 @@ export function MobileSearchDialog({
         flexDirection: 'column'
       }}
     >
-      <Box sx={{ flex: 1, mt: 1, overflowY: 'auto' }}>
+      <Box className="u-mt-half" sx={{ flex: 1, overflowY: 'auto' }}>
         <AttendeeOptionsList
           options={options}
           onOptionClick={onOptionClick}
@@ -50,7 +50,7 @@ export function MobileSearchDialog({
         />
       </Box>
       {showSearchButton && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+        <Box className="u-flex u-flex-justify-center u-p-1">
           <Button
             variant="contained"
             onClick={() => {

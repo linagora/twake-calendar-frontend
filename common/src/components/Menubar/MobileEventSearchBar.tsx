@@ -40,9 +40,8 @@ const MobileSearchBar: React.FC = () => {
   return (
     <>
       <Box
+        className="u-pos-relative u-w-100"
         sx={{
-          position: 'relative',
-          width: '100%',
           transition: 'width 0.25s ease-out'
         }}
       >

@@ -1,5 +1,5 @@
 import Tooltip from '@common/components/Tooltip'
-import { IconButton, useTheme } from '@linagora/twake-mui'
+import { IconButton, Typography, useTheme } from '@linagora/twake-mui'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { useState } from 'react'
 import { useI18n } from 'twake-i18n'
@@ -37,7 +37,9 @@ export const DesktopMenubar: React.FC<SharedMenubarProps> = ({
         {!isSearchExpanded && (
           <div className="menu-items">
             <div className="current-date-time">
-              <p>{dateLabel}</p>
+              <Typography variant="inherit" component="p">
+                {dateLabel}
+              </Typography>
             </div>
           </div>
         )}

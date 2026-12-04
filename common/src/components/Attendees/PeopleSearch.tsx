@@ -132,7 +132,7 @@ const PeopleSearchValueRenderer: React.FC<PeopleSearchValueRendererProps> = ({
   getItemProps,
   getChipIcon
 }) => (
-  <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
+  <Box className="u-flex u-flex-wrap">
     {value.map((option, index) => (
       <AttendeeChip
         key={index}

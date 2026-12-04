@@ -16,7 +16,7 @@ export const DateTimeError: React.FC<DateTimeErrorProps> = ({
     return null
   }
   return (
-    <Box sx={{ display: 'flex', gap: 1, flexDirection: 'row' }}>
+    <Box className="u-flex u-flex-row" sx={{ gap: 1 }}>
       <Box sx={{ width: '1%' }} />
       <Box>
         <Typography

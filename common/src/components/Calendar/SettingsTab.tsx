@@ -85,7 +85,7 @@ export function SettingsTab({
   return (
     <>
       {/* Form group 1: Name field - first group, margin top 0 */}
-      <Box sx={{ mt: 0 }}>
+      <Box className="u-mt-0">
         <Typography
           variant="h6"
           sx={{ margin: 0, marginBottom: isResource || isTeam ? '16px' : 0 }}
@@ -140,7 +140,7 @@ export function SettingsTab({
 
       {/* Form group 2: Description */}
       {!isResource && !isTeam && (
-        <Box sx={{ mt: 2 }}>
+        <Box className="u-mt-1">
           <AddDescButton
             showDescription={toggleDesc}
             setShowDescription={setToggleDesc}
@@ -152,8 +152,8 @@ export function SettingsTab({
       )}
 
       {/* Form group 3: Color */}
-      <Box sx={{ mt: 2 }}>
-        <Typography variant="h6" sx={{ margin: 0 }}>
+      <Box className="u-mt-1">
+        <Typography variant="h6" className="u-m-0">
           {t('calendar.color')}
         </Typography>
         <Box sx={{ marginTop: '6px' }}>
@@ -166,8 +166,8 @@ export function SettingsTab({
 
       {/* Form group 4: New events visibility */}
       {showsVisibility && (
-        <Box sx={{ mt: 2 }}>
-          <Typography id={visibilityLabelId} variant="h6" sx={{ margin: 0 }}>
+        <Box className="u-mt-1">
+          <Typography id={visibilityLabelId} variant="h6" className="u-m-0">
             {t('calendar.newEventsVisibility')}
           </Typography>
           <Box sx={{ marginTop: '6px' }}>

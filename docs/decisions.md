@@ -276,3 +276,23 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Zoé Bellot, 2026-12-04, « Private » after the review of the pull request.
 - Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would. « Private » rather than « Only you »: it removes only the public right; the people the calendar is shared with and the members of a team keep their access (review of [#2273](https://github.com/linagora/twake-calendar-frontend/pull/2273)).
 - Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.
+
+## 2026-12-04, [Tech] The stylus files keep the FullCalendar overrides and the page layout only
+
+- Decision: the `.styl` files of the apps hold the FullCalendar overrides and the layout of the pages. A rule that styles one MUI component, or a single element of a component, lives in that component (`sx` or the `.u-*` classes of twake-css). Rules no element matches are removed: the selectors of FullCalendar v6 (FullCalendar 7 renders `div`s and only the class names `CalendarGrid` maps), the classes no component writes, and the `App.styl` files no entry imports. The global `* { margin: 0; padding: 0; box-sizing: border-box }` reset of `Menubar.styl` is removed: MUI `CssBaseline` and twake-css cover it, and the raw elements that relied on it (the period label `<p>` of the desktop and tablet menubars, the day buttons of `WeekDaySelector`) set their spacing themselves. Visually hidden text uses `@common/utils/visuallyHidden` instead of the `.visually-hidden` class.
+- Decided by: Camille Moussu, 2026-12-04, [#382](https://github.com/linagora/twake-calendar-frontend/issues/382).
+- Why: the global rules of the stylus files reached every screen of the bundle, overrode twake-mui, and many no longer matched anything since FullCalendar 7.
+- Scope: desktop and mobile, `apps/*/src/**/*.styl` and `common/src/**/*.styl`, the components whose rules moved to their code.
+
+## 2026-12-04, [UI] Pending: the global MenuItem and Divider rule of the calendar
+
+- Options: keep the rule of `CustomCalendar.styl` that gives every `MenuItem` of the private app an 8px vertical padding and 14px text, and removes the margin of full-width `Divider`s; or remove it and let twake-mui style the menus (4px vertical padding with a 40px minimum height from the sm breakpoint, 8px margin around a `Divider` in a menu). Until decided, the rule stays.
+- To decide: the designer, from the before/after capture of the menus sent on 2026-12-04 by Camille Moussu.
+- Scope: desktop and tablet, every MUI menu of the private app, including the intents and the TwakeSpace embed; the phone action menus are bottom sheets the rule does not touch.
+
+## 2026-12-04, [Tech] Fixed styles of layout components use the twake-css utility classes
+
+- Decision: on `Box`, `Typography`, `Stack`, `Grid` and `Container`, a fixed style that a `.u-*` class of twake-css renders exactly (spacing on the 8px scale, flex layout, position, overflow, text alignment, the sizes of the scale) is written as that class in `className`, not in `sx`. The style stays in `sx` when it reads the theme (`color: 'text.secondary'`, `gap`), depends on a value or a breakpoint, sits next to a nested selector or a state that sets the same property, or belongs to a line clamp. Other MUI components (buttons, list items, accordions, menu items, dividers) keep their `sx`: the `.u-*` classes are `!important` and would beat their state styles (`Mui-expanded`, `Mui-selected`) and the global rules of the stylus files. The classes without `!important` (`u-flex*`, `u-pos-*`, `u-db`) go on `Box` only, since the base styles of the other components are injected after them. A child of a `Stack` with `spacing` keeps its margins in `sx`.
+- Decided by: Camille Moussu, 2026-12-04, [#382](https://github.com/linagora/twake-calendar-frontend/issues/382).
+- Why: the shared Twake utility classes replace inline style objects where they render the same thing, as in the other Twake apps.
+- Scope: desktop and mobile, the components of `apps/*/src` and `common/src`.

@@ -65,12 +65,9 @@ export const EventPreviewHeader: React.FC<EventPreviewHeaderProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-justify-end u-flex-items-center u-w-100"
       sx={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        gap: 2,
-        width: '100%'
+        gap: 2
       }}
     >
       {debugMode && (

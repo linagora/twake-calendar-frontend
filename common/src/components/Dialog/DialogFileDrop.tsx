@@ -208,17 +208,14 @@ const DropOverlay: React.FC<{ area: DropArea; label: string }> = ({
 }) => (
   <Box
     data-testid="dialog-file-drop-overlay"
+    className="u-pos-absolute u-flex u-flex-items-center u-flex-justify-center"
     sx={{
-      position: 'absolute',
       top: area.top,
       left: area.left,
       width: area.width,
       height: area.height,
       zIndex: 1,
       boxSizing: 'border-box',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
       border: '2px dashed',
       borderColor: 'var(--twake-palette-divider)',
       borderRadius: '6px',
@@ -230,17 +227,15 @@ const DropOverlay: React.FC<{ area: DropArea; label: string }> = ({
     }}
   >
     <Box
+      className="u-flex u-flex-column u-flex-items-center"
       sx={{
         width: 96,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
         gap: 1
       }}
     >
       <Box
+        className="u-flex"
         sx={{
-          display: 'flex',
           p: '14px',
           borderRadius: '999px',
           bgcolor: 'var(--twake-palette-text-icon)',
@@ -251,9 +246,9 @@ const DropOverlay: React.FC<{ area: DropArea; label: string }> = ({
       </Box>
       <Typography
         variant="caption"
+        className="u-ta-center"
         sx={{
           color: 'var(--twake-palette-text-primary)',
-          textAlign: 'center',
           wordBreak: 'break-word'
         }}
       >

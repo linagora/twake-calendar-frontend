@@ -187,8 +187,8 @@ const SearchBar: React.FC<{
             setPopperAnchor(el)
           }
         }}
+        className="u-pos-relative"
         sx={{
-          position: 'relative',
           width: extended ? '100%' : 'auto',
           maxWidth: searchWidth,
           transition: 'width 0.25s ease-out'

@@ -75,10 +75,9 @@ export const EventPreviewDetails: React.FC<EventPreviewDetailsProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-column"
       sx={{
-        display: 'flex',
-        gap: '16px',
-        flexDirection: 'column'
+        gap: '16px'
       }}
     >
       {organizerSentBy && organizerSentByExternal && (

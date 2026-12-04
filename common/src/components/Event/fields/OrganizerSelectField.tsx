@@ -177,10 +177,8 @@ export const OrganizerSelectField: React.FC<OrganizerSelectFieldProps> = ({
               return (
                 <MenuItem key={org.cal_address} value={org.cal_address}>
                   <Box
+                    className="u-flex u-flex-row u-flex-items-center"
                     sx={{
-                      display: 'flex',
-                      flexDirection: 'row',
-                      alignItems: 'center',
                       gap: 1
                     }}
                   >
@@ -193,7 +191,7 @@ export const OrganizerSelectField: React.FC<OrganizerSelectFieldProps> = ({
                     >
                       {(org.cn || displayEmail).charAt(0).toUpperCase()}
                     </Avatar>
-                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                    <Box className="u-flex u-flex-column">
                       <Typography
                         variant="body2"
                         sx={{ overflowWrap: 'break-word' }}

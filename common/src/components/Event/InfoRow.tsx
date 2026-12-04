@@ -63,16 +63,14 @@ export function InfoRow({
 
   return (
     <Box
+      className="u-flex u-mb-half u-breakword"
       sx={{
-        display: 'flex',
         alignItems,
-        marginBottom: 1,
-        flexWrap,
-        wordBreak: 'break-word'
+        flexWrap
       }}
     >
       {icon}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box className="u-flex u-flex-column" sx={{ gap: 2 }}>
         {(text || html) && (
           <Typography
             variant="body2"

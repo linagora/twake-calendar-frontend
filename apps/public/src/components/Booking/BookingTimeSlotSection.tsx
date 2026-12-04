@@ -149,7 +149,7 @@ export const BookingTimeSlotSection: React.FC<BookingTimeSlotSectionProps> = ({
 
   return (
     <Box sx={containerSx}>
-      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+      <Box className="u-flex u-flex-justify-center">
         <DayBadge
           dayNum={selectedDay.date().toString()}
           dayName={selectedDay.toDate().toLocaleDateString(lang, {

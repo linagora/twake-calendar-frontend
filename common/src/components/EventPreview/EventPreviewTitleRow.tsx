@@ -26,12 +26,9 @@ export const EventPreviewTitleRow: React.FC<EventPreviewTitleRowProps> = ({
   return (
     <Box>
       <Box
+        className="u-flex u-flex-row u-flex-items-center u-mb-half"
         sx={{
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 1,
-          mb: 1
+          gap: 1
         }}
       >
         {event.class === 'PRIVATE' &&

@@ -38,8 +38,8 @@ export const DesktopSidebar: React.FC<CalendarSidebarProps> = ({
       slotProps={{ paper: { className: 'sidebar' } }}
     >
       <Box
+        className="u-pos-sticky"
         sx={{
-          position: 'sticky',
           top: 0,
           zIndex: 10,
           backgroundColor: 'background.paper',

@@ -58,7 +58,7 @@ const BookingDetails: React.FC<BookingDetailsProps> = ({
   return (
     <>
       {bookingInfo?.name && (
-        <Typography variant="h4" sx={{ mb: '24px' }}>
+        <Typography variant="h4" className="u-mb-1-half">
           {bookingInfo.name}
         </Typography>
       )}
@@ -103,7 +103,7 @@ const BookingForm: React.FC<BookingFormProps> = ({
   const { t } = useI18n()
   return (
     <>
-      <Typography variant="caption" component="p" sx={{ mt: 2 }}>
+      <Typography variant="caption" component="p" className="u-mt-1">
         {t('booking.form.requiredHint')}
       </Typography>
       <TextField
@@ -136,7 +136,7 @@ const BookingForm: React.FC<BookingFormProps> = ({
         helperText={emailError}
       />
       {bookingError && (
-        <Typography color="error" variant="body2" sx={{ mt: 1 }}>
+        <Typography color="error" variant="body2" className="u-mt-half">
           {bookingError}
         </Typography>
       )}

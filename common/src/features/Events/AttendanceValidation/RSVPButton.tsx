@@ -150,7 +150,7 @@ export const RSVPButton: React.FC<RSVPButtonProps> = ({
           aria-pressed={isCurrentlyActive}
           disabled={isLoading || isReadDelegated || isCurrentlyActive}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
             {showLoading && <CircularProgress size={20} color="inherit" />}
             {t(`eventPreview.${rsvpValue}`)}
           </Box>

@@ -28,17 +28,13 @@ const PickerContent: React.FC<PickerContentProps> = ({
 }) => {
   return (
     <>
-      <Box sx={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+      <Box className="u-pos-relative u-ov-hidden" sx={{ flex: 1 }}>
         {!isReady && (
           <Box
+            className="u-pos-absolute u-flex u-flex-items-center u-flex-justify-center u-w-100"
             sx={{
-              position: 'absolute',
               inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1,
-              width: '100%'
+              zIndex: 1
             }}
           >
             <DrivePickerSkeleton data-testid="drive-picker-skeleton" />
@@ -46,8 +42,8 @@ const PickerContent: React.FC<PickerContentProps> = ({
         )}
         <Box
           ref={containerRef}
+          className="u-pos-absolute"
           sx={{
-            position: 'absolute',
             inset: 0,
             '& > iframe': {
               width: '100%',

@@ -87,7 +87,7 @@ export const AppointmentModalForm: React.FC<
   return (
     <>
       {error && (
-        <Typography color="error" variant="body2" sx={{ mb: 2 }}>
+        <Typography color="error" variant="body2" className="u-mb-1">
           {error}
         </Typography>
       )}

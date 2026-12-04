@@ -52,13 +52,9 @@ export const NoEventsContent: React.FC<NoEventsContentProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-column u-flex-justify-center u-flex-items-center u-p-1-half"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 1,
-        padding: '24px'
+        gap: 1
       }}
     >
       {isPending ? (

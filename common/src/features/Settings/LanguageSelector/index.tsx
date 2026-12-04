@@ -16,11 +16,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   })
 
   return (
-    <Box sx={{ mb: 4 }}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+    <Box className="u-mb-2">
+      <Typography variant="h6" component="h2" className="u-mb-half">
         {t('settings.language')}
       </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+      <Typography
+        variant="body2"
+        className="u-mb-1-half"
+        sx={{ color: 'text.secondary' }}
+      >
         {t('settings.languageDescription')}
       </Typography>
       {isMobile ? (

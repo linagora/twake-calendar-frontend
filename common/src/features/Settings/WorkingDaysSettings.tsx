@@ -26,8 +26,8 @@ export const WorkingDaysSettings: React.FC<WorkingDaysSettingsProps> = ({
     useWorkingDaysChange(onWorkingDaysError)
 
   return (
-    <Box sx={{ mb: 4 }}>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+    <Box className="u-mb-2">
+      <Typography variant="h6" component="h2" className="u-mb-half">
         {t('settings.chooseWorkingDays')}
       </Typography>
       <WeekDaySelector

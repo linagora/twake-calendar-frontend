@@ -31,12 +31,11 @@ export const MonthSelector: React.FC<MonthSelectorProps> = ({
   return (
     <Box
       ref={monthScrollRef}
+      className="u-ph-1 u-pv-half"
       sx={{
         display: 'flex',
         overflowX: 'auto',
         gap: 2,
-        px: 2,
-        py: 1,
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
         backgroundColor: 'background.paper',

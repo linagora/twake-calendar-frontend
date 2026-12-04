@@ -115,7 +115,8 @@ export const classIcon = (
     case 'ACCEPTED':
       return (
         <Box
-          sx={{ color: 'success.main', display: 'flex', alignItems: 'center' }}
+          className="u-flex u-flex-items-center"
+          sx={{ color: 'success.main' }}
         >
           <CheckCircleIcon
             sx={{ fontSize: fontSize ?? 'inherit' }}
@@ -126,7 +127,8 @@ export const classIcon = (
     case 'DECLINED':
       return (
         <Box
-          sx={{ color: 'error.main', display: 'flex', alignItems: 'center' }}
+          className="u-flex u-flex-items-center"
+          sx={{ color: 'error.main' }}
         >
           <CancelIcon
             sx={{ fontSize: fontSize ?? 'inherit' }}
@@ -232,7 +234,7 @@ function renderTeamOrganizerFullBadge({
       </Badge>
       <AnswerText partstat={a.partstat} t={t} />
       <Box style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Box className="u-flex u-flex-items-center" sx={{ gap: 0.5 }}>
           <Typography variant="body2" noWrap>
             {displayName}
           </Typography>
@@ -316,7 +318,7 @@ function renderFullAttendeeBadge({
       }}
     >
       {a.cutype === 'RESOURCE' ? (
-        <Box sx={{ marginRight: 2 }}>
+        <Box className="u-mr-1">
           <ResourceIcon />
         </Box>
       ) : (

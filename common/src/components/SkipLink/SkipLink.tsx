@@ -20,8 +20,8 @@ export function SkipLink(): JSX.Element {
         e.preventDefault()
         document.getElementById(MAIN_CONTENT_ID)?.focus()
       }}
+      className="u-pos-absolute"
       sx={{
-        position: 'absolute',
         left: '-9999px',
         top: 8,
         zIndex: 2000,

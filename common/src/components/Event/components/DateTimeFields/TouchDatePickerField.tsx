@@ -57,13 +57,11 @@ const DatePickerDialogContent: React.FC<DatePickerDialogProps> = ({
     : t('dateTimeFields.pickADate')
 
   return (
-    <Box sx={{ p: 2, width: 280 }}>
+    <Box className="u-p-1" sx={{ width: 280 }}>
       {/* Header */}
       <Box
+        className="u-flex u-flex-items-center u-mb-half"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          mb: 1,
           gap: 1
         }}
       >
@@ -93,7 +91,7 @@ const DatePickerDialogContent: React.FC<DatePickerDialogProps> = ({
           sx={{ m: 0, width: '100%' }}
         />
       ) : (
-        <Box sx={{ mt: 1, mb: 2 }}>
+        <Box className="u-mt-half u-mb-1">
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {t('dateTimeFields.date')}
           </Typography>
@@ -116,9 +114,8 @@ const DatePickerDialogContent: React.FC<DatePickerDialogProps> = ({
       )}
 
       <Box
+        className="u-flex u-flex-justify-end"
         sx={{
-          display: 'flex',
-          justifyContent: 'flex-end',
           gap: 1
         }}
       >
