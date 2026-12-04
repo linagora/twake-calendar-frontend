@@ -408,7 +408,6 @@
     "theme": "Giao diện",
     "themeDescription": "Màu sắc của Twake Calendar của bạn",
     "themeSelector": "Bộ chọn giao diện",
-    "themeUpdateError": "Không thể cập nhật giao diện",
     "themes": {
       "light": "Sáng",
       "dark": "Tối",

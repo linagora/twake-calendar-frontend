@@ -408,7 +408,6 @@
     "theme": "Тема",
     "themeDescription": "Цвета вашего Twake Calendar",
     "themeSelector": "Выбор темы",
-    "themeUpdateError": "Не удалось обновить тему",
     "themes": {
       "light": "Светлая",
       "dark": "Тёмная",

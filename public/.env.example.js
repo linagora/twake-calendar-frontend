@@ -47,7 +47,9 @@ var DISABLE_PUBLIC_VISIBILITY = false
 var ASK_FOR_TZ_UPDATE = true
 var HIDE_LANGUAGE_SELECTOR = false
 // Hides the theme selector of the settings, for deployments where Twake
-// Workplace common settings own the theme. Defaults to false.
+// Workplace common settings own the theme: the calendar then follows their
+// core.theme. Otherwise the theme picked in the calendar is kept by the
+// browser and core.theme is ignored. Defaults to false.
 var HIDE_THEME_SELECTOR = false
 // Exposes the booking link section in the left bar. Defaults to false.
 var BOOKING_LINK_ENABLED = false

@@ -269,3 +269,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+
+## 2026-12-04, [Product] The theme picker of the calendar offers High contrast and stays out of the common settings
+
+- Decision: Settings > General > Theme offers Light, Dark, High contrast and System. The choice is applied with `useApplyColorScheme` of twake-mui 23 (High contrast is its light high-contrast scheme) and kept by the browser, in the storage of MUI's color scheme; the calendar neither reads nor writes `core.theme` for it, so the choice applies to this browser only. Where `HIDE_THEME_SELECTOR` hides the picker because the common settings own the theme, `ColorSchemeSync` keeps following `core.theme`, High contrast included, and an unknown value falls back to System.
+- Decided by: Camille Moussu, 2026-12-04, in a Claude Code session.
+- Why: the common settings share `core.theme` with every Twake app and do not know `"contrast"`, so saving it from the calendar would make them misread the setting. Keeping the choice in the calendar ships the high-contrast scheme now.
+- Scope: desktop and mobile, `common/src/features/Settings` (ThemeSelector, ColorSchemeSync), `apps/private` (App, IntentsApp).

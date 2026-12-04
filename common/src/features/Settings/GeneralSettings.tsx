@@ -9,7 +9,6 @@ import OtherAppsSettingsWrapper from './OtherAppsSettingsWrapper'
 
 interface GeneralSettingsProps {
   onLanguageError: () => void
-  onThemeError: () => void
   onTimeZoneError: () => void
   onHideDeclinedEventsError: () => void
   onDisplayWeekNumbersError: () => void
@@ -18,7 +17,6 @@ interface GeneralSettingsProps {
 
 export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
   onLanguageError,
-  onThemeError,
   onTimeZoneError,
   onHideDeclinedEventsError,
   onDisplayWeekNumbersError,
@@ -36,10 +34,7 @@ export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
 
       {/* Theme */}
       {!window.HIDE_THEME_SELECTOR && (
-        <ThemeSelector
-          inputMinWidth={inputMinWidth}
-          onThemeError={onThemeError}
-        />
+        <ThemeSelector inputMinWidth={inputMinWidth} />
       )}
 
       {/* Timezone */}

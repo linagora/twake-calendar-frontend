@@ -60,53 +60,46 @@ describe('ThemeSelector', () => {
       isTablet: false
     })
     window.HIDE_THEME_SELECTOR = false
+    // The theme picked in a test stays in the storage of the browser
+    localStorage.clear()
+    document.documentElement.removeAttribute('data-theme')
   })
 
-  it('saves the chosen theme in the core.theme user setting', async () => {
-    ;(api.patch as Mock).mockResolvedValue({ status: 204 })
-    const { store } = renderWithProviders(<SettingsPage />, makeState(null))
+  it('applies the chosen theme in this browser, without saving core.theme', async () => {
+    const { store } = renderWithProviders(<SettingsPage />, makeState('light'))
 
     await chooseTheme(/settings.themes.dark/)
 
     await waitFor(() => {
-      expect(store.getState().user.coreConfig.theme).toBe('dark')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     })
-    expect(api.patch).toHaveBeenCalledWith(
-      'api/configurations?scope=user',
-      expect.objectContaining({
-        json: expect.arrayContaining([
-          expect.objectContaining({
-            name: 'core',
-            configurations: expect.arrayContaining([
-              expect.objectContaining({ name: 'theme', value: 'dark' })
-            ])
-          })
-        ])
-      })
-    )
+    expect(api.patch).not.toHaveBeenCalled()
+    expect(store.getState().user.coreConfig.theme).toBe('light')
   })
 
   it('offers the high-contrast scheme', async () => {
-    ;(api.patch as Mock).mockResolvedValue({ status: 204 })
-    const { store } = renderWithProviders(<SettingsPage />, makeState('light'))
+    renderWithProviders(<SettingsPage />, makeState(null))
 
     await chooseTheme(/settings.themes.contrast/)
 
     await waitFor(() => {
-      expect(store.getState().user.coreConfig.theme).toBe('contrast')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'contrast')
     })
+    expect(api.patch).not.toHaveBeenCalled()
   })
 
-  it('keeps the saved theme when the save fails', async () => {
-    ;(api.patch as Mock).mockRejectedValue(new Error('API Error'))
-    const { store } = renderWithProviders(<SettingsPage />, makeState('light'))
-
-    await chooseTheme(/settings.themes.dark/)
+  it('shows the theme of this browser, not the one of the common settings', () => {
+    ;(useScreenSizeDetection as Mock).mockReturnValue({
+      isTooSmall: true,
+      isTablet: false
+    })
+    renderWithProviders(<SettingsPage />, makeState('dark'))
 
     expect(
-      await screen.findByText('settings.themeUpdateError')
+      screen.getByRole('button', {
+        name: 'settings.theme: settings.themes.light'
+      })
     ).toBeInTheDocument()
-    expect(store.getState().user.coreConfig.theme).toBe('light')
   })
 
   it('is hidden where common settings own the theme', () => {
@@ -121,8 +114,7 @@ describe('ThemeSelector', () => {
       isTooSmall: true,
       isTablet: false
     })
-    ;(api.patch as Mock).mockResolvedValue({ status: 204 })
-    const { store } = renderWithProviders(<SettingsPage />, makeState('light'))
+    renderWithProviders(<SettingsPage />, makeState(null))
 
     expect(screen.queryByLabelText('settings.themeSelector')).toBe(null)
     fireEvent.click(
@@ -133,8 +125,9 @@ describe('ThemeSelector', () => {
     )
 
     await waitFor(() => {
-      expect(store.getState().user.coreConfig.theme).toBe('dark')
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     })
+    expect(api.patch).not.toHaveBeenCalled()
   })
 
   it('names the phone Theme and Language fields after what they set', () => {
@@ -142,10 +135,10 @@ describe('ThemeSelector', () => {
       isTooSmall: true,
       isTablet: false
     })
-    renderWithProviders(<SettingsPage />, makeState('dark'))
+    renderWithProviders(<SettingsPage />, makeState(null))
 
     const theme = screen.getByRole('button', {
-      name: 'settings.theme: settings.themes.dark'
+      name: 'settings.theme: settings.themes.light'
     })
     expect(theme).toHaveAttribute('aria-haspopup', 'dialog')
     expect(theme).toHaveAttribute('aria-expanded', 'false')

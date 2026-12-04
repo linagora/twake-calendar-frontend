@@ -408,7 +408,6 @@
     "theme": "Design",
     "themeDescription": "Die Farben Ihres Twake Calendar",
     "themeSelector": "Designauswahl",
-    "themeUpdateError": "Design konnte nicht aktualisiert werden",
     "themes": {
       "light": "Hell",
       "dark": "Dunkel",

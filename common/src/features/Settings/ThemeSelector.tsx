@@ -12,13 +12,13 @@ import {
   MenuItem,
   Select,
   Typography,
+  useApplyColorScheme,
+  useColorScheme,
   useTheme
 } from '@linagora/twake-mui'
 import { Check as CheckIcon } from '@mui/icons-material'
 import { useRef, type ReactElement } from 'react'
 import { useI18n } from 'twake-i18n'
-import { useAppDispatch, useAppSelector } from '@common/app/hooks'
-import { updateUserConfigurations } from '@common/features/User/UserSlice'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { THEME_SETTINGS, type ThemeSetting } from './constants'
 
@@ -75,21 +75,24 @@ function MobileThemeSelector({
   )
 }
 
+// The theme this browser shows. The calendar keeps it to itself: it does not
+// read nor write core.theme, which the common settings own.
+function useCurrentThemeSetting(): ThemeSetting {
+  const { mode, lightColorScheme } = useColorScheme()
+  if (lightColorScheme === 'contrast') return 'contrast'
+  if (mode === 'light' || mode === 'dark') return mode
+  return 'auto'
+}
+
 export function ThemeSelector({
-  inputMinWidth,
-  onThemeError
+  inputMinWidth
 }: {
   inputMinWidth: string | number
-  onThemeError: () => void
 }): ReactElement {
   const { t } = useI18n()
-  const dispatch = useAppDispatch()
   const { isTooSmall: isMobile } = useScreenSizeDetection()
-  const savedTheme = useAppSelector(state => state.user.coreConfig.theme)
-
-  const handleThemeChange = (theme: ThemeSetting): void => {
-    dispatch(updateUserConfigurations({ theme })).unwrap().catch(onThemeError)
-  }
+  const currentTheme = useCurrentThemeSetting()
+  const applyColorScheme = useApplyColorScheme()
 
   return (
     <Box sx={{ mb: 4 }}>
@@ -100,15 +103,12 @@ export function ThemeSelector({
         {t('settings.themeDescription')}
       </Typography>
       {isMobile ? (
-        <MobileThemeSelector
-          value={savedTheme ?? 'auto'}
-          onChange={handleThemeChange}
-        />
+        <MobileThemeSelector value={currentTheme} onChange={applyColorScheme} />
       ) : (
         <FormControl size="small" sx={{ minWidth: inputMinWidth }}>
           <Select
-            value={savedTheme ?? 'auto'}
-            onChange={e => handleThemeChange(e.target.value)}
+            value={currentTheme}
+            onChange={e => applyColorScheme(e.target.value)}
             variant="outlined"
             aria-label={t('settings.themeSelector')}
           >

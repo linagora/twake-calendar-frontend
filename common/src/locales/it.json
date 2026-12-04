@@ -408,7 +408,6 @@
     "theme": "Tema",
     "themeDescription": "I colori del tuo Twake Calendar",
     "themeSelector": "Selettore del tema",
-    "themeUpdateError": "Impossibile aggiornare il tema",
     "themes": {
       "light": "Chiaro",
       "dark": "Scuro",
