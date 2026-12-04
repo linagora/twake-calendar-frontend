@@ -117,14 +117,15 @@ export function AccessTab({
       />
       <Typography
         variant="body2"
-        sx={{ color: 'text.secondary', mt: 1, lineHeight: 1.5 }}
+        className="u-mt-half"
+        sx={{ color: 'text.secondary', lineHeight: 1.5 }}
       >
         {t('calendarPopover.access.privateEventsNotice')}
       </Typography>
 
       {!!window.DAV_BASE_URL && !isResource && (
         <FieldWithLabel label={t('calendar.caldav_access')} isExpanded={false}>
-          <Box sx={{ mt: 2 }}>
+          <Box className="u-mt-1">
             <TextField
               disabled
               fullWidth
@@ -161,7 +162,7 @@ export function AccessTab({
       )}
 
       <FieldWithLabel label={t('calendar.secretUrl')} isExpanded={false}>
-        <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box className="u-mt-1-half u-flex u-flex-items-center" sx={{ gap: 1 }}>
           <TextField
             disabled
             fullWidth
@@ -204,7 +205,8 @@ export function AccessTab({
         </Box>
         <Typography
           variant="body2"
-          sx={{ color: 'text.secondary', mt: 1, lineHeight: 1.5 }}
+          className="u-mt-half"
+          sx={{ color: 'text.secondary', lineHeight: 1.5 }}
         >
           {t('calendar.secretUrlDesc')}
         </Typography>
@@ -213,7 +215,8 @@ export function AccessTab({
       <FieldWithLabel label={t('calendar.exportCalendar')} isExpanded={false}>
         <Typography
           variant="body2"
-          sx={{ color: 'text.secondary', my: 1, lineHeight: 1.5 }}
+          className="u-mv-half"
+          sx={{ color: 'text.secondary', lineHeight: 1.5 }}
         >
           {t('calendar.exportDesc')}
         </Typography>
@@ -226,7 +229,7 @@ export function AccessTab({
           sx={{ borderRadius: '4px' }}
         >
           {exportLoading ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
               <CircularProgress size={18} />
               {t('actions.exporting')}
             </Box>

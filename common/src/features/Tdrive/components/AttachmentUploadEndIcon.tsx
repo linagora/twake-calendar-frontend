@@ -17,9 +17,8 @@ export const AttachmentUploadEndIcon: React.FC<{
           role="status"
           aria-label={t('tdrive.saved')}
           onClick={event => event.stopPropagation()}
+          className="u-inline-flex u-flex-items-center"
           sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
             p: '5px',
             color: 'success.main'
           }}

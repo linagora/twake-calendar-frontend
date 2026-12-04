@@ -82,7 +82,7 @@ export function EventFormFieldPersonalSettings({
 
   return (
     <React.Fragment>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+      <Box className="u-flex u-flex-items-center u-mb-1" sx={{ gap: 1 }}>
         <Typography
           variant="h3"
           sx={{

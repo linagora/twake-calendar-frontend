@@ -48,7 +48,7 @@ export const ImportTab: React.FC<{
     <>
       {/* Form group 1: Select file button - first group, margin top 0 */}
       {importMode === 'file' && (
-        <Box sx={{ mt: 0 }}>
+        <Box className="u-mt-0">
           <Button
             variant="outlined"
             color="secondary"
@@ -83,7 +83,7 @@ export const ImportTab: React.FC<{
 
       {/* Form group 2: URL field */}
       {importMode === 'url' && (
-        <Box sx={{ mt: 0 }}>
+        <Box className="u-mt-0">
           <TextField
             fullWidth
             label={t('calendar.ics_feed_url')}
@@ -102,7 +102,7 @@ export const ImportTab: React.FC<{
       )}
 
       {/* Form group 3: Import to */}
-      <Box sx={{ mt: 2 }}>
+      <Box className="u-mt-1">
         <FormControl
           fullWidth
           size="small"
@@ -124,7 +124,7 @@ export const ImportTab: React.FC<{
 
       {/* Form group 4: SettingsTab (when importing to new calendar) */}
       {importTarget === 'new' && (
-        <Box sx={{ mt: 2 }}>
+        <Box className="u-mt-1">
           <SettingsTab {...newCalParams} />
         </Box>
       )}

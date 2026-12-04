@@ -25,7 +25,7 @@ export const SidebarCommonContent: React.FC<
   const { t } = useI18n()
   return (
     <>
-      <Box sx={{ mb: 3, mt: 2 }}>
+      <Box className="u-mb-1-half u-mt-1">
         <TempCalendarsInput
           tempUsers={tempUsers}
           setTempUsers={setTempUsers}

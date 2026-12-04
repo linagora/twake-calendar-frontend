@@ -94,8 +94,8 @@ export const WeekDaySelector: React.FC<WeekDaySelectorProps> = ({
 
   return (
     <Box
+      className="u-flex"
       sx={{
-        display: 'flex',
         flexDirection: isMobile ? 'column' : 'row',
         gap: 1
       }}

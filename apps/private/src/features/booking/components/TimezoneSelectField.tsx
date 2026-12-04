@@ -25,24 +25,19 @@ export const TimezoneSelectField: React.FC<TimezoneSelectFieldProps> = ({
       label={isExpanded ? t('event.form.timezone') : ''}
       isExpanded={!!isExpanded && !isMobile}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', py: 1, px: 0 }}>
+      <Box className="u-flex u-flex-items-center u-pv-half u-ph-0">
         {!isExpanded && (
           <Box
+            className="u-flex u-flex-items-center u-flex-justify-center u-w-1-half u-h-1-half u-o-90"
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 24,
-              height: 24,
               mr: 1.5,
-              color: theme => `rgb(${theme.vars.palette.text.primaryChannel})`,
-              opacity: 0.9
+              color: theme => `rgb(${theme.vars.palette.text.primaryChannel})`
             }}
           >
             <LanguageIcon />
           </Box>
         )}
-        <Box sx={{ flex: 1, display: 'flex' }}>
+        <Box className="u-flex" sx={{ flex: 1 }}>
           <TimezoneSelector
             value={timezone}
             onChange={setTimezone}

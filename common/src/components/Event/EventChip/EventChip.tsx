@@ -220,29 +220,17 @@ export const EventChip: React.FC<EventChipProps> = ({ arg, errorHandler }) => {
           }}
           title={
             showCompact ? (
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  width: '100%'
-                }}
-              >
+              <Box className="u-flex u-flex-items-center u-w-100">
                 {DisplayedIcons(IconDisplayed, titleStyle.color)}
                 <Typography variant="body2" style={titleStyle}>
                   {event.title}
                 </Typography>
               </Box>
             ) : (
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%'
-                }}
-              >
+              <Box className="u-flex u-flex-items-center u-flex-justify-between u-w-100">
                 <Box
-                  sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
+                  className="u-flex u-flex-items-center"
+                  sx={{ minWidth: 0 }}
                 >
                   {(!isMoreThan30 || isMonthView) &&
                     !event._def.extendedProps.allday && (
@@ -321,7 +309,7 @@ export const EventChip: React.FC<EventChipProps> = ({ arg, errorHandler }) => {
                   {event._def.extendedProps.location}
                 </Typography>
               )}
-              <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+              <Box className="u-flex u-flex-items-start">
                 {displayDescription && (
                   <Typography
                     sx={{

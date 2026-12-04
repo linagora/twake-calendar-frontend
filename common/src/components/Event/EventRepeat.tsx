@@ -102,7 +102,7 @@ export const RepeatEvent: React.FC<{
     <Box>
       <Stack>
         {/* Interval */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+        <Box className="u-flex u-flex-items-center u-mb-half" sx={{ gap: 2 }}>
           <Typography variant="h6">{t('event.repeat.every')}</Typography>
           <TextField
             type="number"
@@ -185,7 +185,7 @@ export const RepeatEvent: React.FC<{
             color="error"
             role="alert"
             data-testid="repeat-interval-error"
-            sx={{ mb: 1 }}
+            className="u-mb-half"
           >
             {t('event.validation.invalidRepeatInterval', {
               max: MAX_REPEAT_INTERVAL
@@ -195,7 +195,7 @@ export const RepeatEvent: React.FC<{
 
         {/* Weekly selection */}
         {repetition.freq === 'weekly' && (
-          <Box sx={{ mb: 2 }}>
+          <Box className="u-mb-1">
             <WeekDaySelector
               selectedDays={(repetition.byday ?? [])
                 .map(ics => FC_DAYS.find(d => d.ics === ics)?.fc ?? -1)
@@ -276,18 +276,18 @@ export const RepeatEvent: React.FC<{
               sx={{ mt: 1 }}
               control={<Radio />}
               label={
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
                   <Typography variant="h6">
                     {t('event.repeat.end.on')}
                   </Typography>
                   <TwakeLocalizationProvider>
                     <Box
                       data-testid="event-repeat-end-date-container"
+                      className="u-maw-100"
                       sx={{
                         fontSize: endDateFontSize,
                         width: `calc(${endDateLabel.length}ch + ${END_DATE_FIELD_PADDING}px)`,
                         minWidth: 220,
-                        maxWidth: '100%',
                         '& .MuiInputBase-root': {
                           fontSize: endDateFontSize
                         },
@@ -350,7 +350,7 @@ export const RepeatEvent: React.FC<{
               control={<Radio />}
               sx={{ mt: 1 }}
               label={
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
                   <Typography variant="h6">
                     {t('event.repeat.end.after')}
                   </Typography>

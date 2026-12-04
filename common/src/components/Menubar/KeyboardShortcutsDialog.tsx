@@ -20,7 +20,8 @@ export function KeyboardShortcutsDialog({
     >
       <Box
         component="table"
-        sx={{ width: '100%', '& th, & td': { p: 1, textAlign: 'left' } }}
+        className="u-w-100"
+        sx={{ '& th, & td': { p: 1, textAlign: 'left' } }}
       >
         <tbody>
           {calendarShortcutRows.map(([keys, label]) => (

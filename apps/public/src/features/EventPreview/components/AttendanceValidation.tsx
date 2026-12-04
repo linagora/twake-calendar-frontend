@@ -85,7 +85,7 @@ export const AttendanceValidation: React.FC<AttendanceValidationProps> = ({
         onClick={() => void handleClick(rsvpValue, linkUrl)}
         disabled={!!clickedValue || !linkUrl || isCurrentlyActive}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
           {isThisLoading && <CircularProgress size={20} color="inherit" />}
           {t(`eventPreview.${rsvpValue}`)}
         </Box>
@@ -95,27 +95,19 @@ export const AttendanceValidation: React.FC<AttendanceValidationProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-items-center"
       sx={{
-        display: 'flex',
         flexDirection: isMobile ? 'column' : 'row',
-        gap: isMobile ? '16px' : undefined,
-        alignItems: 'center'
+        gap: isMobile ? '16px' : undefined
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          flexWrap: 'wrap'
-        }}
-      >
+      <Box className="u-flex u-flex-row u-flex-items-center u-flex-wrap">
         {!isMobile && (
-          <Typography variant="body2" sx={{ marginRight: 1 }}>
+          <Typography variant="body2" className="u-mr-half">
             {t('eventPreview.wantToChangeQuestion')}
           </Typography>
         )}
-        <Box sx={{ display: 'flex', gap: 1, mx: 1, alignItems: 'center' }}>
+        <Box className="u-flex u-mh-half u-flex-items-center" sx={{ gap: 1 }}>
           {renderButton('ACCEPTED', links?.yes)}
           {renderButton('DECLINED', links?.no)}
           {renderButton('TENTATIVE', links?.maybe)}

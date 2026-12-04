@@ -53,7 +53,7 @@ export const MobileLanguageSelector: React.FC<LanguageSelectorInputProps> = ({
             >
               <ListItemText
                 primary={
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Box className="u-flex u-flex-items-center">
                     <Typography lang={code}>{label}</Typography>
                   </Box>
                 }

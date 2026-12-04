@@ -20,23 +20,19 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
 
   return (
     <Box
+      className="u-flex u-flex-column u-pos-relative"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
         minHeight: '100vh',
-        backgroundColor: theme.vars.palette.background.default,
-        position: 'relative'
+        backgroundColor: theme.vars.palette.background.default
       }}
     >
       <SkipLink />
       <Box
         component="header"
+        className="u-pos-absolute u-flex u-flex-items-center"
         sx={{
-          position: 'absolute',
           top: 16,
           right: { xs: 16, sm: 24 },
-          display: 'flex',
-          alignItems: 'center',
           gap: 2
         }}
       >
@@ -66,13 +62,10 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
         component="main"
         id={MAIN_CONTENT_ID}
         tabIndex={-1}
+        className="u-flex u-flex-justify-center u-flex-items-center u-mb-2"
         sx={{
           flex: 1,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          mt: 8,
-          mb: 4
+          mt: 8
         }}
       >
         {children}
@@ -80,13 +73,9 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
 
       <Box
         component="footer"
+        className="u-flex u-flex-column u-flex-items-center u-pb-2 u-ta-center"
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 1,
-          pb: 4,
-          textAlign: 'center'
+          gap: 1
         }}
       >
         <Link

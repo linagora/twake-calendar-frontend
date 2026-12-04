@@ -131,7 +131,7 @@ export const SmallTimezoneSelector: React.FC<
         }
       }}
     >
-      <Box sx={{ px: 2 }}>
+      <Box className="u-ph-1">
         <TextField
           inputRef={inputRef}
           fullWidth
@@ -152,7 +152,7 @@ export const SmallTimezoneSelector: React.FC<
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <Box sx={{ color: 'action.active', mr: 1 }}>
+                  <Box className="u-mr-half" sx={{ color: 'action.active' }}>
                     <SearchIcon fontSize="inherit" color="inherit" />
                   </Box>
                 </InputAdornment>

@@ -226,7 +226,7 @@ export function EventCounterModal({
         title={t('eventPreview.proposeNewTime')}
         draggable
         actions={
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Box className="u-flex u-flex-justify-end">
             <Button variant="text" onClick={() => setOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -242,7 +242,7 @@ export function EventCounterModal({
         }
       >
         {/* Event title */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+        <Box className="u-flex u-flex-items-center u-mb-1" sx={{ gap: 1 }}>
           <Typography
             variant="h3"
             sx={{
@@ -297,7 +297,7 @@ export function EventCounterModal({
           )}
         </FieldWithLabel>
         {/* Optional message */}
-        <Box sx={{ mt: 2 }}>
+        <Box className="u-mt-1">
           <TextField
             margin="dense"
             multiline

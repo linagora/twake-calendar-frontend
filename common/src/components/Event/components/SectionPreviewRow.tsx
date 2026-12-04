@@ -39,10 +39,8 @@ export const SectionPreviewRow: React.FC<SectionPreviewRowProps> = ({
       aria-label={ariaLabel}
       onClick={onClick}
       onKeyDown={handleKeyDown}
+      className="u-flex u-flex-items-center u-c-pointer"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
-        cursor: 'pointer',
         padding: '8px 0px',
         borderRadius: radius.sm,
         '&:hover': {
@@ -51,14 +49,9 @@ export const SectionPreviewRow: React.FC<SectionPreviewRowProps> = ({
       }}
     >
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-center u-w-1-half u-h-1-half u-flex-shrink-0"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '24px',
-          height: '24px',
           marginRight: '12px',
-          flexShrink: 0,
           color,
           '& svg': {
             maxWidth: '24px',

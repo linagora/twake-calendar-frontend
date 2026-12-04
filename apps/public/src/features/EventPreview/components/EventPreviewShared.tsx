@@ -12,13 +12,17 @@ export const EventLoadError: React.FC<EventLoadErrorProps> = ({
 }) => {
   const { t } = useI18n()
   return (
-    <Box sx={{ p: 4, textAlign: 'center' }}>
+    <Box className="u-p-2 u-ta-center">
       <img src={logo} alt={t('search.noResults')} />
       <Typography color="error" variant="h5">
         {t('error.cannotLoadEvent')}
       </Typography>
       {errorDetail && (
-        <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>
+        <Typography
+          color="text.secondary"
+          variant="body2"
+          className="u-mt-half"
+        >
           {errorDetail}
         </Typography>
       )}
@@ -34,14 +38,11 @@ export const PreviewContainer: React.FC<PreviewContainerProps> = ({
   children
 }) => (
   <Box
+    className="u-bdrs-6 u-w-100 u-flex u-flex-column"
     sx={{
       backgroundColor: 'background.paper',
-      borderRadius: '12px',
-      width: '100%',
       maxWidth: '600px',
       padding: { xs: '24px', sm: '32px' },
-      display: 'flex',
-      flexDirection: 'column',
       gap: 2
     }}
   >

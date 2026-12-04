@@ -44,7 +44,7 @@ export const CalendarSelector: React.FC<{
   if (isMobile) {
     return (
       <>
-        <Typography variant="h6" sx={{ margin: 0, marginBottom: 1 }}>
+        <Typography variant="h6" className="u-m-0 u-mb-half">
           {t('calendar.import_to')}
         </Typography>
         <MobileSelector

@@ -75,7 +75,7 @@ const FilterDrawer: React.FC<FilterDrawerProps> = ({
         }
       }}
     >
-      <Box sx={{ p: 2 }}>
+      <Box className="u-p-1">
         <PeopleSearch
           selectedUsers={selectedContacts}
           onChange={(_event, users) => {
@@ -107,7 +107,7 @@ const FilterDrawer: React.FC<FilterDrawerProps> = ({
         />
       </Box>
       {(!!searchState.options?.length || foundNothing) && (
-        <Box sx={{ flex: 1, m: 1 }}>
+        <Box className="u-m-half" sx={{ flex: 1 }}>
           <AttendeeOptionsList
             options={searchState.options ?? []}
             noResultsText={

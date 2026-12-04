@@ -89,10 +89,8 @@ export const EventPreviewPage: React.FC = () => {
   return (
     <PreviewContainer>
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-end"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
           gap: '8px'
         }}
       >
@@ -118,11 +116,9 @@ export const EventPreviewPage: React.FC = () => {
       />
 
       <Box
+        className="u-pt-1-half u-flex u-flex-justify-center"
         sx={{
-          borderTop: `1px solid ${theme.vars.palette.divider}`,
-          pt: '24px',
-          display: 'flex',
-          justifyContent: 'center'
+          borderTop: `1px solid ${theme.vars.palette.divider}`
         }}
       >
         <AttendanceValidation

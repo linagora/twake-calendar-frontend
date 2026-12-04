@@ -59,26 +59,21 @@ function UserAccessRow({
   return (
     <Box
       key={user.email}
+      className="u-flex u-flex-items-center u-flex-justify-between u-ph-half u-bdrs-4"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: 1,
         py: 0.5,
-        borderRadius: '8px',
         '&:hover': { backgroundColor: 'action.hover' }
       }}
     >
       <Box
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}
+        className="u-flex u-flex-items-center"
+        sx={{ gap: 1.5, minWidth: 0 }}
       >
         <Avatar
           {...stringAvatar(user.displayName)}
           sx={{ width: 28, height: 28, fontSize: '0.875rem' }}
         />
-        <Box
-          sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}
-        >
+        <Box className="u-flex u-flex-column" sx={{ minWidth: 0, gap: 0 }}>
           <Typography noWrap>{user.displayName}</Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {user.email}
@@ -87,13 +82,10 @@ function UserAccessRow({
       </Box>
 
       <Box
+        className="u-flex u-flex-items-center u-flex-shrink-0 u-flex-justify-end"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
           gap: 0.5,
-          flexShrink: 0,
-          maxWidth: '50%',
-          justifyContent: 'flex-end'
+          maxWidth: '50%'
         }}
       >
         <AccessSelector
@@ -424,24 +416,19 @@ export function CalendarAccessRights({
         </Box>
       )}
 
-      <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box className="u-mt-1 u-flex u-flex-column" sx={{ gap: 1 }}>
         {!isTeamCalendar && (
           <Box
             key={ownerEmail}
+            className="u-flex u-flex-items-center u-flex-justify-between u-ph-half u-bdrs-4"
             sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              px: 1,
               py: 0.5,
-              borderRadius: '8px',
               '&:hover': { backgroundColor: 'action.hover' }
             }}
           >
             <Box
+              className="u-flex u-flex-items-center"
               sx={{
-                display: 'flex',
-                alignItems: 'center',
                 gap: 1.5,
                 minWidth: 0
               }}
@@ -451,10 +438,9 @@ export function CalendarAccessRights({
                 sx={{ width: 28, height: 28, fontSize: '0.875rem' }}
               />
               <Box
+                className="u-flex u-flex-column"
                 sx={{
                   minWidth: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
                   gap: 0
                 }}
               >
@@ -466,11 +452,9 @@ export function CalendarAccessRights({
             </Box>
 
             <Box
+              className="u-flex u-flex-items-center u-flex-shrink-0"
               sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 0.5,
-                flexShrink: 0
+                gap: 0.5
               }}
             >
               <Typography variant="caption">
@@ -481,7 +465,7 @@ export function CalendarAccessRights({
         )}
 
         {adminLoading ? (
-          <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
+          <Box className="u-mt-1 u-flex u-flex-justify-center">
             <CircularProgress size={24} />
           </Box>
         ) : (
@@ -491,7 +475,7 @@ export function CalendarAccessRights({
         )}
 
         {inviteLoading ? (
-          <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
+          <Box className="u-mt-1 u-flex u-flex-justify-center">
             <CircularProgress size={24} />
           </Box>
         ) : (

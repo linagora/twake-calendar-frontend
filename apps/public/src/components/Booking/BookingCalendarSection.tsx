@@ -106,10 +106,8 @@ export const BookingCalendarSection: React.FC<BookingCalendarSectionProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-column u-p-1-half"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        p: '24px',
         gap: '16px'
       }}
     >

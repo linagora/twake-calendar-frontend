@@ -270,9 +270,9 @@ export const PrintScheduleModal: React.FC<PrintScheduleModalProps> = ({
       </DialogTitle>
       <DialogContent sx={{ px: paddingX }}>
         <TwakeLocalizationProvider>
-          <Stack spacing={2.5} sx={{ mt: 1 }}>
+          <Stack spacing={2.5} className="u-mt-half">
             <Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <Typography variant="body2" className="u-mb-half">
                 {t('print.scale')}
               </Typography>
               <ToggleButtonGroup
@@ -293,7 +293,7 @@ export const PrintScheduleModal: React.FC<PrintScheduleModalProps> = ({
             </Box>
 
             <Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <Typography variant="body2" className="u-mb-half">
                 {t('print.layout')}
               </Typography>
               <ToggleButtonGroup
@@ -314,7 +314,7 @@ export const PrintScheduleModal: React.FC<PrintScheduleModalProps> = ({
             </Box>
 
             <Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <Typography variant="body2" className="u-mb-half">
                 {t('print.period')}
               </Typography>
               <Stack direction="row" spacing={1}>
@@ -354,7 +354,7 @@ export const PrintScheduleModal: React.FC<PrintScheduleModalProps> = ({
             </Box>
 
             <Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <Typography variant="body2" className="u-mb-half">
                 {t('print.additionalCalendars')}
               </Typography>
               <Stack spacing={1}>

@@ -68,11 +68,12 @@ export function ColorPicker({
   }
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       <Box
         role="radiogroup"
         aria-label={label ?? t('calendar.color')}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+        className="u-flex u-flex-items-center"
+        sx={{ gap: 1 }}
       >
         {swatches.map((c, index) => (
           <ColorBox
@@ -167,7 +168,11 @@ function ColorPickerHeader(): JSX.Element {
   return (
     <>
       <Typography variant="subtitle2">{t('colorPicker.title')}</Typography>
-      <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+      <Typography
+        variant="body2"
+        className="u-mb-1"
+        sx={{ color: 'text.secondary' }}
+      >
         {t('colorPicker.subtitle')}
       </Typography>
     </>
@@ -212,7 +217,7 @@ function ColorPickerFields({
 
   return (
     <>
-      <Box sx={{ mb: 2 }}>
+      <Box className="u-mb-1">
         <HexColorPicker
           color={color.light}
           onChange={onColorChange}
@@ -220,8 +225,8 @@ function ColorPickerFields({
         />
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-        <Typography variant="body2" sx={{ mr: 1 }}>
+      <Box className="u-flex u-flex-items-center u-mb-1">
+        <Typography variant="body2" className="u-mr-half">
           {t('colorPicker.hex')}
         </Typography>
         <TextField
@@ -376,7 +381,11 @@ function ColorPickerBox({
             </Typography>
           </DialogTitle>
           <DialogContent>
-            <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+            <Typography
+              variant="body2"
+              className="u-mb-1"
+              sx={{ color: 'text.secondary' }}
+            >
               {t('colorPicker.subtitle')}
             </Typography>
             <ColorPickerFields
@@ -420,7 +429,7 @@ function ColorPickerBox({
             onColorChange={handleColorChange}
             onValidityChange={setHexValid}
           />
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+          <Box className="u-flex u-flex-justify-end" sx={{ gap: 1 }}>
             <ColorPickerActions
               onCancel={handleClose}
               onSave={handleSave}

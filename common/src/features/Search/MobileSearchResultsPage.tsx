@@ -39,20 +39,13 @@ const MobileSearchResultsPage: React.FC = () => {
     hasSearchParams
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden'
-      }}
-    >
+    <Box className="u-flex u-flex-column u-h-100 u-ov-hidden">
       <Typography component="h1" sx={visuallyHidden}>
         <SearchResultsHeading />
       </Typography>
       <FiltersButtons />
       {displaySearch && (
-        <Box sx={{ m: 2, flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <Box className="u-m-1 u-ov-auto" sx={{ flex: 1, minHeight: 0 }}>
           <ResultsList
             loading={searchResults.loading}
             error={searchResults.error}
@@ -77,12 +70,11 @@ export default MobileSearchResultsPage
 
 const FiltersButtons: React.FC = () => (
   <Box
+    className="u-ph-1 u-pv-half"
     sx={{
       display: 'flex',
       overflowX: 'auto',
       gap: 2,
-      px: 2,
-      py: 1,
       scrollbarWidth: 'none',
       '&::-webkit-scrollbar': { display: 'none' },
       backgroundColor: 'background.paper',
@@ -116,15 +108,12 @@ const MobileResultItem: React.FC<{ eventData: SearchEventResult }> = ({
   return (
     <>
       <Box
+        className="u-pt-half u-c-pointer u-flex-items-center u-ta-left"
         sx={{
           display: 'grid',
           gridTemplateColumns: '10%',
           gridAutoFlow: 'column',
-          gap: 2,
-          pt: 1,
-          cursor: 'pointer',
-          alignItems: 'center',
-          textAlign: 'left'
+          gap: 2
         }}
         role="button"
         tabIndex={0}

@@ -55,10 +55,7 @@ export const DesktopSettingsPage: React.FC<{
 
   return (
     <>
-      <Box
-        className="settings-sidebar"
-        sx={{ display: 'flex', flexDirection: 'column' }}
-      >
+      <Box className="settings-sidebar u-flex u-flex-column">
         <List>
           <ListItemButton
             className={`settings-nav-item ${activeNavItem === 'settings' ? 'active' : ''}`}
@@ -75,7 +72,7 @@ export const DesktopSettingsPage: React.FC<{
             <ListItemText primary={t('settings.title') || 'Settings'} />
           </ListItemButton>
         </List>
-        <Box sx={{ mt: 'auto', px: 3, pb: 2 }}>
+        <Box className="u-mt-auto u-ph-1-half u-pb-1">
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
             version {window.APP_VERSION ?? '2.0'}
           </Typography>

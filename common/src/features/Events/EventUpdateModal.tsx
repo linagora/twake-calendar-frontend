@@ -93,7 +93,7 @@ const EventUpdateModalInternal: React.FC<
         )}
         {isMasterPending ? (
           <Box
-            sx={{ display: 'flex', justifyContent: 'center', py: 4 }}
+            className="u-flex u-flex-justify-center u-pv-2"
             data-testid="series-loading"
           >
             <CircularProgress />

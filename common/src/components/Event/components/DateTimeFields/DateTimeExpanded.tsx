@@ -91,8 +91,8 @@ const DateTimeControlsRow: React.FC<DateTimeControlsRowProps> = ({
   return (
     <FieldWithLabel label="" isExpanded={showMore && !isMobile}>
       <Box
+        className="u-flex"
         sx={{
-          display: 'flex',
           gap: 2,
           alignItems: isMobile ? 'start' : 'center',
           flexDirection: isMobile ? 'column' : 'row'

@@ -26,21 +26,20 @@ const ResourceItem: React.FC<{
   return (
     <Box
       key={cal.cal['dav:name']}
+      className="u-flex u-flex-justify-between"
       sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
         flexDirection: isMobile ? 'column' : 'row',
         gap: 2
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
         <ResourceIcon avatarUrl={cal.owner.avatarUrl} />
         <Typography variant="body1">
           {renameDefault(cal.cal['dav:name'], cal.owner.displayName, t, false)}
         </Typography>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
         <ColorPicker
           selectedColor={{
             light: cal.cal['apple:color'] ?? defaultColors[0].light,
@@ -80,13 +79,9 @@ const OtherCalendarItem: React.FC<{
         padding: 8,
         marginBottom: 8
       }}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start'
-      }}
+      className="u-flex u-flex-column u-flex-items-start"
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+      <Box className="u-flex u-flex-items-center u-mb-half" sx={{ gap: 2 }}>
         <Avatar
           {...stringAvatar(cal.owner.displayName || cal.owner.email)}
           style={{
@@ -111,7 +106,7 @@ const OtherCalendarItem: React.FC<{
         </Box>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
         <ColorPicker
           colors={
             isMobile ? defaultColors.slice(0, 3) : defaultColors.slice(0, 4)
@@ -181,13 +176,13 @@ export const SelectedCalendarsList: React.FC<{
   }, {})
 
   return (
-    <Box sx={{ mt: 2 }}>
+    <Box className="u-mt-1">
       {keyName === 'email' ? (
         <Typography variant="subtitle1" gutterBottom>
           {t('common.name')}
         </Typography>
       ) : (
-        <Typography variant="h6" sx={{ margin: 0, marginBottom: 1 }}>
+        <Typography variant="h6" className="u-m-0 u-mb-half">
           {t('common.resource')}
         </Typography>
       )}
@@ -202,7 +197,7 @@ export const SelectedCalendarsList: React.FC<{
           visibleCals: CalendarWithOwner[]
           alreadyExisting: boolean
         }) => (
-          <Box key={owner[keyName]} sx={{ mb: 2 }}>
+          <Box key={owner[keyName]} className="u-mb-1">
             {visibleCals.length > 0 ? (
               visibleCals.map(cal =>
                 cal.cal ? (

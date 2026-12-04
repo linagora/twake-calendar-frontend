@@ -68,11 +68,11 @@ export const SearchInFilter: React.FC<Props> = ({ mode }) => {
 
   return (
     <Box
+      className="u-flex-items-center"
       sx={{
         display: 'grid',
         gridTemplateColumns: '140px 1fr',
-        gap: 2,
-        alignItems: 'center'
+        gap: 2
       }}
     >
       <InputLabel id={labelId} sx={{ m: 0 }}>

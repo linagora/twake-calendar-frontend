@@ -152,14 +152,7 @@ export const TouchTimePickerField: React.FC<TimePickerFieldProps> = ({
         )}
 
         {view === 'keyboard' && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px'
-            }}
-          >
+          <Box className="u-flex u-flex-items-center u-flex-justify-center u-p-1">
             <TimeField
               ampm={false}
               value={internalValue}

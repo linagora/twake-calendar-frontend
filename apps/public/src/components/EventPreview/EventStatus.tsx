@@ -18,9 +18,8 @@ export const EventStatus = ({
 
   return (
     <Box
+      className="u-flex u-flex-items-center"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
         gap: 1
       }}
     >

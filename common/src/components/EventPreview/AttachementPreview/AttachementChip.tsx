@@ -56,7 +56,7 @@ const AttachmentChipWithSave: React.FC<AttachementChipProps> = props => {
           ) : undefined
         }
       />
-      <Box ref={containerRef} sx={{ display: 'none' }} />
+      <Box ref={containerRef} className="u-dn" />
       <Snackbar
         open={status === 'error'}
         autoHideDuration={6000}
@@ -107,13 +107,13 @@ const AttachmentChipContent: React.FC<{
   }
 
   const label = (
-    <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
+    <Box className="u-w-100 u-flex u-flex-items-center">
       <Typography
         variant="body2"
+        className="u-ov-hidden"
         sx={{
           flexShrink: 1,
           minWidth: 0,
-          overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
           maxWidth: '100px'

@@ -81,14 +81,11 @@ export const BookingErrorBoundary: React.FC<BookingErrorBoundaryProps> = ({
 
     return (
       <Box
+        className="u-bdrs-6 u-w-100 u-flex u-flex-column"
         sx={{
           backgroundColor: 'background.paper',
-          borderRadius: '12px',
-          width: '100%',
           maxWidth: '600px',
           padding: { xs: '24px', sm: '32px' },
-          display: 'flex',
-          flexDirection: 'column',
           gap: '24px'
         }}
       >
@@ -103,7 +100,7 @@ export const BookingErrorBoundary: React.FC<BookingErrorBoundaryProps> = ({
 
   const nonBlockingErrorNode =
     errorStatus && !initialLoading ? (
-      <Typography color="error" variant="body2" sx={{ mb: 2 }}>
+      <Typography color="error" variant="body2" className="u-mb-1">
         {typeof errorStatus === 'string'
           ? errorStatus
           : t('booking.error.generic')}
@@ -125,14 +122,11 @@ const BookingFallback: React.FC<FallbackProps> = ({ error }) => {
   const { t } = useI18n()
   return (
     <Box
+      className="u-bdrs-6 u-w-100 u-flex u-flex-column"
       sx={{
         backgroundColor: 'background.paper',
-        borderRadius: '12px',
-        width: '100%',
         maxWidth: '600px',
         padding: { xs: '24px', sm: '32px' },
-        display: 'flex',
-        flexDirection: 'column',
         gap: '24px'
       }}
     >

@@ -92,14 +92,9 @@ export const MobileEventChipSchedule: React.FC<
   return (
     <Box
       data-event-id={ext.uid}
+      className="u-flex u-flex-row u-flex-items-center u-ta-left u-w-100 u-ph-half"
       sx={{
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        textAlign: 'left',
-        width: '100%',
         py: 0.5,
-        px: 1,
         backgroundColor:
           upcommingEventId === ext.uid
             ? theme.vars.palette.action.hover

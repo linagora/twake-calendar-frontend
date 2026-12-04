@@ -27,13 +27,7 @@ export const ModalActions: React.FC<{
   const { t } = useI18n()
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        width: '100%'
-      }}
-    >
+    <Box className="u-flex u-flex-justify-between u-w-100">
       {!isExpanded && (
         <Button
           variant="text"
@@ -44,7 +38,7 @@ export const ModalActions: React.FC<{
           {t('common.moreOptions')}
         </Button>
       )}
-      <Box sx={{ display: 'flex', gap: 1, ml: isExpanded ? 'auto' : 0 }}>
+      <Box className="u-flex" sx={{ gap: 1, ml: isExpanded ? 'auto' : 0 }}>
         {(isExpanded || isEdit) && (
           <Button
             size={buttonSize}
