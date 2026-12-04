@@ -3,7 +3,10 @@ import {
   calendarIdFromEventHref,
   fetchEventByUid
 } from '@common/features/Calendars/CalendarDAO'
-import { CalendarData } from '@common/features/Calendars/types/CalendarData'
+import {
+  CalendarData,
+  VCalComponent
+} from '@common/features/Calendars/types/CalendarData'
 import { RejectedError } from '@common/features/Calendars/types/RejectedError'
 import { calendarDavPath } from '@common/features/Calendars/utils/calendarDavPath'
 import { extractCalendarEvents } from '@common/features/Calendars/utils/extractCalendarEvents'
@@ -24,7 +27,13 @@ import { CalendarState } from '../CalendarSlice'
 export const EVENT_NOT_FOUND_ERROR = 'TRANSLATION:error.eventNotFound'
 export const EVENT_CANCELED_ERROR = 'TRANSLATION:error.eventCanceled'
 
-export type FoundEvent = { calId: string; events: CalendarEvent[] }
+// components: the components of the calendar object as the server sent them
+// (the VEVENTs raw, with the rule and the EXDATEs the parsed events lose)
+export type FoundEvent = {
+  calId: string
+  events: CalendarEvent[]
+  components?: VCalComponent[]
+}
 
 export const getEventByUidThunk = (create: ReducerCreators<CalendarState>) =>
   create.asyncThunk<
@@ -246,5 +255,9 @@ function resolveEvent(
     cal: calendarStored,
     color: calendarStored.color
   })
-  return { calId: calendarStored.id, events }
+  return {
+    calId: calendarStored.id,
+    events,
+    components: Array.isArray(item.data?.[2]) ? item.data[2] : undefined
+  }
 }
