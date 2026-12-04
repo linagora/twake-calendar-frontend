@@ -269,3 +269,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-01.
 - Why: not stated.
 - Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+## 2026-12-04, [Fix] A link to a recurring event keeps its series rule
+
+- Decision: while the preview opened by `/events/:uid` shows that event, the event is read again in full (`getEvent`) whenever the store holds it without its series rule or its original zone (`needsFullRead`, shared with the click in the grid), once per store object; it stops when the preview closes or shows another event. The week load keeps replacing the stored occurrence, as before.
+- Decided by: claude, fix of DEEP-12 failing on [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269); to be confirmed in the review of the pull request.
+- Why: the week load (expanded REPORT, no RRULE) may land after the UID lookup and replace the occurrence: the « Recurrent Event » row showed, then went away.
+- Scope: `common/src/components/Calendar/hooks/useOpenEventFromUrl.ts`, `common/src/features/Calendars/utils/needsFullRead.ts`.
