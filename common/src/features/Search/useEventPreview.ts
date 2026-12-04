@@ -58,7 +58,9 @@ export function useEventPreview(
   // once open, the preview stays on the occurrence it showed first: a later
   // load of other occurrences must not swap it (and an open edit form) away
   const previewEventId =
-    pinnedEventId && calendar?.events?.[pinnedEventId]
+    pinnedEventId &&
+    calendar?.events &&
+    Object.hasOwn(calendar.events, pinnedEventId)
       ? pinnedEventId
       : previewEventIdOf(calendar, eventData)
   if (openPreview && previewEventId && previewEventId !== pinnedEventId) {

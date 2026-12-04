@@ -52,7 +52,7 @@ export function createEventContext(
 
   const isOwn = ownerEmails.includes(user.email)
 
-  const isRecurring = Boolean(event.uid.includes('/'))
+  const isRecurring = Boolean(event.uid?.includes('/'))
   const attendeeEmail =
     calendar.delegated && !isTeamCalendar ? ownerEmails[0] : user.email
 
