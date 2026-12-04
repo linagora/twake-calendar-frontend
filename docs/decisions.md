@@ -305,3 +305,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Zoé Bellot, 2026-12-04, « Private » after the review of the pull request.
 - Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would. « Private » rather than « Only you »: it removes only the public right; the people the calendar is shared with and the members of a team keep their access (review of [#2273](https://github.com/linagora/twake-calendar-frontend/pull/2273)).
 - Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.
+
+## 2026-12-04, [Infra] No request of the application sends the URL of its page, nor 404s on `appList.js`
+
+- Decision: the nginx of both images answers the pages with `Referrer-Policy: no-referrer`; answers `/appList.js` with an empty 204 when the deployment mounts none (the app grid then shows no app), never cached; and does not log a missing static asset (`log_not_found off`). The public app no longer loads `appList.js`: it has no app grid, and its e2e image no longer mounts one.
+- Asked by: the security review of twake-qa, 2026-12-04, [#2281](https://github.com/linagora/twake-calendar-frontend/issues/2281).
+- Why: the URL of a page carries bearer credentials (participation JWT, booking confirmation token, OIDC code and state). The masking of 2026-09-25 covers the access log only; the `/appList.js` 404 that every page load made wrote the raw Referer, so these tokens, to the error log, which the image sends to stderr. `no-referrer` rather than `same-origin`: any same-origin error would log it again, and no server the page calls reads the Referer header (the `referrer` of the side service is a query parameter).
+- Scope: `nginx.conf`, `apps/public/index.html`, `e2e/docker/Dockerfile.public`.
