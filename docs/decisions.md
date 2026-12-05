@@ -326,3 +326,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the security review of twake-qa, 2026-12-04, [#2281](https://github.com/linagora/twake-calendar-frontend/issues/2281).
 - Why: the URL of a page carries bearer credentials (participation JWT, booking confirmation token, OIDC code and state). The masking of 2026-09-25 covers the access log only; the `/appList.js` 404 that every page load made wrote the raw Referer, so these tokens, to the error log, which the image sends to stderr. `no-referrer` rather than `same-origin`: any same-origin error would log it again, and no server the page calls reads the Referer header (the `referrer` of the side service is a query parameter).
 - Scope: `nginx.conf`, `apps/public/index.html`, `e2e/docker/Dockerfile.public`.
+
+## 2026-12-04, [Tech] Secrets are drawn from the Web Crypto API, Math.random is banned
+
+- Decision: every random value of the frontend, meeting codes first, comes from `crypto.getRandomValues` (or `crypto.randomUUID`); the letters of a meeting code are drawn by rejection sampling so that each is equally likely. The lint config forbids `Math.random` (`no-restricted-properties`) in `apps` and `common`, tests included.
+- Asked by: twake-qa security code review, finding SEV-1 of 2026-12-04 ([#2277](https://github.com/linagora/twake-calendar-frontend/issues/2277)). Design: proposal in the issue, to be confirmed by the maintainers in the review.
+- Why: the code of a Meet room is the only secret that guards it, and V8's `Math.random` (xorshift128+) can be predicted from a few codes of the same tab; an attendee could then compute the rooms of the organizer's other meetings. A lint rule keeps the predictable generator from coming back.
+- Scope: `common/src/utils/videoConferenceUtils.ts`, `rstack.config.mjs`.
