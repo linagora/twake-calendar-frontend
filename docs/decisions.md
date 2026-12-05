@@ -159,6 +159,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: Immer turns a write under `__proto__` into a prototype change and throws, which dropped every event of the load and failed every later one. Anyone could cause this with one invitation. Every server read goes through `parseCalendarEvent`, so one check covers the 7 writes keyed by UID. Moving every `events` map to `Object.create(null)` would mean changing each place that creates one, and a missed one would bring the bug back. Such an event cannot be shown in the web UI: it has to be removed through CalDAV.
 - Scope: `common/src/features/Events/utils/parseCalendarEvent.ts`.
 
+## 2026-12-04, [Tech] A store key that comes from search is looked up as an own property
+
+- Decision: Completes the decision of 2026-11-25, "An event whose UID is `__proto__` is rejected when it is read". When a key the store did not produce (the UID of a search result, or the event id given to the preview) is looked up in an `events` map, the lookup uses `Object.hasOwn`: an inherited name such as `__proto__`, `constructor` or `toString` is never an event. `createEventContext` also accepts an event without `uid`.
+- Decided by: claude, applying the remediation of the twake-qa security review of 2026-12-04 (SEV-1, [#2276](https://github.com/linagora/twake-calendar-frontend/issues/2276)); to be confirmed in the review of the pull request.
+- Why: search results do not go through `parseCalendarEvent`, so the 2026-11-25 check did not cover them. A result with `UID:__proto__`, which anyone could send with one invitation, read `Object.prototype` as an event, and rendering its preview took down the whole application. The stores keep their plain objects; only the lookups with a foreign key change.
+- Scope: `common/src/features/Search/previewEventId.ts`, `common/src/features/Search/useEventPreview.ts`, `common/src/components/EventPreview/useEventPreviewState.ts`, `common/src/features/Events/createEventContext.ts`.
+
 ## 2026-11-25, [UX] The preview warns of a SENT-BY outside the domain of the organizer
 
 - Decision: when the `SENT-BY` of the organizer is an address of another domain than the organizer, or has no domain, the event preview shows a warning notice right under the date, naming the sender, the organizer and the organizer's address, and the expanded participant list shows the `Sent by` line in warning color with an icon, marked external, not the organizer. A `SENT-BY` of the organizer's domain (an assistant) keeps the discreet caption. Domains are compared exactly, case-insensitively: a subdomain counts as another domain.
