@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+### Added
+
+- #2218 The Calendar answers the OPEN `io.cozy.calendar.events` intent, so another app (Twake Chat) can open an event and reply to it. The CREATE intent takes attendees, and the intent pages are drawn without margins at the width of the event form
+- #2269 The PICK `io.cozy.calendar.events` intent lets another app (Twake Chat) list the coming events with a search and pick one, one-off or recurring, to share it. Nothing is written
+- A section in Settings links to the user's application accounts
+
 ### Changed
 
 - #2216 An invitation with the UID `__proto__` no longer stops a calendar from loading
@@ -14,10 +20,25 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 - The Tdrive picker shows the loading skeleton of twake-app-skeleton
 - #2211 A delay is set between tooltips
 - #2224 The event preview warns, right under the date, when the invitation was sent from outside the organizer's domain, and the expanded participant list shows the "Sent by" line in warning color, marked external
+- #1287 #2239 Fixed the style of the create button
+- #2253 The event form closes where it stands instead of fading out from the centre of the screen, and a dragged dialog keeps its position while it closes
+- #2248 The first occurrence of a series is no longer drawn twice after "Show" in the save snackbar or after opening an `/events/<uid>` link
+- #2252 The live-update error is no longer shown when the tab was asleep; it appears only if the connection stays down for 5 seconds with the tab visible
+- #2255 Pale calendar colors keep their hue in the checkboxes, so shared calendars can be told apart again
+- #2254 The buttons of the event edit and personal settings dialogs line up with the fields
+- #1342 #2259 The discard modal is narrower
+- #2251 The booking form checks the email when the field is left and shows every error at once on Confirm, focusing the first wrong field. The email field asks for the email keyboard
+- #2273 The visibility setting of a calendar reads "Who can see this calendar: Everyone / Only you", as it applies to the whole calendar and not only to new events
+- #2271 A recurring event opened by its `/events/<uid>` link keeps its recurrence instead of losing it once the week loads
+- #2279 A search result whose UID is an inherited name such as `__proto__` or `constructor` no longer crashes the application
 
 ### Security
 
 - #2216 An invitation with the UID `__proto__` could make every load of a calendar fail, and any user could send one; such a UID is now rejected
+- #2238 An invitation spanning a huge period (from year 1 to 9999) no longer freezes the tab of its attendees on the Schedule
+- #2258 #2267 An invitation whose custom VTIMEZONE is too costly to expand, or whose rule never yields a day, is refused instead of freezing or crashing the tab of each attendee who opens it
+- #2282 The page tokens (participation JWT, booking confirmation token, OIDC code and state) no longer reach the nginx error log: pages are served with `Referrer-Policy: no-referrer`
+- #2278 The code of a locally generated video-conference room now comes from the Web Crypto API instead of `Math.random`
 
 ## [1.4.3] - 2026-11-25
 
