@@ -36,12 +36,13 @@ interface UseOpenEventFromUrlProps {
 type Unreadable = { rule: boolean; zone: boolean }
 
 // `seen`: the stored event the hook last looked at; `reading`: a full read of
-// the opened event is under way
+// the opened event is under way; `deferred`: a copy was stored meanwhile
 type OpenedEvent = {
   calId: string
   uid: string
   seen?: CalendarEvent
   reading: boolean
+  deferred: boolean
   unreadable: Unreadable
 }
 
@@ -54,9 +55,11 @@ function eventToReread(
   const event = calendars[opened.calId]?.events?.[opened.uid]
   if (!event || event === opened.seen) return undefined
   opened.seen = event
-  // The read under way writes what it gets into every stored copy, this one
-  // included
-  if (opened.reading) return undefined
+  // Left for the end of the read under way, which tells what it can give
+  if (opened.reading) {
+    opened.deferred = true
+    return undefined
+  }
   const lacksRule = lacksSeriesRepetition(event) && !opened.unreadable.rule
   const lacksZone = lacksOriginalTimezone(event) && !opened.unreadable.zone
   return lacksRule || lacksZone ? event : undefined
@@ -97,9 +100,19 @@ function useRereadOpenedEvent(
   )
 
   const rereadOpened = useCallback((): void => {
-    const opened = openedRef.current
-    const event = opened && eventToReread(opened, calendarsRef.current)
-    if (opened && event) void readInFull(opened, event)
+    const check = async (): Promise<void> => {
+      const opened = openedRef.current
+      const event = opened && eventToReread(opened, calendarsRef.current)
+      if (!opened || !event) return
+      await readInFull(opened, event)
+      // A copy stored during the read, such as the week load's, may lack
+      // what the read gave: look at the stored copy again
+      if (!opened.deferred || openedRef.current !== opened) return
+      opened.deferred = false
+      opened.seen = undefined
+      await check()
+    }
+    void check()
   }, [readInFull])
 
   useEffect(() => {
@@ -117,6 +130,7 @@ function useRereadOpenedEvent(
         calId,
         uid,
         reading: false,
+        deferred: false,
         unreadable: { rule: false, zone: false }
       }
       rereadOpened()

@@ -315,6 +315,29 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     await waitFor(() => expect(rereads()).toHaveLength(2))
   })
 
+  it('reads again a copy the week load stored before the read ended', async () => {
+    let finish = (): void => undefined
+    const { rerender, rereads } = await openByDeepLink(
+      withEvent({ timezone: 'Europe/Paris' }),
+      {
+        read: () =>
+          new Promise(resolve => {
+            finish = () => resolve(FULL)
+          })
+      }
+    )
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+
+    // the copy the read wrote, then the week load's, both before unwrap ends
+    rerender({ calendars: withEvent(FULL) })
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+    await settle()
+    expect(rereads()).toHaveLength(1)
+    finish()
+
+    await waitFor(() => expect(rereads()).toHaveLength(2))
+  })
+
   it('reads again for a rule the week load drops when the read gave no zone', async () => {
     const { rerender, rereads } = await openByDeepLink(
       withEvent({ repetition: { freq: 'daily' } }),
