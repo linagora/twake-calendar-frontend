@@ -6,7 +6,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fullcalendar/react": "^7.1.5",
-    "@linagora/twake-bar": "^1.2.0",
+    "@linagora/twake-bar": "^1.4.1",
     "@linagora/twake-css": "^1.2.1",
     "@linagora/twake-icons": "^3.2.1",
     "@linagora/twake-mui": "^20.0.0",
