@@ -21,7 +21,7 @@ if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/private/dist" 
     echo "apps/private/dist is missing and SKIP_FRONTEND_BUILD=true. Aborting." >&2
     exit 1
   fi
-  NODE_MAJOR="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/')"
+  NODE_MAJOR="$( (node -v 2>/dev/null || true) | sed -E 's/^v([0-9]+).*/\1/')"
   if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
     (cd "$REPO_DIR" && [ -d node_modules ] || npm ci)
     (cd "$REPO_DIR" && npm run build:private)
@@ -48,7 +48,7 @@ if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/intents/dist" 
     echo "apps/intents/dist is missing and SKIP_FRONTEND_BUILD=true. Aborting." >&2
     exit 1
   fi
-  NODE_MAJOR="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/')"
+  NODE_MAJOR="$( (node -v 2>/dev/null || true) | sed -E 's/^v([0-9]+).*/\1/')"
   if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
     (cd "$REPO_DIR" && [ -d node_modules ] || npm ci)
     (cd "$REPO_DIR" && npm run build:intents)
@@ -70,7 +70,7 @@ if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/public/dist" ]
     echo "apps/public/dist is missing and SKIP_FRONTEND_BUILD=true. Aborting." >&2
     exit 1
   fi
-  NODE_MAJOR="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/')"
+  NODE_MAJOR="$( (node -v 2>/dev/null || true) | sed -E 's/^v([0-9]+).*/\1/')"
   if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
     (cd "$REPO_DIR" && [ -d node_modules ] || npm ci)
     (cd "$REPO_DIR" && npm run build:public)

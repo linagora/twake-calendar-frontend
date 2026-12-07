@@ -96,7 +96,7 @@ To start the applications in development mode, use the following commands:
   ```bash
   npm run start:intents
   ```
-  Runs the intents app on [http://localhost:5002](http://localhost:5002): `/intents` and every path under it show its page. The private app does not serve it.
+  Runs the intents app on port 5002. With `npm run start:private` running too, open it at [http://localhost:5000/intents](http://localhost:5000/intents): the private dev server proxies `/intents` to it, so its sign-in comes back to `/intents/callback` of the calendar's origin, as in production.
 
 ### Production Build
 

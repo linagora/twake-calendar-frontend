@@ -11,5 +11,5 @@
     }
   },
   "include": ["src", "../../common/**/**.d.ts"],
-  "references": [{ "path": "../../common" }]
+  "references": [{ "path": "../../common" }, { "path": "../private" }]
 }

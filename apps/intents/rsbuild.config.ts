@@ -11,7 +11,7 @@ import {
 } from '../../common/sentryBuildUtils'
 import { injectedAliases } from './injectedAliases'
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(() => ({
   plugins: [pluginReact(), pluginStylus(), pluginSvgr()],
   html: {
     template: './index.html'
@@ -26,6 +26,11 @@ export default defineConfig(({ command }) => ({
     },
     publicDir: [{ name: '../../public', copyOnBuild: false }]
   },
+  // The dev server sits behind the calendar's (proxy of apps/private): its
+  // assets under /intents/ too
+  dev: {
+    assetPrefix: '/intents/'
+  },
   source: {
     entry: {
       index: './src/index.tsx'
@@ -37,7 +42,7 @@ export default defineConfig(({ command }) => ({
     },
     // The build is copied under /intents/ of the image of the calendar: its
     // assets are at /intents/static/
-    assetPrefix: command === 'build' ? '/intents/' : '/',
+    assetPrefix: '/intents/',
     minify: true,
     sourceMap: {
       js: isSentryConfigured() ? 'source-map' : false
