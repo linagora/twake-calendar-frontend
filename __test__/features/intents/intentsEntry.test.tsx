@@ -19,7 +19,7 @@ vi.mock('@private/App', () => {
   evaluated.push('calendar')
   return { default: () => <main aria-label="calendar" /> }
 })
-vi.mock('@private/IntentsApp', () => {
+vi.mock('@intents/IntentsApp', () => {
   evaluated.push('intents')
   return { IntentsApp: () => <main aria-label="intents" /> }
 })
@@ -31,7 +31,7 @@ vi.mock('@linagora/twake-oidc', async () => ({
 describe('the intents entry', () => {
   it('shows the intents page and never loads the calendar app', async () => {
     document.body.innerHTML = '<div id="root"></div>'
-    await import('@private/intents/index')
+    await import('@intents/index')
 
     expect(
       await screen.findByRole('main', { name: 'intents' })

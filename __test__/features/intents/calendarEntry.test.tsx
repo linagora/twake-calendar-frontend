@@ -19,7 +19,7 @@ vi.mock('@private/App', () => {
   evaluated.push('calendar')
   return { default: () => <main aria-label="calendar" /> }
 })
-vi.mock('@private/IntentsApp', () => {
+vi.mock('@intents/IntentsApp', () => {
   evaluated.push('intents')
   return { IntentsApp: () => <main aria-label="intents" /> }
 })

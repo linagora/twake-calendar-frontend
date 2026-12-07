@@ -6,7 +6,7 @@ import { screen, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 
 // The page as the browser loads it: nginx serves the intents entry
-// (apps/private/src/intents/index.tsx) for every path under /intents, the
+// (apps/intents/src/index.tsx) for every path under /intents, the
 // calendar entry (apps/private/src/index.tsx) for the rest. Every path under
 // /intents is the intents page or an error, never the calendar, and its
 // sign-in is silent and comes back to /intents/callback, not to the callback
@@ -75,7 +75,7 @@ const boot = async (path: string): Promise<void> => {
   window.history.replaceState(null, '', path)
   document.body.innerHTML = '<div id="root"></div>'
   if (/^\/intents([/?]|$)/.test(path)) {
-    await import('@private/intents/index')
+    await import('@intents/index')
   } else {
     await import('@private/index')
   }
