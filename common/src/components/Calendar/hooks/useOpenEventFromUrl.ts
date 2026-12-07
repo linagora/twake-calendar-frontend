@@ -27,24 +27,39 @@ interface UseOpenEventFromUrlProps {
   displayedEventUid?: string | null
 }
 
-type OpenedEvent = { calId: string; uid: string; read?: CalendarEvent }
+// `seen`: the stored event the hook last looked at; `read`: whether a full
+// read of the opened event went out
+type OpenedEvent = {
+  calId: string
+  uid: string
+  seen?: CalendarEvent
+  read?: boolean
+}
 
 // The opened event as the store holds it now, when it needs a full read again
 function eventToReread(
-  opened: OpenedEvent | null,
+  opened: OpenedEvent,
   calendars: Record<string, Calendar>
 ): CalendarEvent | undefined {
-  const event = opened && calendars[opened.calId]?.events?.[opened.uid]
-  return event && event !== opened.read && needsFullRead(event)
-    ? event
-    : undefined
+  const event = calendars[opened.calId]?.events?.[opened.uid]
+  if (!event || event === opened.seen) return undefined
+  const previous = opened.seen
+  opened.seen = event
+  if (!needsFullRead(event)) return undefined
+  // The event lacked its rule or zone already before this store object, and
+  // a full read went out: that read could not supply them (an occurrence the
+  // user was invited to alone has no master to give a rule), and reading
+  // again would only write another object lacking them, endlessly
+  if (opened.read && previous && needsFullRead(previous)) return undefined
+  return event
 }
 
 /**
  * Keeps the series rule of the event a deep link opened. The week load may
  * land after getEventByUid and replace the event with a copy without its rule:
- * the event is read in full again, once per store object, while the preview
- * still shows it. Returns `track`, to call once the event is opened.
+ * the event is read in full again while the preview still shows it, once each
+ * time the store loses what a full read gave. Returns `track`, to call once
+ * the event is opened.
  */
 function useRereadOpenedEvent(
   calendars: Record<string, Calendar>,
@@ -56,9 +71,9 @@ function useRereadOpenedEvent(
 
   const rereadOpened = useCallback((): void => {
     const opened = openedRef.current
-    const event = eventToReread(opened, calendarsRef.current)
+    const event = opened && eventToReread(opened, calendarsRef.current)
     if (opened && event) {
-      opened.read = event
+      opened.read = true
       void dispatch(getEvent(event))
     }
   }, [dispatch])

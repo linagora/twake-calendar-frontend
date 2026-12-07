@@ -22,6 +22,7 @@ function storedEvent(
     end: '2025-03-15T11:00:00.000Z',
     timezone: 'UTC',
     URL: `/calendars/${calId}/${uid.split('/')[0]}.ics`,
+    ...(uid.includes('/') && { recurrenceId: uid.split('/')[1] }),
     ...overrides
   }
   return event as CalendarEvent

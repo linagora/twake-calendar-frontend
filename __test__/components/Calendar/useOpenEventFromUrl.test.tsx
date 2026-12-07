@@ -92,19 +92,40 @@ describe('useOpenEventFromUrl on the embed route', () => {
 describe('useOpenEventFromUrl on a recurring event deep link', () => {
   const OCC = 'series1/20261209T090000Z'
   const CAL = 'alice/alice'
-  const withEvent = (event: Record<string, unknown>) =>
+  const withEvent = (event: Record<string, unknown>, uid = OCC) =>
     ({
-      [CAL]: { id: CAL, events: { [OCC]: { uid: OCC, calId: CAL, ...event } } }
+      [CAL]: {
+        id: CAL,
+        events: {
+          [uid]: {
+            uid,
+            calId: CAL,
+            ...(uid === OCC && { recurrenceId: '20261209T090000Z' }),
+            ...event
+          }
+        }
+      }
     }) as unknown as Record<string, Calendar>
 
-  const openByDeepLink = async (initial: Record<string, Calendar>) => {
-    sessionStorage.setItem(PENDING_EVENT_UID_KEY, 'series1')
+  const openByDeepLink = async (
+    initial: Record<string, Calendar>,
+    {
+      uid = OCC,
+      onGetEvent,
+      onRender
+    }: {
+      uid?: string
+      onGetEvent?: () => void
+      onRender?: (hook: { rerender: (props: never) => void }) => void
+    } = {}
+  ) => {
+    sessionStorage.setItem(PENDING_EVENT_UID_KEY, uid.split('/')[0])
     const dispatch = vi.fn((action: unknown) => {
       const { type } = action as { type: string }
+      if (type === 'getEvent') onGetEvent?.()
       return type === 'getEventByUid'
         ? {
-            unwrap: () =>
-              Promise.resolve({ calId: CAL, events: [{ uid: OCC }] })
+            unwrap: () => Promise.resolve({ calId: CAL, events: [{ uid }] })
           }
         : undefined
     }) as unknown as AppDispatch
@@ -112,7 +133,7 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     const hook = renderHook(
       ({
         calendars,
-        displayedEventUid = OCC
+        displayedEventUid = uid
       }: {
         calendars: Record<string, Calendar>
         displayedEventUid?: string | null
@@ -134,6 +155,7 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
         }
       }
     )
+    onRender?.(hook)
     await waitFor(() => expect(setOpenEventDisplay).toHaveBeenCalledWith(true))
     const rereads = () =>
       (dispatch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
@@ -208,5 +230,61 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(rereads()).toHaveLength(0)
+  })
+
+  // getEvent's reducer writes a new store object even when the full read
+  // brings no rule: the next render sees that object, as the page does
+  const openWithStore = async (
+    event: Record<string, unknown>,
+    uid?: string
+  ) => {
+    let rerender: (props: never) => void = () => undefined
+    return openByDeepLink(withEvent(event, uid), {
+      uid,
+      onRender: hook => (rerender = hook.rerender),
+      onGetEvent: () =>
+        queueMicrotask(() =>
+          rerender({ calendars: withEvent(event, uid) } as never)
+        )
+    })
+  }
+
+  it('reads only once an occurrence the full read leaves without a rule', async () => {
+    // Invited to this occurrence alone: no master gives it a rule
+    const { rereads } = await openWithStore({ timezone: 'Europe/Paris' })
+
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(rereads()).toHaveLength(1)
+  })
+
+  it('reads only once an event the full read leaves without a timezone', async () => {
+    const { rereads } = await openWithStore({
+      repetition: { freq: 'daily' }
+    })
+
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(rereads()).toHaveLength(1)
+  })
+
+  it('does not read a one-off event whose UID holds a slash', async () => {
+    const { rereads } = await openWithStore({ timezone: 'Europe/Paris' }, 'a/b')
+
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(rereads()).toHaveLength(0)
+  })
+
+  it('reads again when the week load drops the rule a full read gave', async () => {
+    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+    const { rerender, rereads } = await openByDeepLink(
+      withEvent({ timezone: 'Europe/Paris' })
+    )
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+
+    rerender({ calendars: withEvent(full) })
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+
+    await waitFor(() => expect(rereads()).toHaveLength(2))
   })
 })

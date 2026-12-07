@@ -694,7 +694,7 @@ day, 23:45) — 48 tests.
 - [x] `DND-19` A drag keeps the timezone of an event written in another zone than the grid ([#1547](https://github.com/linagora/twake-calendar-frontend/issues/1547))
 - [x] `DND-20` A resize keeps the timezone of an event written in another zone than the grid ([#1547](https://github.com/linagora/twake-calendar-frontend/issues/1547))
 
-## DEEP — Deep links (10)
+## DEEP — Deep links (11)
 
 - [x] `DEEP-01` `/events/:uid` opens the event preview after login
 - [x] `DEEP-02` `/events/:uid` on an unknown UID shows the dedicated error
@@ -706,6 +706,7 @@ day, 23:45) — 48 tests.
 - [x] `DEEP-09` The Create button tooltip names the prefilled guest
 - [x] `DEEP-10` `/error` shows the generic error page
 - [x] `DEEP-12` `/events/:uid` on a recurring occurrence opens the right occurrence
+- [x] `DEEP-16` `/events/:uid` on an occurrence the user was invited to alone reads it once, not in a loop
 
 ## PRINT — Printing (12)
 

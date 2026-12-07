@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import org.awaitility.Awaitility;
@@ -201,6 +203,44 @@ class DeepLinksTest extends TwakeCalendarE2ETest {
             .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
         PlaywrightAssertions.assertThat(page.locator(".MuiPopover-root:visible, [role=dialog]:visible").last())
             .containsText("Recurrent Event", new LocatorAssertions.ContainsTextOptions().setTimeout(30_000));
+    }
+
+    @Test
+    @DisplayName("DEEP-16 /events/:uid on an occurrence the user was invited to alone reads it once")
+    void anEventLinkOnALoneOccurrenceReadsItOnce(Page page, E2EUser user, CalendarProbe probe) {
+        String title = title("Lone occurrence");
+        String uid = UUID.randomUUID().toString();
+        String day = E2EClock.today().format(DateTimeFormatter.BASIC_ISO_DATE);
+        LoginPage.loginAs(page, user);
+        // An invitation to one occurrence of a series: no master, hence no rule a full read
+        // could give, in the week on screen so that the week load stores it as well
+        probe.putEvent(user, uid, Vcal.calendar("""
+            BEGIN:VEVENT
+            UID:%1$s
+            DTSTAMP:20260101T000000Z
+            RECURRENCE-ID:%2$sT090000Z
+            DTSTART:%2$sT090000Z
+            DTEND:%2$sT100000Z
+            SUMMARY:%3$s
+            ORGANIZER:mailto:organizer@example.com
+            ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:%4$s
+            END:VEVENT
+            """.formatted(uid, day, title, user.email())));
+        AtomicInteger reads = new AtomicInteger();
+        page.onRequest(request -> {
+            if ("GET".equals(request.method()) && request.url().contains(uid + ".ics")) {
+                reads.incrementAndGet();
+            }
+        });
+
+        page.navigate("/events/" + uid);
+        PlaywrightAssertions.assertThat(page.getByText(title).first())
+            .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
+        page.waitForTimeout(5000);
+
+        assertThat(reads.get())
+            .as("an open preview reads its event once, not in a loop")
+            .isBetween(1, 3);
     }
 
     @Test
