@@ -4,7 +4,10 @@ import {
   getEvent,
   getEventByUid
 } from '@common/features/Calendars/CalendarSlice'
-import { needsFullRead } from '@common/features/Calendars/utils/needsFullRead'
+import {
+  lacksOriginalTimezone,
+  lacksSeriesRepetition
+} from '@common/features/Calendars/utils/needsFullRead'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import { PENDING_EVENT_UID_KEY } from '@common/features/Events/eventDeepLinkUtils'
 import { Calendar } from '@common/types/CalendarTypes'
@@ -27,39 +30,44 @@ interface UseOpenEventFromUrlProps {
   displayedEventUid?: string | null
 }
 
-// `seen`: the stored event the hook last looked at; `read`: whether a full
-// read of the opened event went out
+// What the last full read of the opened event came back without: the server
+// has none to give (an occurrence the user was invited to alone has no master
+// to carry a rule), so reading again for it would only loop
+type Unreadable = { rule: boolean; zone: boolean }
+
+// `seen`: the stored event the hook last looked at; `reading`: a full read of
+// the opened event is under way
 type OpenedEvent = {
   calId: string
   uid: string
   seen?: CalendarEvent
-  read?: boolean
+  reading: boolean
+  unreadable: Unreadable
 }
 
-// The opened event as the store holds it now, when it needs a full read again
+// The opened event as the store holds it now, when it lacks something a full
+// read can give
 function eventToReread(
   opened: OpenedEvent,
   calendars: Record<string, Calendar>
 ): CalendarEvent | undefined {
   const event = calendars[opened.calId]?.events?.[opened.uid]
   if (!event || event === opened.seen) return undefined
-  const previous = opened.seen
   opened.seen = event
-  if (!needsFullRead(event)) return undefined
-  // The event lacked its rule or zone already before this store object, and
-  // a full read went out: that read could not supply them (an occurrence the
-  // user was invited to alone has no master to give a rule), and reading
-  // again would only write another object lacking them, endlessly
-  if (opened.read && previous && needsFullRead(previous)) return undefined
-  return event
+  // The read under way writes what it gets into every stored copy, this one
+  // included
+  if (opened.reading) return undefined
+  const lacksRule = lacksSeriesRepetition(event) && !opened.unreadable.rule
+  const lacksZone = lacksOriginalTimezone(event) && !opened.unreadable.zone
+  return lacksRule || lacksZone ? event : undefined
 }
 
 /**
  * Keeps the series rule of the event a deep link opened. The week load may
  * land after getEventByUid and replace the event with a copy without its rule:
- * the event is read in full again while the preview still shows it, once each
- * time the store loses what a full read gave. Returns `track`, to call once
- * the event is opened.
+ * the event is read in full again while the preview still shows it, once per
+ * stored copy lacking a rule or zone the server has. Returns `track`, to call
+ * once the event is opened.
  */
 function useRereadOpenedEvent(
   calendars: Record<string, Calendar>,
@@ -69,14 +77,30 @@ function useRereadOpenedEvent(
   const openedRef = useRef<OpenedEvent | null>(null)
   const calendarsRef = useRef(calendars)
 
+  const readInFull = useCallback(
+    async (opened: OpenedEvent, event: CalendarEvent): Promise<void> => {
+      opened.reading = true
+      try {
+        const { event: read } = await dispatch(getEvent(event)).unwrap()
+        opened.unreadable = {
+          rule: read.repetition === undefined,
+          zone: !read.timezone
+        }
+      } catch {
+        // The thunk reports the failure; the next copy of the event the
+        // store receives is read again
+      } finally {
+        opened.reading = false
+      }
+    },
+    [dispatch]
+  )
+
   const rereadOpened = useCallback((): void => {
     const opened = openedRef.current
     const event = opened && eventToReread(opened, calendarsRef.current)
-    if (opened && event) {
-      opened.read = true
-      void dispatch(getEvent(event))
-    }
-  }, [dispatch])
+    if (opened && event) void readInFull(opened, event)
+  }, [readInFull])
 
   useEffect(() => {
     calendarsRef.current = calendars
@@ -89,7 +113,12 @@ function useRereadOpenedEvent(
 
   return useCallback(
     (calId: string, uid: string): void => {
-      openedRef.current = { calId, uid }
+      openedRef.current = {
+        calId,
+        uid,
+        reading: false,
+        unreadable: { rule: false, zone: false }
+      }
       rereadOpened()
     },
     [rereadOpened]

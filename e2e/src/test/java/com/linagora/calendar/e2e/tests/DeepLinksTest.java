@@ -234,9 +234,13 @@ class DeepLinksTest extends TwakeCalendarE2ETest {
         });
 
         page.navigate("/events/" + uid);
-        PlaywrightAssertions.assertThat(page.getByText(title).first())
-            .isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(30_000));
+        // the grid shows the title too: the preview must be the one showing it, and stay open,
+        // since closing it would stop the reads as well
+        Locator preview = new EventPreviewPopover(page).content();
+        PlaywrightAssertions.assertThat(preview)
+            .containsText(title, new LocatorAssertions.ContainsTextOptions().setTimeout(30_000));
         page.waitForTimeout(5000);
+        PlaywrightAssertions.assertThat(preview).containsText(title);
 
         assertThat(reads.get())
             .as("an open preview reads its event once, not in a loop")

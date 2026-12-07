@@ -7,7 +7,7 @@ import { CalendarEvent } from '@common/types/EventsTypes'
  * An occurrence is told by its RECURRENCE-ID, not by a `/` in its uid: a
  * one-off event may have one in its own UID.
  */
-const lacksSeriesRepetition = (event: CalendarEvent): boolean =>
+export const lacksSeriesRepetition = (event: CalendarEvent): boolean =>
   !!event.recurrenceId && event.repetition === undefined
 
 /**
@@ -16,7 +16,8 @@ const lacksSeriesRepetition = (event: CalendarEvent): boolean =>
  * the event back is the only way to reopen it in the zone it was created with,
  * rather than in the one of the browser.
  */
-const lacksOriginalTimezone = (event: CalendarEvent): boolean => !event.timezone
+export const lacksOriginalTimezone = (event: CalendarEvent): boolean =>
+  !event.timezone
 
 export const needsFullRead = (event: CalendarEvent): boolean =>
   lacksSeriesRepetition(event) || lacksOriginalTimezone(event)

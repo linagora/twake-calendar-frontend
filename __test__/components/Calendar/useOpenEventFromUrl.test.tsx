@@ -107,14 +107,19 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
       }
     }) as unknown as Record<string, Calendar>
 
+  const FULL = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
+
   const openByDeepLink = async (
     initial: Record<string, Calendar>,
     {
       uid = OCC,
+      read = () => Promise.resolve(FULL),
       onGetEvent,
       onRender
     }: {
       uid?: string
+      // What the full read gives: the event the server returns, or a failure
+      read?: () => Promise<Record<string, unknown>>
       onGetEvent?: () => void
       onRender?: (hook: { rerender: (props: never) => void }) => void
     } = {}
@@ -122,12 +127,18 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     sessionStorage.setItem(PENDING_EVENT_UID_KEY, uid.split('/')[0])
     const dispatch = vi.fn((action: unknown) => {
       const { type } = action as { type: string }
-      if (type === 'getEvent') onGetEvent?.()
-      return type === 'getEventByUid'
-        ? {
-            unwrap: () => Promise.resolve({ calId: CAL, events: [{ uid }] })
-          }
-        : undefined
+      if (type === 'getEvent') {
+        onGetEvent?.()
+        return {
+          unwrap: async () => ({
+            calId: CAL,
+            event: { uid, calId: CAL, ...(await read()) }
+          })
+        }
+      }
+      return {
+        unwrap: () => Promise.resolve({ calId: CAL, events: [{ uid }] })
+      }
     }) as unknown as AppDispatch
     const setOpenEventDisplay = vi.fn()
     const hook = renderHook(
@@ -241,6 +252,7 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     let rerender: (props: never) => void = () => undefined
     return openByDeepLink(withEvent(event, uid), {
       uid,
+      read: () => Promise.resolve(event),
       onRender: hook => (rerender = hook.rerender),
       onGetEvent: () =>
         queueMicrotask(() =>
@@ -275,16 +287,64 @@ describe('useOpenEventFromUrl on a recurring event deep link', () => {
     expect(rereads()).toHaveLength(0)
   })
 
+  const settle = () => new Promise(resolve => setTimeout(resolve, 20))
+
   it('reads again when the week load drops the rule a full read gave', async () => {
-    const full = { repetition: { freq: 'daily' }, timezone: 'Europe/Paris' }
     const { rerender, rereads } = await openByDeepLink(
       withEvent({ timezone: 'Europe/Paris' })
     )
     await waitFor(() => expect(rereads()).toHaveLength(1))
+    await settle()
 
-    rerender({ calendars: withEvent(full) })
+    rerender({ calendars: withEvent(FULL) })
     rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
 
     await waitFor(() => expect(rereads()).toHaveLength(2))
+  })
+
+  it('reads again when the week load drops the rule before the read result shows', async () => {
+    const { rerender, rereads } = await openByDeepLink(
+      withEvent({ timezone: 'Europe/Paris' })
+    )
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    await settle()
+
+    // the copy the read wrote is replaced before a render shows it
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+
+    await waitFor(() => expect(rereads()).toHaveLength(2))
+  })
+
+  it('reads again for a rule the week load drops when the read gave no zone', async () => {
+    const { rerender, rereads } = await openByDeepLink(
+      withEvent({ repetition: { freq: 'daily' } }),
+      { read: () => Promise.resolve({ repetition: { freq: 'daily' } }) }
+    )
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    await settle()
+
+    rerender({ calendars: withEvent({ repetition: { freq: 'daily' } }) })
+    await settle()
+    expect(rereads()).toHaveLength(1)
+
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+    await waitFor(() => expect(rereads()).toHaveLength(2))
+  })
+
+  it('reads again a later copy of the event after a failed read', async () => {
+    const { rerender, rereads } = await openByDeepLink(
+      withEvent({ timezone: 'Europe/Paris' }),
+      { read: () => Promise.reject(new Error('503')) }
+    )
+    await waitFor(() => expect(rereads()).toHaveLength(1))
+    // the failure leaves the stored copy as it was: no new read for it
+    await settle()
+    expect(rereads()).toHaveLength(1)
+
+    rerender({ calendars: withEvent({ timezone: 'Europe/Paris' }) })
+
+    await waitFor(() => expect(rereads()).toHaveLength(2))
+    await settle()
+    expect(rereads()).toHaveLength(2)
   })
 })
