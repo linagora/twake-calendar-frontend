@@ -340,3 +340,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Quentin (Crash--) suggestion in the Twake Calendar room 2026-11-26 after The Manh Le's question; `apps/intents` asked by The Manh Le, seconded by Eriikah, on PR #2240 (2026-11-30)
 - Why: with one entry, every opening of the calendar loaded the intents app (cozy-interapp and its client) and the intents page loaded the whole calendar; a workspace of its own keeps each page to its own code and its own build.
 - Scope: `apps/intents`, `apps/private` (entry, Dockerfile), `nginx.conf`.
+
+## 2026-12-07, [UX] The Drive picker is preloaded
+
+- Decision: the Drive picker window is preloaded, to make navigation smoother by reducing loading times.
+- Decided by: @Bobpodvalnyi, 2026-12-07.
+- Why: the user should not wait for Drive to load when opening the picker.
+- Scope: desktop and mobile, event form (`TdriveButton`), `useTdrivePicker`, `TdrivePickerDialog`.
