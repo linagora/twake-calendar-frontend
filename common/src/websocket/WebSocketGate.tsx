@@ -5,10 +5,13 @@ import { useI18n } from 'twake-i18n'
 import { useCalendarMessageHandler } from './hooks/useCalendarMessageHandler'
 import { useCalendarRegistrationPaths } from './hooks/useCalendarRegistrationPaths'
 import { useWebSocketConnection } from '@linagora/twake-websocket'
+import {
+  WebSocketErrorSnackbar,
+  WebSocketStatusSnackbar
+} from '@linagora/twake-websocket/components'
 import { useWebSocketRegistrations } from './hooks/useWebSocketRegistrations'
 
 import { ImportResult } from './messaging'
-import { WebSocketStatusSnackbar } from './WebSocketStatusSnackbar'
 
 export function WebSocketGate(): JSX.Element | null {
   const { t } = useI18n()
@@ -38,18 +41,15 @@ export function WebSocketGate(): JSX.Element | null {
 
   return (
     <>
-      {connection.error && (
-        <WebSocketStatusSnackbar
-          severity="error"
-          onClose={connection.clearError}
-          message={t('websocket.error', {
-            error:
-              (connection.error as ErrorEvent)?.message ??
-              connection.error?.type ??
-              'unknown'
-          })}
-        />
-      )}
+      <WebSocketErrorSnackbar
+        error={connection.error}
+        onClose={connection.clearError}
+        formatMessage={error =>
+          t('websocket.error', {
+            error: (error as ErrorEvent).message ?? error.type ?? 'unknown'
+          })
+        }
+      />
       {currentImport && (
         <WebSocketStatusSnackbar
           message={importResultMessage(currentImport, t)}

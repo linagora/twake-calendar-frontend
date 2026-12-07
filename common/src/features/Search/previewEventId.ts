@@ -8,7 +8,8 @@ import { SearchEventResult } from './types/SearchEventResult'
  * occurrences the grid already loaded is only stored under the keys of those
  * occurrences (`<uid>/<instant>`), never under its plain uid (see the getEvent
  * reducer): the preview then shows the occurrence starting with the result,
- * or else the first loaded one (#2204).
+ * or else the first loaded one (#2204). Only own keys count: an inherited
+ * name such as `__proto__` or `constructor` is never an event (#2276).
  */
 export function previewEventIdOf(
   calendar: Calendar | undefined,
@@ -17,7 +18,7 @@ export function previewEventIdOf(
   const events = calendar?.events
   const uid = eventData.data.uid
   if (!events) return undefined
-  if (events[uid]) return uid
+  if (Object.hasOwn(events, uid)) return uid
   const occurrenceKeys = Object.keys(events)
     .filter(key => extractEventBaseUuid(key) === uid)
     .sort((a, b) => startOf(events[a]) - startOf(events[b]))

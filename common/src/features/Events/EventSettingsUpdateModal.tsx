@@ -1,11 +1,9 @@
 import { useAppSelector } from '@common/app/hooks'
-import { dialogPaddingStyles } from '@common/theme/dialogPaddingStyles'
 import { ResponsiveDialog } from '@common/components/Dialog'
 import { EventFormFieldPersonalSettings } from '@common/components/Event/EventFormFieldPersonalSettings'
 import { useEventFormValues } from '@common/components/Event/hooks/useEventFormValues'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import { Valarms } from '@common/types/Valarms'
-import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import React, { useCallback, useMemo } from 'react'
 import { useI18n } from 'twake-i18n'
 import { EventActions } from './EventActions'
@@ -103,7 +101,6 @@ const EventSettingsUpdateModalInternal: React.FC<
 > = props => {
   const { open, typeOfAction } = props
   const { t } = useI18n()
-  const { isTooSmall: isMobile } = useScreenSizeDetection()
 
   const calList = useAppSelector(state => state.calendars.list)
   const userOrganizer = useAppSelector(state => state.user.organiserData)
@@ -198,7 +195,6 @@ const EventSettingsUpdateModalInternal: React.FC<
       draggable
       anchorEl={props.anchorEl}
       actions={actions}
-      sx={dialogPaddingStyles(isMobile)}
     >
       <EventFormFieldPersonalSettings
         v={{

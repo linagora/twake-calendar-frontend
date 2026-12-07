@@ -34,7 +34,9 @@
     "import_to": "Importieren in",
     "new_calendar": "Neuer Kalender",
     "color": "Farbe",
-    "newEventsVisibility": "Neu erstellte Termine sind sichtbar für:",
+    "newEventsVisibility": "Wer kann diesen Kalender sehen:",
+    "visibilityAll": "Alle",
+    "visibilityPrivate": "Privat",
     "browseOtherCalendars": "Weitere Kalender durchsuchen",
     "noPublicCalendarsFor": "Keine öffentlich verfügbaren Kalender für %{name}",
     "noMoreCalendarsFor": "Keine weiteren Kalender für %{name}",
@@ -431,6 +433,11 @@
     "displayWeekNumbersUpdateError": "Die Anzeige der Kalenderwoche konnte nicht aktualisiert werden",
     "sync.empty": "Synchronisierungseinstellungen sind bald verfügbar",
     "calAndEvent": "Kalender und Termine",
+    "otherApps": {
+      "title": "Kalender in anderen Apps nutzen",
+      "description": "Synchronisieren Sie Ihre Termine mit Apple Kalender, Google Kalender, Outlook oder Thunderbird auf Ihrem Telefon oder Computer.",
+      "connect": "App verbinden"
+    },
     "showDeclinedEvent": "Abgelehnte Termine anzeigen",
     "hideDeclinedEventsUpdateError": "Das Ausblenden abgelehnter Termine konnte nicht aktualisiert werden.",
     "back": "Zurück zum Kalender",
@@ -774,9 +781,17 @@
     "calendarUnavailable": "Dieser Kalender ist nicht verfügbar. Möglicherweise sind Sie kein Mitglied."
   },
   "intents": {
+    "pick": {
+      "title": "Termin auswählen",
+      "tomorrow": "Morgen",
+      "now": "Jetzt",
+      "recurring": "Wiederkehrend",
+      "videoConference": "Videokonferenz"
+    },
+    "replyNotSent": "Dieser Termin hat sich seit dem Teilen geändert: Ihre Antwort wurde nicht gesendet. Wählen Sie sie unten aus.",
     "unavailable": {
       "title": "Twake Calendar kann hier nicht geöffnet werden",
-      "description": "Öffnen Sie Twake Calendar, um Ihren Termin zu erstellen."
+      "description": "Öffnen Sie Twake Calendar, um fortzufahren."
     },
     "forbidden": {
       "title": "Twake Calendar darf hier nicht antworten",
@@ -795,12 +810,12 @@
       "description": "Diese App hat Twake Calendar um etwas gebeten, das es nicht anbietet."
     },
     "invalidData": {
-      "title": "Dieser Termin kann nicht erstellt werden",
-      "description": "Diese App hat einen Termin gesendet, den Twake Calendar nicht lesen kann."
+      "title": "Twake Calendar kann diesen Termin nicht lesen",
+      "description": "Diese App hat Termindetails in einer Form gesendet, die Twake Calendar nicht kennt."
     },
     "untrustedFrame": {
       "title": "Twake Calendar kann auf dieser Seite nicht geöffnet werden",
-      "description": "Eine andere Seite zeigt diese App an: Öffnen Sie Twake Calendar direkt, um Ihren Termin zu erstellen."
+      "description": "Eine andere Seite zeigt diese App an: Öffnen Sie Twake Calendar direkt, um fortzufahren."
     }
   }
 }

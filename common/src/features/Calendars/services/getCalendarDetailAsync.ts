@@ -6,20 +6,13 @@ import {
 } from '@common/features/Calendars/types/CalendarData'
 import { RejectedError } from '@common/features/Calendars/types/RejectedError'
 import { extractCalendarEvents } from '@common/features/Calendars/utils/extractCalendarEvents'
+import { isUnexpandedMaster } from '@common/features/Calendars/utils/isUnexpandedMaster'
 import { oldestSyncToken } from '@common/features/Calendars/utils/oldestSyncToken'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import { toRejectedError, rejectedErrorMessage } from '@common/utils/errorUtils'
 import { browserDefaultTimeZone } from '@common/utils/timezone'
 import { ReducerCreators } from '@reduxjs/toolkit'
 import { CalendarState } from '../CalendarSlice'
-
-// An expanded REPORT gives every occurrence a RECURRENCE-ID, the first one
-// included. A series master with its RRULE is the stored object sent back
-// unexpanded, when the occurrences of the range were all moved out of it: shown,
-// it would put a moved occurrence back at its former place. See #1862.
-function isUnexpandedMaster(event: CalendarEvent): boolean {
-  return !!event.repetition?.freq && !event.recurrenceId
-}
 
 export const getCalendarDetailThunk = (
   create: ReducerCreators<CalendarState>
@@ -68,6 +61,9 @@ export const getCalendarDetailThunk = (
                   color: calendarStored.color
                 })
               )
+              // Sent back when the occurrences of the range were all moved out
+              // of the series: shown, it would put a moved occurrence back at
+              // its former place
               .filter(event => !isUnexpandedMaster(event))
           : []
 

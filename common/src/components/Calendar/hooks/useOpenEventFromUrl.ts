@@ -1,6 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { AppDispatch } from '@common/app/store'
-import { getEventByUid } from '@common/features/Calendars/CalendarSlice'
+import {
+  getEvent,
+  getEventByUid
+} from '@common/features/Calendars/CalendarSlice'
+import { needsFullRead } from '@common/features/Calendars/utils/needsFullRead'
+import { CalendarEvent } from '@common/types/EventsTypes'
 import { PENDING_EVENT_UID_KEY } from '@common/features/Events/eventDeepLinkUtils'
 import { Calendar } from '@common/types/CalendarTypes'
 
@@ -17,6 +22,84 @@ interface UseOpenEventFromUrlProps {
   uid?: string | null
   // The calendar of the embed route: its event is looked up there only
   calId?: string
+  // The uid the preview shows (null/undefined: closed); the series rule is
+  // read again only while the preview still shows the opened event
+  displayedEventUid?: string | null
+}
+
+type OpenedEvent = { calId: string; uid: string; read?: CalendarEvent }
+
+// The opened event as the store holds it now, when it needs a full read again
+function eventToReread(
+  opened: OpenedEvent | null,
+  calendars: Record<string, Calendar>
+): CalendarEvent | undefined {
+  const event = opened && calendars[opened.calId]?.events?.[opened.uid]
+  return event && event !== opened.read && needsFullRead(event)
+    ? event
+    : undefined
+}
+
+/**
+ * Keeps the series rule of the event a deep link opened. The week load may
+ * land after getEventByUid and replace the event with a copy without its rule:
+ * the event is read in full again, once per store object, while the preview
+ * still shows it. Returns `track`, to call once the event is opened.
+ */
+function useRereadOpenedEvent(
+  calendars: Record<string, Calendar>,
+  displayedEventUid: string | null | undefined,
+  dispatch: AppDispatch
+): (calId: string, uid: string) => void {
+  const openedRef = useRef<OpenedEvent | null>(null)
+  const calendarsRef = useRef(calendars)
+
+  const rereadOpened = useCallback((): void => {
+    const opened = openedRef.current
+    const event = eventToReread(opened, calendarsRef.current)
+    if (opened && event) {
+      opened.read = event
+      void dispatch(getEvent(event))
+    }
+  }, [dispatch])
+
+  useEffect(() => {
+    calendarsRef.current = calendars
+    // The preview closed or shows another event: tracking ends
+    if (openedRef.current && displayedEventUid !== openedRef.current.uid) {
+      openedRef.current = null
+    }
+    rereadOpened()
+  }, [calendars, displayedEventUid, rereadOpened])
+
+  return useCallback(
+    (calId: string, uid: string): void => {
+      openedRef.current = { calId, uid }
+      rereadOpened()
+    },
+    [rereadOpened]
+  )
+}
+
+// The uid to open: the embed route's own, else the one a deep link saved
+function readPendingUid(uid: string | null | undefined): string | null {
+  return uid !== undefined ? uid : sessionStorage.getItem(PENDING_EVENT_UID_KEY)
+}
+
+type Resolved = { calId: string; events: CalendarEvent[] }
+
+// The event to open in a resolved result, or null when it is not for this page
+function pickTarget(
+  result: Resolved | null | undefined,
+  pendingUid: string,
+  calendars: Record<string, Calendar>,
+  calId: string | undefined
+): { calId: string; uid: string } | null {
+  if (!result || !calendars[result.calId]) return null
+  if (calId && result.calId !== calId) return null
+  const target =
+    result.events.find(event => event.uid === pendingUid) ?? result.events[0]
+  return target ? { calId: result.calId, uid: target.uid } : null
 }
 
 /**
@@ -34,57 +117,41 @@ export function useOpenEventFromUrl({
   setEventDisplayedTemp,
   setOpenEventDisplay,
   uid,
-  calId
+  calId,
+  displayedEventUid
 }: UseOpenEventFromUrlProps): void {
   const processedRef = useRef<string | null>(null)
+  const track = useRereadOpenedEvent(calendars, displayedEventUid, dispatch)
 
   useEffect(() => {
-    if (!userId) {
-      return
-    }
-    const isEmbedRoute = uid !== undefined
-    const pendingUid = isEmbedRoute
-      ? uid
-      : sessionStorage.getItem(PENDING_EVENT_UID_KEY)
+    if (!userId) return
+    const pendingUid = readPendingUid(uid)
     if (!pendingUid) {
       // The same event may be opened again once its preview is closed
       processedRef.current = null
       return
     }
-    if (processedRef.current === pendingUid) {
-      return
-    }
     // Wait for the user's calendars to be loaded so the event can be attached
     // to an existing calendar in the store.
-    if (Object.keys(calendars).length === 0) {
+    if (processedRef.current === pendingUid || !Object.keys(calendars).length) {
       return
     }
 
     processedRef.current = pendingUid
-    if (!isEmbedRoute) sessionStorage.removeItem(PENDING_EVENT_UID_KEY)
+    if (uid === undefined) sessionStorage.removeItem(PENDING_EVENT_UID_KEY)
 
-    void (async () => {
+    void (async (): Promise<void> => {
       try {
         const result = await dispatch(
           getEventByUid({ userId, uid: pendingUid, calId })
         ).unwrap()
-        if (
-          !result ||
-          !calendars[result.calId] ||
-          (calId && result.calId !== calId)
-        ) {
-          return
-        }
-        const target =
-          result.events.find(event => event.uid === pendingUid) ??
-          result.events[0]
-        if (!target) {
-          return
-        }
+        const target = pickTarget(result, pendingUid, calendars, calId)
+        if (!target) return
         setEventDisplayedId(target.uid)
-        setEventDisplayedCalId(result.calId)
+        setEventDisplayedCalId(target.calId)
         setEventDisplayedTemp(false)
         setOpenEventDisplay(true)
+        track(target.calId, target.uid)
       } catch {
         // An unresolved deep link should not break the page: the thunk already
         // reports the failure (e.g. a translated "event not found") to the user.
@@ -99,6 +166,7 @@ export function useOpenEventFromUrl({
     setEventDisplayedTemp,
     setOpenEventDisplay,
     uid,
-    calId
+    calId,
+    track
   ])
 }

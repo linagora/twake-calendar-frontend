@@ -1,11 +1,9 @@
 import { useAppSelector } from '@common/app/hooks'
-import { dialogPaddingStyles } from '@common/theme/dialogPaddingStyles'
 import { ConfirmDiscardChangesDialog } from '@common/components/Dialog/ConfirmDiscardChangesDialog'
 import { ResponsiveDialog } from '@common/components/Dialog'
 import { Alert, Box, CircularProgress } from '@linagora/twake-mui'
 import EventFormFields from '@common/components/Event/EventFormFields'
 import { CalendarEvent } from '@common/types/EventsTypes'
-import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import React, { useCallback, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { EventActions } from './EventActions'
@@ -31,7 +29,6 @@ const EventUpdateModalInternal: React.FC<
 > = props => {
   const { open, event, typeOfAction, currentView } = props
   const { t } = useI18n()
-  const { isTooSmall: isMobile } = useScreenSizeDetection()
 
   const {
     userPersonalCalendars,
@@ -83,7 +80,6 @@ const EventUpdateModalInternal: React.FC<
         anchorEl={props.anchorEl}
         dynamicPositioning={!isListView(currentView) && Boolean(props.anchorEl)}
         actions={actions}
-        sx={dialogPaddingStyles(isMobile)}
         expandText={t('tooltip.moreEventOptions')}
       >
         {typeOfAction === 'all' && hasOverrides && (

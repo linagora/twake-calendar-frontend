@@ -71,4 +71,13 @@ describe('previewEventIdOf (#2204)', () => {
       previewEventIdOf(undefined, result('series', '2026-11-24T10:00:00Z'))
     ).toBeUndefined()
   })
+
+  it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
+    'previews nothing for a result whose uid %s is only inherited (#2276)',
+    uid => {
+      expect(
+        previewEventIdOf(calendarWith({}), result(uid, '2026-11-24T10:00:00Z'))
+      ).toBeUndefined()
+    }
+  )
 })

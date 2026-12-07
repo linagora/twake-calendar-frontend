@@ -4,6 +4,105 @@ Decisions taken on twake-calendar-frontend, all its workspaces included, oldest 
 
 Categories: UX, UI, Product, Architecture, Infra, Tech.
 
+## 2026-11-20, [UI] The intent pages are drawn in the page, sized by their content
+
+- Decision: the pages of the cozy-stack intents (`CREATE` and `OPEN io.cozy.calendar.events`) draw the form or the preview in the page itself, a `main` landmark the full width of the frame, with no dialog, backdrop or card of their own, and ask the client for the height of their content with cozy-interapp's `resizeClient` when it shows and each time it changes, never once the client has its answer.
+- Asked by: Clément Guyon (Twake Chat), 2026-11-20, screenshots of the « Create » dialog of Twake Chat with wide white margins. Design: Twake Chat team; a proposal to the maintainers of Twake Calendar.
+- Why: the client (Twake Chat) already draws the dialog around the frame; a second dialog inside left wide empty margins, and a frame of a fixed size never fits the form.
+- Scope: desktop and mobile, `common/src/features/intents/` (IntentFrame) and the embedded form of `EventModal`.
+
+## 2026-11-20, [Architecture] The result of CREATE carries the attendees of the saved event
+
+- Decision: the result of the intent `CREATE io.cozy.calendar.events` adds `attendees: { email, name }[]`: every attendee of the saved event, the organizer included, the resources (`CUTYPE=RESOURCE`) left out, `mailto:` stripped, `name` null when the CN is empty or is the e-mail address itself.
+- Asked by: Clément Guyon (Twake Chat), 2026-11-20: the attendees on the meeting card of Twake Chat. Design: `name` null when CN = e-mail: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar (the form saves `cn = email` for the addresses Chat sends).
+- Why: the card of the meeting in Twake Chat shows who is invited, as the calendar counts its participants.
+- Scope: `createdEvent` (`common/src/features/intents/newEventIntent.ts`).
+
+## 2026-11-20, [Product] Intent OPEN io.cozy.calendar.events: preview and reply
+
+- Decision: Twake Calendar serves `OPEN io.cozy.calendar.events` with the data `{ uid, partstat? }` (`partstat` one of ACCEPTED, DECLINED, TENTATIVE): it looks the event up by its UID as the `/events/:uid` link does, sends `partstat` first through the path of the reply buttons, shows the calendar's preview in the page, and answers `{ partstat }` on close, the reply of the user then, null while they have given none or are not invited. A recurring event gets the reply for the whole series, with no « this occurrence or all » question. A user who is not an attendee sees the preview without the reply buttons. An unknown UID says `error.eventNotFound`, then cancels the intent; a lookup the server fails, or data of another shape, fails it.
+- Asked by: Clément Guyon (Twake Chat), 2026-11-20: Yes / No on the meeting card for the people invited. Design of the contract: Twake Chat team; the non-attendee, recurring and wording cases: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: Twake Chat lets each invited member answer Yes / No from the card of the meeting, with the live replies of Calendar, without leaving the room.
+- Scope: desktop and mobile, `common/src/features/intents/` (openEventIntent.ts, OpenEventIntentPage.tsx, IntentPage routing by action).
+
+## 2026-11-20, [UX] The OPEN preview leaves editing to the calendar
+
+- Decision: the preview of the intent OPEN shows the title, the date, the details with the attendees and the reply buttons (with the counter proposal), and leaves out edit, delete, duplicate and move.
+- Proposed by: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: each of them opens another dialog or flow inside the frame of the client, which is there to reply to an invitation.
+- Scope: OpenEventIntentPage.
+
+## 2026-11-20, [UX] A cancelled event asked with OPEN reads as missing
+
+- Decision: an event its organizer cancelled, asked with the intent OPEN, shows the calendar's `error.eventCanceled` and cancels the intent once the user closes the message, as an unknown UID does; only the other failures of the lookup fail the intent.
+- Proposed by: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: the server answered; there is just no meeting to reply to, which is no error of the calendar.
+- Scope: `failedLookup` (`common/src/features/intents/openEventIntent.ts`).
+
+## 2026-11-20, [UX] The page waits for the reply asked with OPEN before it shows the preview
+
+- Decision: with `partstat`, the page shows its loader until the server answered that reply, then the preview with the reply (or the calendar's error and the former reply).
+- Proposed by: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: the client removes the frame once it has its answer: a close while the reply is in flight would abort it and give the client a stale reply.
+- Scope: OpenEventIntentPage.
+
+## 2026-11-20, [Product] OPEN replies to the occurrence the user is invited to
+
+- Decision: when the event of the UID holds several VEVENTs (a series and its overrides), the intent OPEN shows, and replies to, one the user is an attendee of: the event of that UID when they are invited to it, else the first occurrence they are invited to; only when they are invited to none, the event of that UID (the preview without reply buttons). A user invited to one occurrence of a series alone, the master without them, gets the reply asked on that occurrence.
+- Proposed by: Twake Chat team, OPEN specs of 2026-11-20 (f7746580, « a user invited to one occurrence of a series only »); the order of the choice: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: the master of a series organized by someone else may not list the user when they were added to one occurrence only; picking it wrote nothing and showed no reply buttons.
+- Scope: `foundLookup` (`common/src/features/intents/openEventIntent.ts`).
+
+## 2026-11-20, [UX] OPEN fails an event found outside the calendars of the user
+
+- Decision: an event the server finds by its UID but in a calendar the user does not list (or an answer with no event the page can read) fails the intent OPEN: the page says `intents.failed` and the client gets an error, instead of `error.eventNotFound` and a cancel. This replaces, for that case, « An unknown UID says `error.eventNotFound` » of the entry « Intent OPEN io.cozy.calendar.events: preview and reply » above; a UID every home answers 404 to still reads `error.eventNotFound` and cancels.
+- Proposed by: Twake Chat team, OPEN specs of 2026-11-20 (f7746580, « an event found in no calendar of the user »).
+- Why: the event exists; the page cannot show it, which is a failure of the calendar, not a missing meeting the client should forget.
+- Scope: `foundLookup` (`common/src/features/intents/openEventIntent.ts`): a null result of `getEventByUid`, or one with no VEVENT.
+
+## 2026-11-20, [UX] A close of the OPEN preview waits for the reply in flight
+
+- Decision: when the user closes the preview of the intent OPEN while a reply they clicked is in flight (and, for an occurrence, until the event is loaded again), the page answers the client once the server answered: the new reply when it confirmed it, the former one when it refused it; never the former one at once.
+- Proposed by: Twake Chat team, OPEN specs of 2026-11-20 (f7746580, « a close while the reply the user clicked is in flight »); the reload of an occurrence counted in flight: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: the client removes the frame once it has its answer, which would abort the reply and leave Twake Chat with a stale one, as for the reply asked with OPEN (entry « The page waits for the reply asked with OPEN » above).
+- Scope: OpenEventIntentPage (`useCloseOnceAnswered`); `AttendanceValidation` tells its new optional `onReplyingChange` when a reply starts and ends.
+
+## 2026-11-20, [UX] The messages of an intent that cannot open fit both actions
+
+- Decision: `intents.unavailable` and `intents.untrustedFrame` say « open Twake Calendar (directly) to continue » in every locale, instead of « to create your event »: they show for CREATE and OPEN alike. The keys stay.
+- Proposed by: Twake Chat team (branch feat/chat-intents-v2), wording made neutral; to be confirmed by the maintainers of Twake Calendar.
+- Why: a user who opens a meeting from Twake Chat creates nothing; « continue » names no action.
+- Scope: `common/src/locales/*.json`.
+
+## 2026-11-21, [UI] The intent pages ask the client for the width of their form
+
+- Decision: the pages of the intents `CREATE` and `OPEN` send `resizeClient({ width: 570, height })` on every resize, and lay their content out at 570 px (`normalMaxWidth` of `ResponsiveDialog`), not stretched to the frame.
+- Asked by: Clément Guyon (Twake Chat), 2026-11-21: the dialog of Twake Chat starts at 900 px and keeps what the page sends, so the form was stretched. Design: Twake Chat team; a proposal to the maintainers of Twake Calendar.
+- Why: the form and the preview had that width in their own dialog of the calendar.
+- Scope: `IntentFrame` (`common/src/features/intents/IntentFrame.tsx`).
+
+## 2026-11-21, [UX] A close of the OPEN preview waits 10 s at most for the reply in flight
+
+- Decision: the close of the preview of `OPEN` waits for a reply in flight (and the reload of an occurrence) for 10 s at most; past that, the client gets the former reply and the page closes. It replaces « never the former one at once » of the entry « A close of the OPEN preview waits for the reply in flight » for a server that does not answer.
+- Proposed by: Twake Chat team, specs of 2026-11-21; to be confirmed by the maintainers of Twake Calendar.
+- Why: the close button of the client is hidden (`hideCross`): a server that never answers would keep the user in the frame for good.
+- Scope: OpenEventIntentPage (`useCloseOnceAnswered`).
+
+## 2026-11-21, [Architecture] OPEN sends the reply asked only when the event is the one the card shows
+
+- Decision: the data of `OPEN` is `{ uid, partstat?, expected?: { title, start } }`. The reply asked is sent at once only when the event found has the same title once trimmed (case counts) and the same instant as `expected.start` (any offset) as its DTSTART (master) or as the RECURRENCE-ID of an occurrence. Otherwise (mismatch, or no `expected`) nothing is written and the preview shows with no reply pressed: the click of the user writes once, and closing without a click gives the former reply (`{ partstat: null }` when none). An `expected` that is no `{ title: string, start: ISO date string }` is invalid data, which fails the intent.
+- Asked by: Clément Guyon (Twake Chat), 2026-11-21, « Vérifier puis envoyer ». Design: Twake Chat team; to be confirmed by the maintainers of Twake Calendar.
+- Why: the UID comes from a Chat message any room member writes: a forged card could make the user's click on another card answer another meeting they are invited to.
+- Scope: `parseOpenEventData`, `foundLookup` (`openEventIntent.ts`), OpenEventIntentPage.
+
+
+## 2026-11-21, [UX] OPEN says when the reply asked was not sent
+
+- Decision: when `OPEN` came with a `partstat` that was not sent (the event found does not match `expected`, or there is no `expected`), the preview shows one info line above the reply section: « This event changed since it was shared: your answer was not sent. Choose it below. » (key `intents.replyNotSent`, translated in every locale). It is not shown when the reply was sent, nor without `partstat`, and it goes once the user clicks a reply.
+- Proposed by: Twake Chat team (branch feat/chat-intents-v2), to be confirmed by the maintainers of Twake Calendar.
+- Why: a renamed or moved event is the normal path, not an attack, and the reader must not believe they answered.
+- Scope: OpenEventIntentPage (`EventPreviewInPage`), `common/src/locales/*.json`.
+
 ## 2026-11-23, [Architecture] One decisions log at the repo root
 
 - Decision: the repository keeps a single `docs/decisions.md` at its root for every package, and an entry names the packages it covers in its Scope line; packages keep no log of their own.
@@ -60,6 +159,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: Immer turns a write under `__proto__` into a prototype change and throws, which dropped every event of the load and failed every later one. Anyone could cause this with one invitation. Every server read goes through `parseCalendarEvent`, so one check covers the 7 writes keyed by UID. Moving every `events` map to `Object.create(null)` would mean changing each place that creates one, and a missed one would bring the bug back. Such an event cannot be shown in the web UI: it has to be removed through CalDAV.
 - Scope: `common/src/features/Events/utils/parseCalendarEvent.ts`.
 
+## 2026-12-04, [Tech] A store key that comes from search is looked up as an own property
+
+- Decision: Completes the decision of 2026-11-25, "An event whose UID is `__proto__` is rejected when it is read". When a key the store did not produce (the UID of a search result, or the event id given to the preview) is looked up in an `events` map, the lookup uses `Object.hasOwn`: an inherited name such as `__proto__`, `constructor` or `toString` is never an event. `createEventContext` also accepts an event without `uid`.
+- Decided by: claude, applying the remediation of the twake-qa security review of 2026-12-04 (SEV-1, [#2276](https://github.com/linagora/twake-calendar-frontend/issues/2276)); to be confirmed in the review of the pull request.
+- Why: search results do not go through `parseCalendarEvent`, so the 2026-11-25 check did not cover them. A result with `UID:__proto__`, which anyone could send with one invitation, read `Object.prototype` as an event, and rendering its preview took down the whole application. The stores keep their plain objects; only the lookups with a foreign key change.
+- Scope: `common/src/features/Search/previewEventId.ts`, `common/src/features/Search/useEventPreview.ts`, `common/src/components/EventPreview/useEventPreviewState.ts`, `common/src/features/Events/createEventContext.ts`.
+
 ## 2026-11-25, [UX] The preview warns of a SENT-BY outside the domain of the organizer
 
 - Decision: when the `SENT-BY` of the organizer is an address of another domain than the organizer, or has no domain, the event preview shows a warning notice right under the date, naming the sender, the organizer and the organizer's address, and the expanded participant list shows the `Sent by` line in warning color with an icon, marked external, not the organizer. A `SENT-BY` of the organizer's domain (an assistant) keeps the discreet caption. Domains are compared exactly, case-insensitively: a subdomain counts as another domain.
@@ -73,6 +179,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the old per-row scan was quadratic, and opening the schedule of a busy week blocked the main thread for 5.5 s. FullCalendar replaces its event store whenever its events change, so the store tells when the index is stale. The rows keep comparing FullCalendar occurrences, as before, and do not need to match them against the inputs of the grid. Without the store, the index is built again for each row, which still costs one pass and no sort.
 - Scope: `common`, schedule (list) view on desktop and mobile.
 
+## 2026-11-27, [Tech] The schedule index only covers the days in view
+
+- Decision: the index of the first row of each day only lists the days of the displayed range (`calendar.view.activeStart` to `activeEnd`). Each event is clipped to that range before its days are enumerated, and the cache is kept per event store, time zone and displayed range.
+- Decided by: proposed in the fix of [#2237](https://github.com/linagora/twake-calendar-frontend/issues/2237), following the remediation of the issue; open to review.
+- Why: the server does not bound the span of an event. Enumerating every day of an invitation from year 1 to 9999 froze the tab of each attendee showing the schedule. Only days in view have rows, so the work is now bounded by the view and not by the data.
+- Scope: `common/src/components/Event/EventChip/scheduleFirstRows.ts`.
+
 ## 2026-11-25, [UI] The Drive picker skeleton comes from @linagora/twake-app-skeleton
 
 - Decision: the Drive picker dialog shows `DrivePickerSkeleton` of `@linagora/twake-app-skeleton/drive` until the intent is ready, in place of the local `PickerSkeleton`.
@@ -80,9 +193,150 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the apps that open the Drive picker show the same skeleton while it loads; one shared component keeps them alike ([linagora/twake-libs#79](https://github.com/linagora/twake-libs/pull/79)).
 - Scope: `common/src/features/Tdrive/components/TdrivePickerDialog.tsx`.
 
-## 2026-11-27, [Architecture] The intents page is its own entry of the bundler
+## 2026-11-26, [Product] OPEN: what the reply asked is checked against before it is written
 
-- Decision: the cozy-stack intents page has its own rsbuild entry, `apps/private/src/intents/index.tsx`, built as `intents.html`; nginx and the dev server serve it for `/intents` and every path under it, `index.html` (the calendar) for the rest. The calendar entry no longer imports `IntentsApp`, and the intents entry does not import `App`.
-- Decided by: Quentin (Crash--) suggestion in the Twake Calendar room 2026-11-26 after The Manh Le's question
-- Why: with one entry, every opening of the calendar loaded the intents app (cozy-interapp and its client) and the intents page loaded the whole calendar; two entries keep each page to its own code.
-- Scope: `apps/private` (entries, `rsbuild.config.ts`), `nginx.conf`.
+- Decision: the reply asked with `OPEN` is written at once only when (1) the calendar it was found in lets the user write (their own, or a delegation with write); (2) the event, read again from the server right before the write, still has the title and the start of `expected`, the occurrence picked still there and read as the server now holds it (the organizer may have renamed, moved or removed it since the lookup; otherwise nothing is written and the preview shows the « not sent » line of `intents.replyNotSent`); (3) the occurrence picked is not one its organizer cancelled: a cancelled occurrence reads as a cancelled event (`error.eventCanceled`, then cancel), as a cancelled series does. `expected.start` must be an ISO 8601 date or date-time (any offset): another shape `Date.parse` would take (« Nov 23 2026 ») is invalid data.
+- Proposed by: Twake Chat team, from the CodeRabbit review of PR #2218 (2026-11-26); to be confirmed by the maintainers of Twake Calendar.
+- Why: the reply must go out only on the meeting the card showed, as the user, where they may answer; and `Date.parse` reads non-ISO strings differently in each browser.
+- Scope: `parseExpected`, `foundLookup` (`openEventIntent.ts`), `useAskedReply` (`useOpenEventReplies.ts`).
+
+## 2026-11-26, [Product] OPEN replies to an occurrence alone, as the user
+
+- Decision: when the event `OPEN` shows is an occurrence (the master of the series does not invite the user), the reply, asked or clicked, is written on that occurrence alone (its RECURRENCE-ID, the « this occurrence » path of the reply buttons), with the address of the signed-in user, never on the other occurrences they are invited to, nor as the owner of a delegated calendar. A close waits for every reload of a reply in flight (counted), and a reply the server confirmed stays the answer even when the reload fails. It makes precise « A recurring event gets the reply for the whole series » of « Intent OPEN io.cozy.calendar.events: preview and reply »: that holds when the master invites the user.
+- Decision (2026-11-27, makes precise « OPEN replies to the occurrence the user is invited to » and the check of `expected`): the reply asked goes at once (1) to the occurrence whose RECURRENCE-ID is `expected.start`, when that occurrence invites the user and the master does not; (2) to the whole series when `expected.start` is the DTSTART of a master that invites the user, as before; (3) to the one occurrence that invites the user when `expected.start` is the DTSTART of a master that does not; (4) to none when several occurrences invite the user and `expected.start` is that DTSTART: the card names none of them, the preview shows and the user clicks. The read again before the write checks the same VEVENTs, and that the VEVENT the reply goes to (the master, or the occurrence picked) still lists the user and is not cancelled, nor the master of its series: otherwise nothing is written and the « not sent » line shows (the write would put back the attendees read at the lookup). Two reloads of an occurrence in flight at once (two clicks) leave the store with the reply the server confirmed last: the answer of the older reload, ending after the newer one started, is dropped, even when the newer reload fails.
+- Proposed by: Twake Chat team, from the CodeRabbit review of PR #2218 (2026-11-26, rules 1 to 4 on 2026-11-27); to be confirmed by the maintainers of Twake Calendar.
+- Why: the « all occurrences » path wrote every future occurrence that lists the user, and the address of the owner of a delegated calendar; the preview checked another row.
+- Scope: `useReplyToOccurrence`, `useCloseOnceAnswered` (`common/src/features/intents/useOpenEventReplies.ts`), `foundLookup`, `cardCandidates` (`common/src/features/intents/openEventIntent.ts`).
+
+## 2026-11-26, [UX] The form of CREATE drawn in the page takes dropped files
+
+- Decision: the form of the intent `CREATE`, drawn in the page (no dialog), takes the files dropped on its fields as attachments, with the same drop zone as in its dialog; a file dropped beside it is ignored instead of the browser opening it.
+- Proposed by: Twake Chat team, from the CodeRabbit review of PR #2218 (2026-11-26).
+- Why: the drop zone lived in the dialog the page no longer draws.
+- Scope: `EmbeddedForm` (`common/src/features/Events/EventModal.tsx`), `measureDropArea` (`FILE_DROP_FRAME`, `common/src/components/Dialog/DialogFileDrop.tsx`).
+
+## 2026-11-27, [Product] OPEN with no match picks an occurrence that goes on
+
+- Decision: when the event of the UID and the card match none of the occurrences the user is invited to, the intent OPEN shows the first one that is not cancelled, a cancelled one only when all are. This refines, for that case, « else the first occurrence they are invited to » of the entry « OPEN replies to the occurrence the user is invited to » (2026-11-20). A card that names a cancelled occurrence still reads as cancelled.
+- Proposed by: Twake Chat team, from the CodeRabbit review of PR #2218 (2026-11-27).
+- Why: the first occurrence the server returns may be cancelled while another invites the user; the page said the event was cancelled and dropped a valid invitation.
+- Scope: `pickEvent` (`common/src/features/intents/openEventIntent.ts`), package `common`.
+
+## 2026-11-27, [Tech] The apps load the `.u-*` utility classes of @linagora/twake-css
+
+- Decision: the private and public apps import `@linagora/twake-css/dist/utils.css` in their entry (`index.tsx`), so components can style themselves with the `.u-*` utility classes (for example `u-bdrs-6`, `u-fz-small`). `vars.css` is not imported: `TwakeMuiThemeProvider` emits the `--twake-*` variables those classes read.
+- Decided by: Camille Moussu, 2026-11-27, while restyling the sidebar create button ([#1287](https://github.com/linagora/twake-calendar-frontend/issues/1287)).
+- Why: the classes were used but had no effect, because the stylesheet was a dependency that no entry imported. These are the shared Twake utilities that replace those of cozy-ui.
+- Scope: `apps/private` and `apps/public`, desktop and mobile.
+
+## 2026-11-28, [Tech] An organizer or SENT-BY address that is not a plain local-part@domain has no domain
+
+- Decision: when the preview compares the domains of the `SENT-BY` and of the organizer (decision of 2026-11-25, "The preview warns of a SENT-BY outside the domain of the organizer"), each address is first percent-decoded (RFC 6068), then an address holding `?`, `#` or `%`, or not exactly one `@` with a non-empty local part and domain, has no domain, so the sender counts as external; so does an address whose escapes are malformed. `mailto:alice%2Bops@example.com` thus has the domain `example.com`.
+- Decided by: claude, applying the remediation of the twake-qa security review of 2026-11-28 (SEV-1, [#2241](https://github.com/linagora/twake-calendar-frontend/issues/2241)); to be confirmed in the review of the pull request.
+- Why: Twake Mail reads the ORGANIZER as a mailto URI and drops its hfields, so `ceo@company.example?x=@evil.example` is `ceo@company.example` for it, while the domain after the last `@` was `evil.example`, the domain of the sender, and the warning disappeared. Refusing such an address is simpler than reproducing the parsing of the backend. It can flag a valid address, for instance a local part quoted with `@` or `%` in it, or a double escape: the warning is then shown for a sender of the same domain, which is the safe side of the mistake. Decoding first keeps the common encoded addresses, such as plus-addressing written `%2B`, out of these false positives.
+- Scope: `common/src/utils/normalizeIdentity.ts`, event preview of `common` and `apps/public`.
+
+## 2026-12-01, [Tech] The UID lookup stores a series master as its first occurrence
+
+- Decision: the `getEventByUid` lookup (snackbar "Show" after a save, `/events/<uid>` deep links, the embed route) no longer stores a series master (RRULE, no RECURRENCE-ID) under its bare uid. It stores it as the first occurrence of the series, under the key the period loader gives that occurrence (`<uid>/<instant>`, see `occurrenceKey`) and with that RECURRENCE-ID, and returns it first so a deep link to the series opens it. When the first occurrence is excluded (EXDATE) or overridden, the master is left out and the override, if any, stays, returned first in its place. Canceled events are returned last: a deep link to a series whose first occurrence is canceled opens its next returned occurrence rather than the canceled one the grid hides; the link is refused only when the series itself (its master) is canceled, so the "Show" of a save in such a series still works. An EXDATE is compared in the timezone of the master, as the event model keeps no TZID per EXDATE and the app writes them in that timezone.
+- Decided by: claude, fixing [#2247](https://github.com/linagora/twake-calendar-frontend/issues/2247); to be confirmed in the review of the pull request.
+- Why: the period loader stores no master, only expanded occurrences (#1862), so a master under its bare uid was drawn a second time over the first occurrence until a reload. Under the same key, the occurrence of the expanded REPORT replaces it, and the open preview keeps its event. Hiding masters in the grid instead would reach every path that writes into the store (local updates after an edit, `getEvent` of the search), a wider change than the lookup at fault.
+- Scope: `common/src/features/Calendars/services/getEventByUidAsync.ts` (packages `common`, `apps/private`, `apps/public`).
+
+## 2026-12-01, [UI] A pale calendar color is darkened keeping its hue
+
+- Decision: on a light background, a calendar color with less than 3:1 contrast to the background is shown, in the calendar checkboxes and the borders of the outlined event chips, as the same hue with a saturation of at least 55 % and the lightness lowered just until it reaches 3:1, instead of its dark pair (the color darkened by 60 %). Where the calendar color is text, the titles and start times of the outlined event chips and of the booking link chips, the same rule targets 4.5:1, and on a dark background the color is lightened to 4.5:1 instead of 3:1. A gray stays gray, and the five default colors keep their hand-picked dark pair.
+- Decided by: Camille Moussu, after a user report that the shared calendars could no longer be told apart by their checkbox since [#1851](https://github.com/linagora/twake-calendar-frontend/pull/1851); the text target follows the review of [#2255](https://github.com/linagora/twake-calendar-frontend/pull/2255).
+- Why: darkening by 60 % gives about 7:1 where a UI component needs 3:1 (WCAG 1.4.11), and turns every pastel into a near-identical gray-brown. Lowering the lightness only as far as needed, with enough saturation, keeps each calendar recognizable and accessible. Text needs 4.5:1 (WCAG 1.4.3), so the same color stopping at 3:1 would make the titles harder to read than before.
+- Scope: `getBestColor` and `common/src/utils/colorContrast.ts` of `common`, calendar list of `apps/private`, event chips and booking link chips of `common`.
+
+## 2026-12-02, [Tech] A stored VTIMEZONE too costly to expand reads as UTC
+
+- Decision: before a custom VTIMEZONE of a calendar object is given to ical.js (`withStoredTimezones`), the changes of offset it expands to are estimated up to the year 2200 (`vtimezoneExpansionCost`): one per observance without RRULE, one per RDATE value, and for each RRULE an upper bound of its occurrences from its DTSTART, bounded by UNTIL and COUNT. Only the shape of the rules of real zones is priced: FREQ=YEARLY, with no BY part or with BYMONTH and BYMONTHDAY or BYDAY, that selects a day in at least one of the 14 kinds of year, with distinct values in each of these parts, each in its domain (BYMONTH 1 to 12, BYMONTHDAY ±1 to ±31, BYDAY a weekday alone or ranked ±1 to ±5), and a COUNT, when present, that is a positive integer. Any other rule, an RRULE without DTSTART, or one that cannot be read, costs Infinity (2026-12-03: ical.js steps through candidates until one passes the BY parts, with no bound, so a daily rule whose days never come, BYMONTH=2;BYMONTHDAY=30, hung the tab whatever its COUNT, and an impossible yearly one took seconds; the occurrences of a rule do not bound the steps of ical.js; a jCal object is read as written, so repeated or impossible values in these parts multiplied the search for a day, and a negative COUNT made a rule pay for another). The zones of one object share a budget of 20,000 changes; a zone that does not fit is not registered, so its TZID reads as UTC, like a zone ical.js cannot expand. Reading an instant expands the zone up to 2200 at most, and an instant after that reads with the offsets of 2200.
+- Decided by: claude, applying the remediation of the twake-qa security review of 2026-12-02 (SEV-1, [#2257](https://github.com/linagora/twake-calendar-frontend/issues/2257)); to be confirmed in the review of the pull request.
+- Why: the organizer of an invitation writes its VTIMEZONEs, and ical.js expands their rules on the main thread with no limit: `FREQ=SECONDLY` from 1601 hung, then crashed, the tab of each attendee who opened the event. A zone of Outlook (two yearly observances from 1601) costs about 1,200 changes; ical.js expands about 50,000 a second, so the budget bounds the work at well under a second.
+- Scope: `common/src/utils/timezone.ts`, `common/src/utils/vtimezoneExpansionCost.ts`, every reader of a stored event in `common`, `apps/private` and `apps/public`.
+  
+## 2026-12-02, [Product] Settings link to application accounts
+
+- Decision: the Settings tab shows a "Use your calendar in other apps" section, under "Calendar and events", when the platform enables `settings.applicative-accounts.enabled`. "Connect an app" opens in a new tab the page set by `settings.applicative-accounts.url`, or else the creation page of Settings (`#/app-accounts/new`). "Copy CalDAV address" copies `DAV_BASE_URL`, the bare host the user guide gives. The section does not depend on the home banner of the mockup ("Your calendar on your phone"), which is a decision of its own.
+- Decided by: Julien Ficheux, in the plan of task 13 of [linagora/cozy-settings#925](https://github.com/linagora/cozy-settings/issues/925); the banner is its sub-task 13.1.
+- Why: the section needs no product decision, while the banner depends on its dismissal rules (what "Later" and the close button do, per device or per account).
+- Scope: desktop and mobile, settings page (`common/src/features/Settings`).
+
+## 2026-12-01, [UI] The event dialogs keep the footer spacing of `ResponsiveDialog`
+
+- Decision: the update and personal settings dialogs of an event no longer add their own side padding to the footer (`dialogPaddingStyles`, removed): like the creation dialog, their buttons line up with the edges of the fields, 32px from the dialog edges on desktop and 16px on mobile.
+- Decided by: claude, fix of [#2250](https://github.com/linagora/twake-calendar-frontend/issues/2250); to be confirmed in the review of the pull request.
+- Why: twake-mui already gives `DialogActions` a 32px side margin, and the padding added on top put the buttons 64px from the edges, inside the column of the fields.
+- Scope: `common/src/features/Events/EventUpdateModal.tsx` and `EventSettingsUpdateModal.tsx`.
+## 2026-12-01, [UX] The desktop booking page header does not write the host name
+
+- Decision: point 1 of [#1832](https://github.com/linagora/twake-calendar-frontend/issues/1832) is not applied. The desktop header of the public booking page keeps the host's avatar alone, with the name in its tooltip; the name shows in the dialog once a slot is picked. The labels and validation timing of the booking form are applied.
+- Decided by: Camille Moussu, 2026-12-01.
+- Why: not stated.
+- Scope: `apps/public/src/components/Booking/BookingHeader/BookingHeaderDesktop.tsx`.
+  
+## 2026-12-04, [Fix] A link to a recurring event keeps its series rule
+
+- Decision: while the preview opened by `/events/:uid` shows that event, the event is read again in full (`getEvent`) whenever the store holds it without its series rule or its original zone (`needsFullRead`, shared with the click in the grid), once per store object; it stops when the preview closes or shows another event. The week load keeps replacing the stored occurrence, as before.
+- Decided by: claude, fix of DEEP-12 failing on [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269); to be confirmed in the review of the pull request.
+- Why: the week load (expanded REPORT, no RRULE) may land after the UID lookup and replace the occurrence: the « Recurrent Event » row showed, then went away.
+- Scope: `common/src/components/Calendar/hooks/useOpenEventFromUrl.ts`, `common/src/features/Calendars/utils/needsFullRead.ts`.
+
+## 2026-12-03, [Product] Intent PICK io.cozy.calendar.events: the choice of an event
+
+- Decision: Twake Calendar serves `PICK io.cozy.calendar.events` (no data needed): the page lists the events of the user that are not over (one running counts), soonest first, a series once at its next occurrence, no cancelled event or occurrence, with a search field and a close button. Choosing one reads the stored event again by its UID and answers the result of `CREATE` for its master (`uid`, `start`, `end` are the master's) plus `recurrence`: null for a one-off event, else `{ rrule, exdates, overrides: [{ recurrenceId, start, end, cancelled }] }`, `rrule` is the rule as stored (every part, BYSETPOS and BYMONTHDAY included, UNTIL as RFC 5545 writes it), `exdates` and `overrides` are local times `YYYY-MM-DDTHH:mm:ss` of `timeZone` (`YYYY-MM-DD` for an all-day series), an EXDATE read in the TZID it was stored with. An all-day event answers `start` and `end` as `CREATE` does: midnight UTC, ISO date-time. Closing cancels the intent. Nothing is written to the server. `CREATE` and `OPEN` are unchanged; `recurrence` in the result of `CREATE` is not added here.
+- Asked by: Clément Guyon (Twake Chat), 2026-12-03: pick an event already in the calendar, one-off or recurring, to send it to a room or associate it with it.
+- Why: Twake Chat shares a meeting that already exists, and needs the rule of a series to say « Every Monday » and to show its next occurrence.
+- Scope: `common/src/features/intents/` (pickEventIntent.ts, PickEventIntentPage.tsx, IntentPage routing by action), `intents.pick.title` in every locale.
+- Look (2026-12-03, asked by Clément Guyon): the events are grouped under a sticky day heading (Today, Tomorrow, else weekday and date); a row has the calendar color bar, the title on two lines at most, the hours, « Recurring » for a series, « Now » for a running event and the place; the title and the search stay in view and only the list scrolls (at most 440 px, so the frame stays bounded).
+
+## 2026-12-03, [Product] Intent PICK: what the list offers and how it fails
+
+- Decision: the list reads the calendars the user owns (no shared, delegated or resource calendar) over the next 3 months from the start of today; the search keeps the events whose title contains the text, in any case, in the loaded list only. The page shows a loader while the events load, a message (`role="status"`) when there is no event or no match, and an error (`role="alert"`) when the list cannot be read. A chosen event that cannot be read again, or whose master is cancelled, shows an error and answers nothing; the user may choose another or close. While one choice is read, the other choices do nothing and the list is marked busy (`aria-busy`). A user invited to one occurrence only, with no stored master, gets the same error: that limit stays. The close after a failure cancels the intent: the client is never failed behind the user's back.
+- Proposed by: Twake Chat team (branch feat/pick-event-intent), to be confirmed by the maintainers of Twake Calendar.
+- Why: the client needs a bounded list; the rules on which calendars and how far were not stated.
+- Scope: `common/src/features/intents/pickEventIntent.ts`, PickEventIntentPage.
+  
+## 2026-12-04, [Fix] PICK filters its list again at each choice
+
+- Decision: choosing a row filters the list again with the clock of the click. A one-off event over by then is not read nor answered, and its row goes; a series whose shown occurrence is over still answers its master, and the list shows its next occurrence. No timer refreshes the list while nobody clicks.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list was filtered once, at load; the PICK list holds events that are not over.
+- Scope: `common/src/features/intents/pick/useComingEvents.ts`, `common/src/features/intents/pick/usePick.ts`.
+  
+## 2026-12-04, [Fix] PICK looks a UID up in every own calendar
+
+- Decision: the pick reads the event by its UID across the user's own calendars, as `/events/:uid` does; the calendar of the chosen row is not passed.
+- Decided by: Clément Guyon, 2026-12-04, review of [#2269](https://github.com/linagora/twake-calendar-frontend/pull/2269) (CodeRabbit).
+- Why: the list shows own calendars only, all in the user's home, and one UID in two own calendars is not a case the app creates. Choosing the copy of one calendar means changing how the lookup picks among its items, which the `/events/:uid` link shares.
+- Scope: `common/src/features/intents/pick/usePick.ts`.
+  
+## 2026-12-04, [UX] The visibility setting of a calendar names the calendar, not its new events
+
+- Decision: in the Settings tab of a calendar, the visibility setting reads « Who can see this calendar: » (`calendar.newEventsVisibility`, key kept) and its buttons « Everyone » / « Private » (new keys `calendar.visibilityAll` and `calendar.visibilityPrivate`), translated in every locale, instead of « New events created will be visible to: » « All » / « You ». `common.all` and `common.you` stay in the locales.
+- Decided by: Zoé Bellot, 2026-12-04, « Private » after the review of the pull request.
+- Why: the setting gives or removes `{DAV:}read` on the whole calendar, so the events already in it change visibility too; the old label let users think only the next events would. « Private » rather than « Only you »: it removes only the public right; the people the calendar is shared with and the members of a team keep their access (review of [#2273](https://github.com/linagora/twake-calendar-frontend/pull/2273)).
+- Scope: `common/src/components/Calendar/SettingsTab.tsx`, `common/src/locales/*.json`. Related: [#434](https://github.com/linagora/twake-calendar-frontend/issues/434), on the state of the same buttons.
+
+## 2026-12-04, [Infra] No request of the application sends the URL of its page, nor 404s on `appList.js`
+
+- Decision: the nginx of both images answers the pages with `Referrer-Policy: no-referrer`; answers `/appList.js` with an empty 204 when the deployment mounts none (the app grid then shows no app), never cached; and does not log a missing static asset (`log_not_found off`). The public app no longer loads `appList.js`: it has no app grid, and its e2e image no longer mounts one.
+- Asked by: the security review of twake-qa, 2026-12-04, [#2281](https://github.com/linagora/twake-calendar-frontend/issues/2281).
+- Why: the URL of a page carries bearer credentials (participation JWT, booking confirmation token, OIDC code and state). The masking of 2026-09-25 covers the access log only; the `/appList.js` 404 that every page load made wrote the raw Referer, so these tokens, to the error log, which the image sends to stderr. `no-referrer` rather than `same-origin`: any same-origin error would log it again, and no server the page calls reads the Referer header (the `referrer` of the side service is a query parameter).
+- Scope: `nginx.conf`, `apps/public/index.html`, `e2e/docker/Dockerfile.public`.
+
+## 2026-12-04, [Tech] Secrets are drawn from the Web Crypto API, Math.random is banned
+
+- Decision: every random value of the frontend, meeting codes first, comes from `crypto.getRandomValues` (or `crypto.randomUUID`); the letters of a meeting code are drawn by rejection sampling so that each is equally likely. The lint config forbids `Math.random` (`no-restricted-properties`) in `apps` and `common`, tests included.
+- Asked by: twake-qa security code review, finding SEV-1 of 2026-12-04 ([#2277](https://github.com/linagora/twake-calendar-frontend/issues/2277)). Design: proposal in the issue, to be confirmed by the maintainers in the review.
+- Why: the code of a Meet room is the only secret that guards it, and V8's `Math.random` (xorshift128+) can be predicted from a few codes of the same tab; an attendee could then compute the rooms of the organizer's other meetings. A lint rule keeps the predictable generator from coming back.
+- Scope: `common/src/utils/videoConferenceUtils.ts`, `rstack.config.mjs`.
+
+## 2026-11-27, [Architecture] The intents page is its own app, `apps/intents`
+
+- Decision: the cozy-stack intents page is its own workspace, `apps/intents` (entry, `rsbuild.config.ts`, `IntentsApp`), built apart from the calendar as `apps/public` is. Its build goes into the image of the calendar under `/intents` (`assetPrefix` `/intents/`): nginx and the dev server serve its `index.html` for `/intents` and every path under it, the calendar for the rest, so the `href` `/intents` of the manifest does not change and no new image or route is deployed. The calendar never imports `IntentsApp`, and the intents app never imports `App`. (2026-12-07: first a second entry of `apps/private`; moved to `apps/intents` after the review of The Manh Le and Eriikah on PR #2240.)
+- Decided by: Quentin (Crash--) suggestion in the Twake Calendar room 2026-11-26 after The Manh Le's question; `apps/intents` asked by The Manh Le, seconded by Eriikah, on PR #2240 (2026-11-30)
+- Why: with one entry, every opening of the calendar loaded the intents app (cozy-interapp and its client) and the intents page loaded the whole calendar; a workspace of its own keeps each page to its own code and its own build.
+- Scope: `apps/intents`, `apps/private` (entry, Dockerfile), `nginx.conf`.

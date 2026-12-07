@@ -105,7 +105,12 @@ export function useEventPreviewState(
   const user = useAppSelector(state => state.user.userData)
 
   const calendar = tempEvent ? calendars.templist[calId] : calendars.list[calId]
-  const event = calendar?.events[eventId]
+  // only an own key is an event: an inherited name such as `__proto__`, which
+  // a search result can carry, would read Object.prototype (#2276)
+  const event =
+    calendar?.events && Object.hasOwn(calendar.events, eventId)
+      ? calendar.events[eventId]
+      : undefined
 
   const [calendarid, setCalendarid] = useState<string>(calendar?.id ?? '')
 
@@ -188,7 +193,8 @@ export function useEventPreviewState(
             cal.delegated &&
             cal.access?.write &&
             cal.owner?.emails?.some(e => e.toLowerCase() === organizerEmail) &&
-            cal.events[eventId] !== undefined &&
+            cal.events &&
+            Object.hasOwn(cal.events, eventId) &&
             !isMaskedClassification(cal.events[eventId].class)
         )
       : undefined

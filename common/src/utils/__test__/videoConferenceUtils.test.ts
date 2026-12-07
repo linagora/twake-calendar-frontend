@@ -12,6 +12,13 @@ const mockWindow = {
 // @ts-expect-error :  Mock window object for Node.js environment
 global.window = mockWindow
 
+const fillFirstByte =
+  (nextByte: () => number) =>
+  <T extends ArrayBufferView>(array: T): T => {
+    new Uint8Array(array.buffer, array.byteOffset, 1)[0] = nextByte()
+    return array
+  }
+
 describe('videoConferenceUtils', () => {
   describe('generateMeetingId', () => {
     it('should generate meeting ID in correct format', () => {
@@ -23,6 +30,31 @@ describe('videoConferenceUtils', () => {
       const id1 = generateMeetingId()
       const id2 = generateMeetingId()
       expect(id1).not.toBe(id2)
+    })
+
+    it('should draw its letters from crypto.getRandomValues', () => {
+      const randomSpy = vi.spyOn(Math, 'random')
+      const cryptoSpy = vi
+        .spyOn(crypto, 'getRandomValues')
+        .mockImplementation(fillFirstByte(() => 1))
+
+      expect(generateMeetingId()).toBe('bbb-bbbb-bbb')
+      expect(cryptoSpy).toHaveBeenCalledTimes(10)
+      expect(randomSpy).not.toHaveBeenCalled()
+
+      cryptoSpy.mockRestore()
+      randomSpy.mockRestore()
+    })
+
+    it('should redraw the bytes that would bias the letters', () => {
+      const bytes = [234, 255, 25]
+      const cryptoSpy = vi
+        .spyOn(crypto, 'getRandomValues')
+        .mockImplementation(fillFirstByte(() => bytes.shift() ?? 0))
+
+      expect(generateMeetingId()).toBe('zaa-aaaa-aaa')
+
+      cryptoSpy.mockRestore()
     })
   })
 

@@ -134,19 +134,17 @@ interface ResponsiveDialogProps extends Omit<
 interface DragContextValue {
   isDraggable: boolean
   isExpanded: boolean
-  open: boolean
 }
 
 const DragContext = React.createContext<DragContextValue>({
   isDraggable: false,
-  isExpanded: false,
-  open: false
+  isExpanded: false
 })
 
 // Stable module-level component — never recreated, so MUI never unmounts the Paper.
 const DraggablePaper = React.forwardRef<HTMLDivElement, PaperProps>(
   function DraggablePaper(props, forwardedRef) {
-    const { isDraggable, isExpanded, open } = useContext(DragContext)
+    const { isDraggable, isExpanded } = useContext(DragContext)
     const pos = React.useRef({ x: 0, y: 0 })
     const origin = React.useRef<{ mx: number; my: number } | null>(null)
     const el = React.useRef<HTMLDivElement>(null)
@@ -154,14 +152,16 @@ const DraggablePaper = React.forwardRef<HTMLDivElement, PaperProps>(
     // Merge MUI's forwarded ref (needed for Dialog transitions) with local ref.
     React.useImperativeHandle(forwardedRef, () => el.current as HTMLDivElement)
 
-    // Reset transform when entering expanded mode or closing so the dialog re-centres.
+    // Reset transform when entering expanded mode so the dialog re-centres.
+    // A closing dialog keeps its place while it fades out: the paper unmounts
+    // once closed, and opens again at its initial position.
     React.useEffect(() => {
-      if (isExpanded || !open) {
+      if (isExpanded) {
         pos.current = { x: 0, y: 0 }
         origin.current = null
         if (el.current) el.current.style.transform = ''
       }
-    }, [isExpanded, open])
+    }, [isExpanded])
 
     const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
       if (!isDraggable) return
@@ -259,8 +259,8 @@ function ResponsiveDialog({
   const isDraggable = draggable && !isMobile && !isExpanded
 
   const dragContextValue = useMemo<DragContextValue>(
-    () => ({ isDraggable, isExpanded, open }),
-    [isDraggable, isExpanded, open]
+    () => ({ isDraggable, isExpanded }),
+    [isDraggable, isExpanded]
   )
 
   const position = useDynamicPosition({
@@ -292,7 +292,15 @@ function ResponsiveDialog({
     }
   }, [open, position, lockedPosition])
 
-  const isDynamic = !isExpanded && !isMobile && Boolean(dynamicPositioning)
+  const wantsDynamic = !isExpanded && !isMobile && Boolean(dynamicPositioning)
+  // Some callers close the dialog by clearing its anchor, which also turns
+  // the dynamic positioning off: a closing dialog keeps the layout it had
+  // open, instead of fading out from the centre of the screen.
+  const [openedDynamic, setOpenedDynamic] = useState(wantsDynamic)
+  if (open && openedDynamic !== wantsDynamic) {
+    setOpenedDynamic(wantsDynamic)
+  }
+  const isDynamic = open ? wantsDynamic : openedDynamic
   const anchoredPosition = isDynamic ? lockedPosition : null
   const isPendingPosition = isDynamic && !anchoredPosition
   const hideBackdrop = isExpanded || isPendingPosition

@@ -20,7 +20,7 @@ export const ConfirmDiscardChangesDialog: React.FC<
 > = ({ open, onCancel, onConfirm }) => {
   const { t } = useI18n()
   return (
-    <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={onCancel} maxWidth="xs">
       <DialogTitle>{t('editModeDialog.discardChanges.title')}</DialogTitle>
       <DialogContent>
         <Typography>{t('editModeDialog.discardChanges.body')}</Typography>

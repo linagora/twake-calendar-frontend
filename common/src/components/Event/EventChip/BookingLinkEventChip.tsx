@@ -12,6 +12,7 @@ import {
   useCompactMode,
   useSchemeBackground
 } from './EventChipUtils'
+import { MIN_TEXT_CONTRAST } from '@common/utils/colorContrast'
 import { defaultColors } from '@common/utils/defaultColors'
 import { getAccessiblePair } from '@common/utils/getAccessiblePair'
 import { useTheme } from '@mui/material'
@@ -61,7 +62,9 @@ export const BaseBookingLinkChip: React.FC<BaseBookingLinkChipProps> = ({
   // Style calculation - booking links are always treated as BOOKING
   const cardStyle = getCardStyle(bestColor, data.durationMinutes, 'BOOKING')
 
-  const titleStyle = getTitleStyle(bestColor)
+  const titleStyle = getTitleStyle(
+    getBestColor(colors, paperBackground, MIN_TEXT_CONTRAST)
+  )
 
   const statusIcon =
     data.active === false ? (

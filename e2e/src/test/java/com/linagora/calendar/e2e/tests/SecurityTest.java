@@ -2,10 +2,17 @@ package com.linagora.calendar.e2e.tests;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +26,7 @@ import com.linagora.calendar.e2e.docker.BrowserLog;
 import com.linagora.calendar.e2e.docker.E2EClock;
 import com.linagora.calendar.e2e.docker.E2ESessions;
 import com.linagora.calendar.e2e.docker.RuntimeConfig;
+import com.linagora.calendar.e2e.docker.TwakeCalendarStack;
 import com.linagora.calendar.e2e.pages.CalendarPage;
 import com.linagora.calendar.e2e.pages.LoginPage;
 import com.microsoft.playwright.Frame;
@@ -26,6 +34,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 /** What one account must not be able to reach, and what the page must never execute. */
@@ -293,5 +302,42 @@ class SecurityTest extends TwakeCalendarE2ETest {
             .isZero();
         assertThat(page.locator("[aria-label='planted']").count()).isZero();
         assertThat(page.getByText("Linked text").count()).as("the text itself stays").isPositive();
+    }
+
+    @Test
+    @DisplayName("SEC-17 (#2281) The tokens of a public URL never reach the logs of the public frontend")
+    void theTokensOfAPublicUrlStayOutOfTheLogs(Page page, TwakeCalendarStack stack) throws Exception {
+        String token = "e2e-leak-" + UUID.randomUUID();
+        String invitation = "http://public/excal?jwt=" + token + "&action=ACCEPTED";
+
+        page.navigate(invitation);
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+        assertThat(requestAMissingChunk(stack, invitation))
+            .as("a chunk of a previous build, requested after a redeploy")
+            .isEqualTo(404);
+        page.navigate("http://public/booking/confirmed/" + token);
+        page.waitForLoadState(LoadState.NETWORKIDLE);
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+            assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
+                .as("the access log records the last page, masked")
+                .contains("GET /booking/confirmed/[Filtered]"));
+        assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
+            .as("the container logs reach the operator, the log collector and its index")
+            .doesNotContain(token);
+    }
+
+    /**
+     * Asked outside the browser, with the full page URL as Referer: the page itself sends no
+     * Referer any more, and the error log must stay clean even for a client that does.
+     */
+    private static int requestAMissingChunk(TwakeCalendarStack stack, String referer)
+        throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(
+                URI.create(stack.url(TwakeCalendarStack.Service.PUBLIC, "http") + "/static/js/gone.0123abcd.js"))
+            .header("Referer", referer)
+            .GET()
+            .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 }

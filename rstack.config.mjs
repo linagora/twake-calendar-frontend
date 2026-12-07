@@ -9,7 +9,16 @@ define.lint(lint => [
   {
     rules: {
       'import/order': 'off',
-      'no-console': ['warn', { allow: ['info', 'warn', 'error'] }]
+      'no-console': ['warn', { allow: ['info', 'warn', 'error'] }],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message:
+            'Math.random is predictable: use crypto.getRandomValues or crypto.randomUUID.'
+        }
+      ]
     }
   },
   {

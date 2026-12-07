@@ -34,7 +34,9 @@
     "import_to": "Importar a",
     "new_calendar": "Nuevo calendario",
     "color": "Color",
-    "newEventsVisibility": "Los nuevos eventos creados serán visibles para:",
+    "newEventsVisibility": "Quién puede ver este calendario:",
+    "visibilityAll": "Todos",
+    "visibilityPrivate": "Privado",
     "browseOtherCalendars": "Explorar otros calendarios",
     "noPublicCalendarsFor": "No hay calendarios públicos disponibles para %{name}",
     "noMoreCalendarsFor": "No hay más calendarios para %{name}",
@@ -431,6 +433,11 @@
     "displayWeekNumbersUpdateError": "No se ha podido actualizar la visualización del número de semana",
     "sync.empty": "Los ajustes de sincronización estarán disponibles próximamente",
     "calAndEvent": "Calendario y eventos",
+    "otherApps": {
+      "title": "Usar tu calendario en otras aplicaciones",
+      "description": "Sincroniza tus eventos con Apple Calendar, Google Calendar, Outlook o Thunderbird en tu teléfono o tu ordenador.",
+      "connect": "Conectar una aplicación"
+    },
     "showDeclinedEvent": "Mostrar los eventos rechazados",
     "hideDeclinedEventsUpdateError": "No se ha podido actualizar la ocultación de los eventos rechazados.",
     "back": "Volver al calendario",
@@ -774,9 +781,17 @@
     "calendarUnavailable": "Este calendario no está disponible. Es posible que no seas miembro."
   },
   "intents": {
+    "pick": {
+      "title": "Elegir un evento",
+      "tomorrow": "Mañana",
+      "now": "Ahora",
+      "recurring": "Periódico",
+      "videoConference": "Videoconferencia"
+    },
+    "replyNotSent": "Este evento ha cambiado desde que se compartió: su respuesta no se ha enviado. Elíjala a continuación.",
     "unavailable": {
       "title": "Twake Calendar no se puede abrir aquí",
-      "description": "Abra Twake Calendar para crear su evento."
+      "description": "Abra Twake Calendar para continuar."
     },
     "forbidden": {
       "title": "Twake Calendar no está autorizado a responder aquí",
@@ -795,12 +810,12 @@
       "description": "Esta aplicación ha pedido a Twake Calendar algo que no ofrece."
     },
     "invalidData": {
-      "title": "Este evento no se puede crear",
-      "description": "Esta aplicación ha enviado un evento que Twake Calendar no puede leer."
+      "title": "Twake Calendar no puede leer este evento",
+      "description": "Esta aplicación ha enviado los datos de un evento en un formato que Twake Calendar no conoce."
     },
     "untrustedFrame": {
       "title": "Twake Calendar no se puede abrir en esta página",
-      "description": "Otra página muestra esta aplicación: abra Twake Calendar directamente para crear su evento."
+      "description": "Otra página muestra esta aplicación: abra Twake Calendar directamente para continuar."
     }
   }
 }

@@ -13,6 +13,11 @@ import {
   findTimezoneAlias,
   findTimezoneData
 } from './timezoneLookup'
+import {
+  MAX_COVERAGE_YEAR,
+  MAX_EXPANSION_COST,
+  vtimezoneExpansionCost
+} from './vtimezoneExpansionCost'
 
 export const browserDefaultTimeZone =
   Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -118,9 +123,17 @@ function vtimezoneTzid([, props]: VCalComponent): string | undefined {
   return typeof tzid === 'string' && tzid ? tzid : undefined
 }
 
-function toIcalTimezone(vtimezone: VCalComponent): ICAL.Timezone | undefined {
+function toIcalComponent(vtimezone: VCalComponent): ICAL.Component | undefined {
   try {
-    const zone = new ICAL.Timezone(new ICAL.Component(vtimezone as unknown[]))
+    return new ICAL.Component(vtimezone as unknown[])
+  } catch {
+    return undefined
+  }
+}
+
+function toIcalTimezone(component: ICAL.Component): ICAL.Timezone | undefined {
+  try {
+    const zone = new ICAL.Timezone(component)
     // ical.js only reads the observances on first use: a zone it cannot expand
     // is not registered, and reads like a TZID without a VTIMEZONE
     zone.utcOffset(ICAL.Time.fromJSDate(new Date(), true))
@@ -140,18 +153,31 @@ function hasMomentZone(tzid: string): boolean {
   return isMomentZone(tzid) || isMomentZone(resolveTimezone(tzid))
 }
 
-// The TZID registered for the VTIMEZONE, if it is a custom one
-function registerCustomTimezone(vtimezone: VCalComponent): string[] {
-  const tzid = vtimezoneTzid(vtimezone)
-  if (!tzid || hasMomentZone(tzid) || ICAL.TimezoneService.has(tzid)) {
-    return []
-  }
-  const zone = toIcalTimezone(vtimezone)
-  if (!zone) {
-    return []
-  }
-  ICAL.TimezoneService.register(zone, tzid)
-  return [tzid]
+const isCustomTzid = (tzid: string | undefined): tzid is string =>
+  tzid !== undefined && !hasMomentZone(tzid) && !ICAL.TimezoneService.has(tzid)
+
+/**
+ * The TZIDs registered for the custom VTIMEZONEs of a calendar object. The
+ * organizer of an invitation writes them, and ical.js expands their rules with
+ * no bound: a zone whose expansion exceeds what is left of the budget of the
+ * object (a rule that is not yearly, one whose days never come, a yearly one
+ * from year 1...) is not registered, and
+ * reads like a TZID without a VTIMEZONE.
+ */
+function registerCustomTimezones(vtimezones: VCalComponent[]): string[] {
+  let remainingCost = MAX_EXPANSION_COST
+  return vtimezones.flatMap(vtimezone => {
+    const tzid = vtimezoneTzid(vtimezone)
+    const component = toIcalComponent(vtimezone)
+    if (!isCustomTzid(tzid) || !component) return []
+    const cost = vtimezoneExpansionCost(component)
+    if (cost > remainingCost) return []
+    remainingCost -= cost
+    const zone = toIcalTimezone(component)
+    if (!zone) return []
+    ICAL.TimezoneService.register(zone, tzid)
+    return [tzid]
+  })
 }
 
 /**
@@ -166,7 +192,7 @@ export function withStoredTimezones<T>(
   vtimezones: VCalComponent[],
   fn: () => T
 ): T {
-  const registered = vtimezones.flatMap(registerCustomTimezone)
+  const registered = registerCustomTimezones(vtimezones)
   try {
     return fn()
   } finally {
@@ -239,7 +265,10 @@ function expandedOffsetAtInstant(
   if (zone === ICAL.Timezone.utcTimezone) return 0
   const internals = zoneInternals(zone)
   if (!internals) return publicOffsetAtInstant(zone, instantMs)
-  internals._ensureCoverage(new Date(instantMs).getUTCFullYear() + 1)
+  // The cost of the zone was checked up to MAX_COVERAGE_YEAR only
+  internals._ensureCoverage(
+    Math.min(MAX_COVERAGE_YEAR, new Date(instantMs).getUTCFullYear() + 1)
+  )
   const changes = internals.changes
   if (!changes.length) return 0
   // The last change at or before the instant (the changes are sorted)

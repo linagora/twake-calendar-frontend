@@ -34,7 +34,9 @@
     "import_to": "Импортировать в",
     "new_calendar": "Новый календарь",
     "color": "Цвет",
-    "newEventsVisibility": "Новые события будут видны:",
+    "newEventsVisibility": "Кто может видеть этот календарь:",
+    "visibilityAll": "Все",
+    "visibilityPrivate": "Приватный",
     "browseOtherCalendars": "Просмотреть другие календари",
     "noPublicCalendarsFor": "Нет общедоступных календарей для %{name}",
     "noMoreCalendarsFor": "Других календарей для %{name} нет",
@@ -431,6 +433,11 @@
     "displayWeekNumbersUpdateError": "Не удалось обновить отображение номера недели",
     "sync.empty": "Настройки синхронизации скоро появятся",
     "calAndEvent": "Календарь и мероприятия",
+    "otherApps": {
+      "title": "Используйте календарь в других приложениях",
+      "description": "Синхронизируйте события с Apple Calendar, Google Календарём, Outlook или Thunderbird на телефоне или компьютере.",
+      "connect": "Подключить приложение"
+    },
     "showDeclinedEvent": "Показать отклонённые мероприятия",
     "hideDeclinedEventsUpdateError": "Не удалось обновить скрытие отклонённых событий.",
     "back": "Вернуться к календарю",
@@ -776,9 +783,17 @@
     "calendarUnavailable": "Этот календарь недоступен. Возможно, вы не являетесь его участником."
   },
   "intents": {
+    "pick": {
+      "title": "Выберите событие",
+      "tomorrow": "Завтра",
+      "now": "Сейчас",
+      "recurring": "Повторяется",
+      "videoConference": "Видеоконференция"
+    },
+    "replyNotSent": "Это событие изменилось после того, как им поделились: ваш ответ не был отправлен. Выберите его ниже.",
     "unavailable": {
       "title": "Twake Calendar не может открыться здесь",
-      "description": "Откройте Twake Calendar, чтобы создать событие."
+      "description": "Откройте Twake Calendar, чтобы продолжить."
     },
     "forbidden": {
       "title": "Twake Calendar не может отвечать здесь",
@@ -797,12 +812,12 @@
       "description": "Это приложение запросило у Twake Calendar действие, которое он не поддерживает."
     },
     "invalidData": {
-      "title": "Не удаётся создать это событие",
-      "description": "Это приложение отправило событие, которое Twake Calendar не может прочитать."
+      "title": "Twake Calendar не может прочитать это событие",
+      "description": "Это приложение отправило данные события в формате, который Twake Calendar не знает."
     },
     "untrustedFrame": {
       "title": "Twake Calendar не может открыться на этой странице",
-      "description": "Это приложение показано на другой странице: откройте Twake Calendar напрямую, чтобы создать событие."
+      "description": "Это приложение показано на другой странице: откройте Twake Calendar напрямую, чтобы продолжить."
     }
   }
 }

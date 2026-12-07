@@ -34,7 +34,9 @@
     "import_to": "Nhập vào",
     "new_calendar": "Lịch mới",
     "color": "Màu",
-    "newEventsVisibility": "Sự kiện mới tạo sẽ hiển thị với:",
+    "newEventsVisibility": "Ai có thể xem lịch này:",
+    "visibilityAll": "Mọi người",
+    "visibilityPrivate": "Riêng tư",
     "browseOtherCalendars": "Xem các lịch khác",
     "noPublicCalendarsFor": "Không có lịch công khai cho %{name}",
     "noMoreCalendarsFor": "Không còn lịch nào cho %{name}",
@@ -431,6 +433,11 @@
     "displayWeekNumbersUpdateError": "Không cập nhật được cách hiển thị số tuần",
     "sync.empty": "Cài đặt đồng bộ sắp có",
     "calAndEvent": "Lịch và sự kiện",
+    "otherApps": {
+      "title": "Dùng lịch của bạn trong ứng dụng khác",
+      "description": "Đồng bộ sự kiện với Apple Calendar, Google Calendar, Outlook hoặc Thunderbird trên điện thoại hoặc máy tính.",
+      "connect": "Kết nối ứng dụng"
+    },
     "showDeclinedEvent": "Hiển thị các sự kiện đã từ chối",
     "hideDeclinedEventsUpdateError": "Không cập nhật được các sự kiện ẩn bị từ chối.",
     "back": "Quay lại lịch",
@@ -776,9 +783,17 @@
     "calendarUnavailable": "Lịch này không khả dụng. Có thể bạn không phải là thành viên của lịch."
   },
   "intents": {
+    "pick": {
+      "title": "Chọn một sự kiện",
+      "tomorrow": "Ngày mai",
+      "now": "Đang diễn ra",
+      "recurring": "Lặp lại",
+      "videoConference": "Hội nghị video"
+    },
+    "replyNotSent": "Sự kiện này đã thay đổi kể từ khi được chia sẻ: câu trả lời của bạn chưa được gửi. Hãy chọn lại ở bên dưới.",
     "unavailable": {
       "title": "Không thể mở Twake Calendar tại đây",
-      "description": "Hãy mở Twake Calendar để tạo sự kiện của bạn."
+      "description": "Hãy mở Twake Calendar để tiếp tục."
     },
     "forbidden": {
       "title": "Twake Calendar không được phép phản hồi tại đây",
@@ -797,12 +812,12 @@
       "description": "Ứng dụng này yêu cầu Twake Calendar một thao tác mà nó không hỗ trợ."
     },
     "invalidData": {
-      "title": "Không thể tạo sự kiện này",
-      "description": "Ứng dụng này đã gửi một sự kiện mà Twake Calendar không đọc được."
+      "title": "Twake Calendar không thể đọc sự kiện này",
+      "description": "Ứng dụng này đã gửi thông tin sự kiện ở định dạng mà Twake Calendar không nhận ra."
     },
     "untrustedFrame": {
       "title": "Không thể mở Twake Calendar trong trang này",
-      "description": "Một trang khác đang hiển thị ứng dụng này: hãy mở trực tiếp Twake Calendar để tạo sự kiện của bạn."
+      "description": "Một trang khác đang hiển thị ứng dụng này: hãy mở trực tiếp Twake Calendar để tiếp tục."
     }
   }
 }
