@@ -2,17 +2,17 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import * as Sentry from '@sentry/react'
-import '../index.styl'
-import { IntentsApp } from '../IntentsApp'
+import './index.styl'
+import { IntentsApp } from './IntentsApp'
 import { store } from '@common/app/store'
 import { initSentry } from '@common/app/sentry'
 import { configureAuth } from '@linagora/twake-oidc'
 import { intentsRedirectUri } from '@common/features/intents/intentPath'
 import { reportLoginRequired } from '@common/features/intents/loginRequired'
 
-// The entry of the intents page, its own entry of the bundler: nginx serves
-// it for /intents and every path under it, so the intents page never loads
-// the calendar and the calendar (../index.tsx) never loads the intents page.
+// The entry of the intents page, its own app (apps/intents): nginx serves it
+// for /intents and every path under it, so the intents page never loads the
+// calendar and the calendar (apps/private) never loads the intents page.
 // Another app of the Workplace (Twake Chat) frames it for a cozy-stack intent.
 
 // Null without a usable redirect URI: the intents page then says it failed

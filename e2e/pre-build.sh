@@ -3,7 +3,7 @@
 # Builds every docker image the e2e stack needs.
 # Run it from the e2e/ directory, before `mvn test`.
 #
-#   ./pre-build.sh                     # reuses apps/private/dist if present
+#   ./pre-build.sh                     # reuses apps/private/dist (and apps/intents/dist) if present
 #   SKIP_FRONTEND_BUILD=true ./pre-build.sh   # never runs npm
 #   FORCE_FRONTEND_BUILD=true ./pre-build.sh  # always rebuilds the SPA bundle
 #
@@ -40,6 +40,28 @@ else
   echo "Reusing existing apps/private/dist, built $(find "$REPO_DIR/apps/private/dist" -name 'index.html' -printf '%TY-%Tm-%Td %TH:%TM\n' 2>/dev/null || echo 'at an unknown time')"
   echo "    A stale bundle is the one way this suite can be green against code nobody ships:"
   echo "    CI always rebuilds. Use FORCE_FRONTEND_BUILD=true before trusting a green run."
+fi
+
+echo "==> Building the intents SPA bundle (copied into the private image, under /intents)"
+if [ "$FORCE_FRONTEND_BUILD" = "true" ] || [ ! -d "$REPO_DIR/apps/intents/dist" ]; then
+  if [ "$SKIP_FRONTEND_BUILD" = "true" ]; then
+    echo "apps/intents/dist is missing and SKIP_FRONTEND_BUILD=true. Aborting." >&2
+    exit 1
+  fi
+  NODE_MAJOR="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/')"
+  if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
+    (cd "$REPO_DIR" && [ -d node_modules ] || npm ci)
+    (cd "$REPO_DIR" && npm run build:intents)
+  else
+    docker run --rm \
+      --user "$(id -u):$(id -g)" \
+      -e HOME=/tmp \
+      -e npm_config_cache=/tmp/.npm \
+      -v "$REPO_DIR:/app" -w /app \
+      node:24 sh -c '[ -d node_modules ] || npm ci; npm run build:intents'
+  fi
+else
+  echo "Reusing existing apps/intents/dist"
 fi
 
 echo "==> Building the public SPA bundle"

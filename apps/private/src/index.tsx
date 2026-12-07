@@ -11,8 +11,8 @@ import { configureAuth } from '@linagora/twake-oidc'
 import { isEmbedPath } from '@common/features/Embed/embeddedCalendar'
 import { twakeSpace } from '@common/features/Embed/twakeSpace'
 
-// The entry of the calendar. The intents page (/intents) is another entry of
-// the bundler (./intents/index.tsx), so opening the calendar never loads it
+// The entry of the calendar. The intents page (/intents) is its own app,
+// apps/intents: opening the calendar never loads it
 
 initSentry()
 configureAuth({

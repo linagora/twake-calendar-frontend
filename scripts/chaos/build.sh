@@ -18,7 +18,7 @@ in_node() {  # in_node <command>: in the checkout, node:24 in docker
     -v "$REPO_DIR:/app" -w /app "${NODE_IMAGE:-node:24}" sh -c "$1"
 }
 
-# the bundle of an app (private / public), always rebuilt: a stale dist is code nobody ships (pre-build.sh's warning)
+# the bundle of an app (private / public / intents), always rebuilt: a stale dist is code nobody ships (pre-build.sh's warning)
 bundle() {
   echo "==> The $1 SPA bundle (npm run build:$1, node:24 in docker)"
   in_node "npm run build:$1"
@@ -36,6 +36,7 @@ if [ "$WEB_IMAGE" != "$BUILT_WEB_IMAGE" ]; then
   pull "$WEB_IMAGE"
 else
   bundle private
+  bundle intents # copied into the image of the private app, under /intents
   echo "==> Its image (apps/private/Dockerfile)"
   docker build --quiet -f "$REPO_DIR/apps/private/Dockerfile" --build-arg BUILD_VERSION=chaos -t "$BUILT_WEB_IMAGE" "$REPO_DIR"
 fi

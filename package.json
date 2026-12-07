@@ -51,9 +51,11 @@
   "scripts": {
     "start:private": "npm run start -w @calendar/private",
     "start:public": "npm run start -w @calendar/public",
-    "build": "npm run build:private && npm run build:public",
+    "start:intents": "npm run start -w @calendar/intents",
+    "build": "npm run build:private && npm run build:public && npm run build:intents",
     "build:private": "npm run build -w @calendar/private",
     "build:public": "npm run build -w @calendar/public",
+    "build:intents": "npm run build -w @calendar/intents",
     "serve:private": "npx serve -s apps/private/dist -l 5000",
     "serve:public": "npx serve -s apps/public/dist -l 5001",
     "test": "vitest run",

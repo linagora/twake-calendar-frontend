@@ -45,7 +45,7 @@ import {
 } from '@common/theme/makeCalendarOverrides'
 import { ColorSchemeSync } from '@common/features/Settings/ColorSchemeSync'
 import paletteData from '@common/theme/palette.json'
-import { AppI18n } from './AppI18n'
+import { AppI18n } from '@common/app/AppI18n'
 
 export default function App(): JSX.Element {
   const error = useAppSelector(state => state.user.error)

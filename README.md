@@ -92,11 +92,17 @@ To start the applications in development mode, use the following commands:
   ```
   Runs the public app on [http://localhost:5001](http://localhost:5001).
 
+- **Intents Application** (the cozy-stack intents page, see [Cozy-stack intents](#cozy-stack-intents)):
+  ```bash
+  npm run start:intents
+  ```
+  Runs the intents app on [http://localhost:5002](http://localhost:5002): `/intents` and every path under it show its page. The private app does not serve it.
+
 ### Production Build
 
 To build the applications for production, run:
 
-- **Build Both Apps**:
+- **Build All Apps**:
 
   ```bash
   npm run build
@@ -109,11 +115,17 @@ To build the applications for production, run:
   ```
 
 - **Build Public App Only**:
+
   ```bash
   npm run build:public
   ```
 
-The production bundles will be compiled to `apps/private/dist` and `apps/public/dist` respectively.
+- **Build Intents App Only**:
+  ```bash
+  npm run build:intents
+  ```
+
+The production bundles will be compiled to `apps/private/dist`, `apps/public/dist` and `apps/intents/dist` respectively. The image of the private app copies `apps/intents/dist` under `/intents`: build it before `docker build -f apps/private/Dockerfile`.
 
 ### Serving Locally
 
