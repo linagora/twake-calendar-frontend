@@ -86,6 +86,7 @@ export interface EventFormFieldsProps {
 
   /** Owned by the modal (controls dialog expand/collapse). */
   showMore: boolean
+  inIntentFrame?: boolean
 
   isOpen?: boolean
   typeOfAction?: 'solo' | 'all'

@@ -1,7 +1,10 @@
 import { useAppSelector } from '@common/app/hooks'
 import AttendeeSelector from '@common/components/Attendees/AttendeeSearch'
 import { useEventOrganizer } from '@common/features/Events/useEventOrganizer'
-import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
+import {
+  ResponsiveInputSizeContext,
+  useResponsiveInputSize
+} from '@common/hooks/useResponsiveInputSize'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import {
   EventFormContext,
@@ -13,7 +16,7 @@ import {
   resolveTimezone
 } from '@common/utils/timezone'
 import { TIMEZONES } from '@common/utils/timezone-data'
-import { TextField } from '@linagora/twake-mui'
+import { TextField, useMediaQuery } from '@linagora/twake-mui'
 import React, {
   forwardRef,
   useEffect,
@@ -120,6 +123,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
     const {
       initialValues,
       showMore,
+      inIntentFrame = false,
       isOpen = false,
       typeOfAction,
       isSpecific = false,
@@ -141,7 +145,10 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
 
     const { t } = useI18n()
     const { isTooSmall: isMobile } = useScreenSizeDetection()
-    const inputSize = useResponsiveInputSize()
+    // The intent frame can fit compact controls below the app's desktop breakpoint.
+    const fitsCompactLayout = useMediaQuery('(min-width: 550px)')
+    const compactInFrame = inIntentFrame && fitsCompactLayout
+    const inputSize = useResponsiveInputSize(compactInFrame ? false : undefined)
 
     const calList = useAppSelector(state => state.calendars.list)
     const userOrganizer = useAppSelector(state => state.user.organiserData)
@@ -254,7 +261,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
     const isExpanded = showMore && !isMobile
 
     return (
-      <React.Fragment>
+      <ResponsiveInputSizeContext.Provider value={inputSize}>
         <TitleField
           value={v.title}
           onChange={setTitle}
@@ -278,6 +285,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
           showRepeat={v.showRepeat}
           setShowRepeat={setShowRepeat}
           showMore={showMore}
+          compactInFrame={compactInFrame}
           timezoneList={timezoneList}
           typeOfAction={typeOfAction}
           onStartChange={onStartChange}
@@ -370,7 +378,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
           timezone={v.timezone}
           eventUid={eventId}
         />
-      </React.Fragment>
+      </ResponsiveInputSizeContext.Provider>
     )
   }
 )

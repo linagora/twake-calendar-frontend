@@ -344,6 +344,36 @@ describe('the new event Twake Chat asks for with a cozy-stack intent', () => {
   })
 
   describe('the form', () => {
+    it('opens the date and time controls from the compact summary', async () => {
+      openIntent()
+      await answerHandshake()
+      await findForm()
+
+      expect(screen.queryByTestId('start-date-input')).not.toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', { name: /doesn.t repeat/i })
+      )
+
+      expect(screen.getByText(t('event.form.dateTime'))).toBeVisible()
+      expect(screen.getByTestId('start-date-input')).toBeVisible()
+      expect(screen.getByTestId('start-time-input')).toBeVisible()
+      expect(screen.getByTestId('end-time-input')).toBeVisible()
+      expect(
+        screen.getByRole('checkbox', { name: t('event.form.allDay') })
+      ).toBeEnabled()
+      expect(
+        screen.getByRole('checkbox', { name: t('event.form.repeat') })
+      ).toBeEnabled()
+
+      expect(screen.queryByTestId('end-date-input')).not.toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole('button', { name: t('common.moreOptions') })
+      )
+      expect(screen.getByTestId('start-date-input')).toBeVisible()
+      expect(screen.getByTestId('end-date-input')).toBeVisible()
+      expect(screen.getByTestId('end-time-input')).toBeVisible()
+    })
+
     it('opens the create form with the attendees the client sends', async () => {
       openIntent()
       await answerHandshake()

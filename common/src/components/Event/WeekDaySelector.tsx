@@ -6,6 +6,7 @@ interface WeekDaySelectorProps {
   selectedDays: number[] // FullCalendar format: 0=Sun, 1=Mon...
   onChange: (days: number[]) => void
   disabled?: boolean
+  stacked?: boolean
 }
 
 export const FC_DAYS = [
@@ -64,11 +65,13 @@ const WeekDayStyle = (
 export const WeekDaySelector: React.FC<WeekDaySelectorProps> = ({
   selectedDays,
   onChange,
-  disabled
+  disabled,
+  stacked
 }) => {
   const { t } = useI18n()
 
   const { isTooSmall: isMobile } = useScreenSizeDetection()
+  const useStackedLayout = stacked ?? isMobile
 
   const getDayLabel = (ics: string, fullLabel: boolean): string => {
     const weekdayKey = fullLabel ? 'fullDays' : 'days'
@@ -96,13 +99,14 @@ export const WeekDaySelector: React.FC<WeekDaySelectorProps> = ({
     <Box
       className="u-flex"
       sx={{
-        flexDirection: isMobile ? 'column' : 'row',
+        display: 'flex',
+        flexDirection: useStackedLayout ? 'column' : 'row',
         gap: 1
       }}
     >
       {FC_DAYS.map(({ fc, ics }) => {
         const isSelected = selectedDays.includes(fc)
-        const fullLabel = getDayLabel(ics, isMobile)
+        const fullLabel = getDayLabel(ics, useStackedLayout)
 
         return (
           <Box
@@ -113,9 +117,9 @@ export const WeekDaySelector: React.FC<WeekDaySelectorProps> = ({
             aria-pressed={isSelected}
             onClick={() => handleToggle(fc)}
             disabled={disabled}
-            sx={WeekDayStyle(isSelected, isMobile, disabled)}
+            sx={WeekDayStyle(isSelected, useStackedLayout, disabled)}
           >
-            {isMobile ? fullLabel : fullLabel.charAt(0)}
+            {useStackedLayout ? fullLabel : fullLabel.charAt(0)}
           </Box>
         )
       })}

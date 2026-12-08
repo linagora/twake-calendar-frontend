@@ -373,3 +373,38 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: [#2299](https://github.com/linagora/twake-calendar-frontend/issues/2299), for the folding header of linagora/twake-space#658.
 - Why: the list scrolls inside the frame, where TwakeSpace cannot see it.
 - Scope: mobile, `EmbeddedCalendar` (`apps/private`), `reportListScrollToTwakeSpace` (`common/src/features/Embed/twakeSpace.ts`).
+
+## 2026-12-08, [UI] Drive uses a wider frame while picking an event attachment
+
+- Decision: while the Drive attachment picker is open in `CREATE io.cozy.calendar.events`, Calendar requests a 900 × 800 px frame and the picker fills the available space. When the picker closes, Calendar requests the event form's 570 px width and measured height again.
+- Asked in the local review of [#2292](https://github.com/linagora/twake-calendar-frontend/issues/2292), 2026-12-08, with the private Calendar picker as the reference.
+- Why: the picker needs room for the Drive tabs, file list and actions together. Its dialog can only use the area the client grants the frame.
+- Scope: `IntentFrame`, `TdrivePickerDialog` and the resize messages to the intent client.
+
+## 2026-12-08, [UI] The CREATE intent opens the date editor from the date summary
+
+- Decision: the compact `CREATE io.cozy.calendar.events` form shows the date summary first. Clicking the summary opens Calendar's Date & Time controls. The date and times share a row when the frame has room, with All day, Repeat and timezone directly below. Narrow frames use the stacked controls.
+- Asked in the local review of [#2292](https://github.com/linagora/twake-calendar-frontend/issues/2292), 2026-12-08, with the private Calendar date editor as the reference.
+- Why: the summary keeps the initial form compact, and its editor follows the private Calendar layout.
+- Scope: `EventPopover`, `EventFormFields` and the shared date and time controls.
+
+## 2026-12-08, [UI] Repeat follows the date editor layout in the CREATE intent
+
+- Decision: the Repeat panel uses the date editor's layout. When the frame has room, the panel uses compact fields and displays all seven weekday buttons on one row. Narrow frames use the stacked layout.
+- Asked in the local review of [#2292](https://github.com/linagora/twake-calendar-frontend/issues/2292), 2026-12-08, with the private Calendar Repeat panel as the reference.
+- Why: the intent frame is narrower than the private Calendar viewport but still has room for the compact weekday row and end options.
+- Scope: `DateTimeRepeatPanel`, `RepeatEvent` and `WeekDaySelector`.
+
+## 2026-12-08, [UI] Event inputs use compact sizing when the intent frame has room
+
+- Decision: the CREATE intent uses the private Calendar's compact input size when its frame is at least 550 px wide. Narrow frames use the larger inputs.
+- Asked in the local review of [#2292](https://github.com/linagora/twake-calendar-frontend/issues/2292), 2026-12-08, after comparing the inputs in both forms.
+- Why: the 570 px frame fits the desktop inputs even though its width is below the app's desktop breakpoint.
+- Scope: `EventFormFields` and `useResponsiveInputSize`. The shared hook gives an explicit stacked or inline layout precedence over the surrounding form size and the viewport fallback.
+
+## 2026-12-08, [UI] More options keeps aligned date and time fields in the CREATE intent
+
+- Decision: after More options, the CREATE intent shows separate start and end rows. A frame wide enough for compact inputs uses the private Calendar date and time widths and keeps All day, Repeat and timezone together. Narrow frames use the mobile layout.
+- Asked in the local review of [#2292](https://github.com/linagora/twake-calendar-frontend/issues/2292), after comparing both expanded forms.
+- Why: expanding the form needs separate dates without stretching them across the frame and squeezing the time fields.
+- Scope: `EventDateTimeField` and `ExpandedDateTimeLayout`.

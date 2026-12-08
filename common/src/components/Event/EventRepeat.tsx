@@ -24,12 +24,11 @@ import {
 } from './utils/dateTimeFormatters'
 import { FC_DAYS, WeekDaySelector } from './WeekDaySelector'
 import { formValueWeekday } from './utils/formValueWeekday'
-import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
+import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
 import {
   preventFloatNumber,
   toPositiveInt
 } from '@common/utils/preventFloatNumber'
-import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
 import { getDateFieldSlotProps } from './components/DateTimeFields/dateTimePickerSlotProps'
 import {
   isValidRepeatInterval,
@@ -53,10 +52,11 @@ export const RepeatEvent: React.FC<{
   eventStart: string
   setRepetition: (repetition: RepetitionObject) => void
   isOwn?: boolean
-}> = ({ repetition, eventStart, setRepetition, isOwn = true }) => {
+  stackFields?: boolean
+}> = ({ repetition, eventStart, setRepetition, isOwn = true, stackFields }) => {
   const { t, lang } = useI18n()
-  const { isTooSmall: isMobile } = useScreenSizeDetection()
-  const inputSize = useResponsiveInputSize()
+  const inputSize = useResponsiveInputSize(stackFields)
+  const stacked = inputSize === 'medium'
   const dateCalendarLayoutSx = {
     '& .MuiDateCalendar-root.MuiDateCalendar-root': {
       width: '260px',
@@ -77,7 +77,7 @@ export const RepeatEvent: React.FC<{
   const defaultEndDate = dayjs(eventStart).add(1, 'day').format('YYYY-MM-DD')
   // The field grows with the long date it shows, which is wider on touch
   // screens where the font is larger, so that no part of it gets cut.
-  const endDateFontSize = isMobile ? 16 : 14
+  const endDateFontSize = stacked ? 16 : 14
   const endDateLabel = formatLocalizedDate(
     repetition.endDate || defaultEndDate,
     lang
@@ -197,6 +197,7 @@ export const RepeatEvent: React.FC<{
         {repetition.freq === 'weekly' && (
           <Box sx={{ mb: 2 }}>
             <WeekDaySelector
+              stacked={stacked}
               selectedDays={(repetition.byday ?? [])
                 .map(ics => FC_DAYS.find(d => d.ics === ics)?.fc ?? -1)
                 .filter(d => d !== -1)}
@@ -292,7 +293,8 @@ export const RepeatEvent: React.FC<{
                           fontSize: endDateFontSize
                         },
                         '& .MuiInputBase-input': {
-                          fontSize: endDateFontSize
+                          fontSize: endDateFontSize,
+                          height: stacked ? undefined : 23
                         }
                       }}
                     >
@@ -332,7 +334,7 @@ export const RepeatEvent: React.FC<{
                             'event-repeat-end-date',
                             false,
                             t('event.repeat.end.endDateAriaLabel'),
-                            isMobile
+                            stacked
                           ),
                           layout: { sx: dateCalendarLayoutSx }
                         }}
