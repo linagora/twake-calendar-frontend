@@ -134,3 +134,32 @@ export function syncHistoryWithTwakeSpace(
   }
   return space.syncHistory({ onLoad: show, onNavigate: show })
 }
+
+/**
+ * Reports to TwakeSpace whether the event list under `root` has scrolled off
+ * its top, so that it folds its header on a phone. FullCalendar scrolls its
+ * list view in an element it renders itself (the parent of `.fc-list`), and
+ * replaces it when a period has no events: the list is looked up again on
+ * every change under `root`. Returns the function that stops it.
+ */
+export function reportListScrollToTwakeSpace(
+  space: TwakeSpaceConnection,
+  root: Element
+): () => void {
+  let scroller: Element | null = null
+  let unwatch: (() => void) | undefined
+  const follow = (): void => {
+    const next = root.querySelector('.fc-list')?.parentElement ?? null
+    if (next === scroller) return
+    unwatch?.()
+    scroller = next
+    unwatch = next ? space.watchScroll(next) : undefined
+  }
+  const observer = new MutationObserver(follow)
+  observer.observe(root, { childList: true, subtree: true })
+  follow()
+  return () => {
+    observer.disconnect()
+    unwatch?.()
+  }
+}

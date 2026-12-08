@@ -12,11 +12,15 @@ import {
   useEmbeddedCalendarId,
   useEmbeddedEventUid
 } from '@common/features/Embed/embeddedCalendar'
+import {
+  reportListScrollToTwakeSpace,
+  twakeSpace
+} from '@common/features/Embed/twakeSpace'
 import { embedRoute } from '@linagora/twake-embed'
 import { Button, GlobalStyles, Stack, Typography } from '@linagora/twake-mui'
 import type { CalendarApi } from '@fullcalendar/react'
 import AddIcon from '@mui/icons-material/Add'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { replace } from 'redux-first-history'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { useI18n } from 'twake-i18n'
@@ -80,6 +84,7 @@ function TeamCalendar({ calendarId }: { calendarId: string }): JSX.Element {
   const { t } = useI18n()
   const calendarRef = useRef<CalendarApi | null>(null)
   const controllerRef = useRef<CalendarControllerRef | null>(null)
+  const calendarElRef = useRef<HTMLDivElement | null>(null)
   const selectedCalendars = useMemo(() => [calendarId], [calendarId])
 
   const dispatch = useAppDispatch()
@@ -88,6 +93,14 @@ function TeamCalendar({ calendarId }: { calendarId: string }): JSX.Element {
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [displayedPeriod, setDisplayedPeriod] = useState<DisplayedPeriod>()
+
+  useEffect(
+    () =>
+      twakeSpace && calendarElRef.current
+        ? reportListScrollToTwakeSpace(twakeSpace, calendarElRef.current)
+        : undefined,
+    []
+  )
 
   // Back to the calendar once the event's preview closes: the report of the
   // new URL brings TwakeSpace's address along, and a click on the same card
@@ -103,7 +116,7 @@ function TeamCalendar({ calendarId }: { calendarId: string }): JSX.Element {
   return (
     <div className="App isEmbedded">
       <main className="main-layout">
-        <div className="calendar">
+        <div className="calendar" ref={calendarElRef}>
           <header className="menubar">
             <div className="left-menu">
               <div className="menu-items">

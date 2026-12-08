@@ -3,6 +3,7 @@ import {
   connectCalendarToTwakeSpace,
   countUpcomingEvents,
   openMeetingInTwakeSpace,
+  reportListScrollToTwakeSpace,
   reportUpcomingEventsToTwakeSpace,
   syncHistoryWithTwakeSpace
 } from '@common/features/Embed/twakeSpace'
@@ -189,6 +190,49 @@ describe('the frame of TwakeSpace', () => {
     expect(
       openMeetingInTwakeSpace('https://meet.test/abc-defg-hij', null)
     ).toBe(false)
+  })
+
+  it('reports whether the event list has scrolled, following the list FullCalendar replaces', async () => {
+    const space = connectCalendarToTwakeSpace(parent)
+    if (!space) throw new Error('not connected')
+    greet()
+    const scrolls = (): unknown[] =>
+      posted()
+        .map(([data]) => data as { type: string; scrolled?: boolean })
+        .filter(data => data.type === 'twake-embed:scroll')
+        .map(data => data.scrolled)
+    const root = document.createElement('div')
+    const renderList = (): HTMLElement => {
+      const scroller = document.createElement('div')
+      scroller.innerHTML = '<div class="fc-list"></div>'
+      root.replaceChildren(scroller)
+      return scroller
+    }
+    const scrollTo = (scroller: HTMLElement, top: number): void => {
+      scroller.scrollTop = top
+      scroller.dispatchEvent(new Event('scroll'))
+    }
+
+    const scroller = renderList()
+    stop = reportListScrollToTwakeSpace(space, root)
+
+    scrollTo(scroller, 120)
+    expect(scrolls()).toEqual([true])
+
+    // A period without events: FullCalendar drops the scroller
+    root.replaceChildren()
+    await Promise.resolve()
+    expect(scrolls()).toEqual([true, false])
+
+    const later = renderList()
+    await Promise.resolve()
+    scrollTo(later, 40)
+    expect(scrolls()).toEqual([true, false, true])
+
+    stop()
+    stop = undefined
+    expect(scrolls()).toEqual([true, false, true, false])
+    space.disconnect()
   })
 
   describe('the upcoming events of the team calendars', () => {
