@@ -122,6 +122,9 @@ interface PickerSession {
   isReady: boolean
   // Opened by the user: its outcome is theirs
   inUse: boolean
+  // Whether its frame takes the focus once inserted: a picker loaded ahead
+  // must not take the focus of the form, unless the user opened it first
+  wantsFocus: boolean
   stopped: boolean
   // The files picked, [] when the picker was cancelled, null once stopped;
   // rejects when the picker fails
@@ -134,7 +137,6 @@ interface StartPickerSessionOptions {
   idToken: string
   getContainer: () => HTMLElement | null
   limits: DrivePickLimits
-  // A picker loaded ahead must not take the focus of the form
   focus: boolean
   onReady: () => void
   t: (key: string) => string
@@ -160,6 +162,7 @@ function startPickerSession({
     limitsKey: limitsKeyOf(limits),
     isReady: false,
     inUse: false,
+    wantsFocus: focus,
     stopped: false,
     outcome: whenStopped,
     stop: () => {
@@ -194,7 +197,7 @@ function startPickerSession({
 
     const readyDeadline = createReadyDeadline(() => stopIntent?.())
     const started = intent.start(container, {
-      focus,
+      focus: session.wantsFocus,
       onReadyToUse: () => {
         readyDeadline.clear()
         session.isReady = true
@@ -261,6 +264,9 @@ export function useTdrivePicker({
 
     const key = limitsKeyOf(limits)
     const current = sessionRef.current
+    // The picker the user opened keeps its limits: the next one loads with
+    // the new ones once it is closed
+    if (current?.inUse) return
     if (current?.limitsKey === key) return
     current?.stop()
     sessionRef.current = null
@@ -330,6 +336,9 @@ export function useTdrivePicker({
       })
     sessionRef.current = session
     session.inUse = true
+    // A picker opened before its frame is inserted takes the focus with it:
+    // the dialog gives it to a frame already there
+    session.wantsFocus = true
     endedPreloadKeyRef.current = null
 
     setIsOpen(true)

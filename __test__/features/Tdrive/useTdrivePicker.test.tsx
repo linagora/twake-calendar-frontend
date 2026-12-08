@@ -644,6 +644,30 @@ describe('useTdrivePicker, loaded ahead', () => {
     expect(result.current.isOpen).toBe(true)
   })
 
+  it('gives the focus to a picker loaded ahead that the user opened before its frame came', async () => {
+    let signIn!: (sdk: unknown) => void
+    mockEnsureSdkSignedIn.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          signIn = resolve
+        })
+    )
+    const { result } = renderPicker()
+    act(() => result.current.attachContainer(document.createElement('div')))
+    await waitFor(() => expect(mockEnsureSdkSignedIn).toHaveBeenCalled())
+
+    act(() => {
+      void result.current.openPicker()
+    })
+    await act(async () => {
+      signIn({ status: 'ready' })
+    })
+
+    await waitFor(() => expect(started).toHaveLength(1))
+    expect(started[0].options.focus).toBe(true)
+    expect(mockEnsureSdkSignedIn).toHaveBeenCalledTimes(1)
+  })
+
   it('stops the picker loaded ahead when its container goes', async () => {
     const { result } = renderPicker()
     await attach(result)
