@@ -295,7 +295,7 @@ var I18N_OVERRIDES = {
 }
 ```
 
-The file is optional: without it, the product texts show. A language without overrides, or a text not overridden, keeps the product text; a key the product does not have changes nothing, and a value that is not a text is left out with a warning in the browser console. The private, public and intents apps read it and hand it to the `overrides` option of [twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n); nginx serves it uncached, so a change shows on the next reload, and answers an empty script without it.
+The file is optional: without it, the product texts show. A language without overrides, or a text not overridden, keeps the product text; a key the product does not have changes nothing. A language may also nest its texts as in `common/src/locales/<lang>.json` (`calendar: { team: "Calendriers d'unité" }`): they are flattened to the same dotted keys, and a leaf that is not a text is left out with a warning in the browser console. The private, public and intents apps read it and hand it to the `overrides` option of [twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n); nginx serves it uncached, so a change shows on the next reload, and answers an empty script without it.
 
 ### App list grid (`appList.js`)
 
