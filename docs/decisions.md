@@ -366,3 +366,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, 2026-12-04, [#382](https://github.com/linagora/twake-calendar-frontend/issues/382); margins kept in `sx` after the visual regressions of 2026-12-07.
 - Why: the shared Twake utility classes replace inline style objects where they render the same thing, as in the other Twake apps.
 - Scope: desktop and mobile, the components of `apps/*/src` and `common/src`. Every app entry (`apps/private`, `apps/public`, `apps/intents`) imports `@linagora/twake-css/dist/utils.css`, since the shared components rely on its classes.
+
+## 2026-12-08, [Tech] The embed route reports the scroll of its event list to TwakeSpace
+
+- Decision: framed by TwakeSpace, the embed route reports whether its event list has scrolled off its top (`watchScroll` of `@linagora/twake-embed` 3.8.0), so that TwakeSpace folds its header on a phone. The watched element is the one FullCalendar's list view scrolls in, the parent of `.fc-list`: the page and the layout around it have a fixed height and do not scroll. FullCalendar replaces that element when a month has no events, so it is looked up again on every change of the DOM under the calendar.
+- Asked by: [#2299](https://github.com/linagora/twake-calendar-frontend/issues/2299), for the folding header of linagora/twake-space#658.
+- Why: the list scrolls inside the frame, where TwakeSpace cannot see it.
+- Scope: mobile, `EmbeddedCalendar` (`apps/private`), `reportListScrollToTwakeSpace` (`common/src/features/Embed/twakeSpace.ts`).

@@ -9,7 +9,7 @@
     "@fullcalendar/react": "^7.1.5",
     "@linagora/twake-app-skeleton": "^1.0.0",
     "@linagora/twake-bar": "^1.4.1",
-    "@linagora/twake-embed": "^3.7.1",
+    "@linagora/twake-embed": "^3.8.0",
     "@linagora/twake-icons": "^3.2.1",
     "@linagora/twake-mui": "^20.0.0",
     "@linagora/twake-oidc": "^1.4.1",
