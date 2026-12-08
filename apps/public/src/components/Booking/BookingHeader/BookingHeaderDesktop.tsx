@@ -22,19 +22,15 @@ export const BookingHeaderDesktop: React.FC<{
 
   return (
     <Box
+      className="u-flex u-flex-items-start u-flex-justify-between u-p-1-half"
       sx={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: '16px',
-        p: '24px'
+        gap: '16px'
       }}
     >
       <Box
+        className="u-flex u-flex-row"
         sx={{
-          display: 'flex',
-          alignItems: isShowMoreBookingEvent ? 'flex-start' : 'center',
-          flexDirection: 'row'
+          alignItems: isShowMoreBookingEvent ? 'flex-start' : 'center'
         }}
       >
         <BookingOwnerDisplay showName={false} owner={bookingInfo.owner} />

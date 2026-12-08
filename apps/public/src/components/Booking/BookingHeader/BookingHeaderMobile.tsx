@@ -17,29 +17,21 @@ export const BookingHeaderMobile: React.FC<{
 }> = ({ bookingInfo, selectedTimezone, onTimezoneChange, referenceDate }) => {
   return (
     <Box
+      className="u-flex u-flex-items-start u-flex-justify-between u-flex-column u-p-1-half u-pb-0"
       sx={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        flexDirection: 'column',
-        gap: '16px',
-        p: '24px',
-        pb: 0
+        gap: '16px'
       }}
     >
       <Box
+        className="u-flex u-flex-items-start u-flex-column"
         sx={{
-          display: 'flex',
-          gap: '10px',
-          alignItems: 'flex-start',
-          flexDirection: 'column'
+          gap: '10px'
         }}
       >
         <Box
+          className="u-flex u-flex-items-center"
           sx={{
-            display: 'flex',
-            gap: '10px',
-            alignItems: 'center'
+            gap: '10px'
           }}
         >
           <BookingOwnerAvatar owner={bookingInfo.owner} size="s" />

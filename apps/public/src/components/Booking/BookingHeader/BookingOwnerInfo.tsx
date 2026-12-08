@@ -49,7 +49,7 @@ export const BookingOwnerDisplay: React.FC<{
   showName?: boolean
 }> = ({ owner, size, showName = true }) => {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: '4px' }}>
       <BookingOwnerAvatar owner={owner} size={size} />
       {showName && (
         <Typography variant="body2">
@@ -66,7 +66,7 @@ export const BookingTitle: React.FC<{ bookingInfo: BookingSlotsResponse }> = ({
   const { t } = useI18n()
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', ml: 1 }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: '8px', ml: 1 }}>
       {bookingInfo.name ? (
         <Typography variant="h6" component="h1">
           {bookingInfo.name}
@@ -137,10 +137,8 @@ const BookingResources: React.FC<{
   if (!resourceNames) return null
   return (
     <Box
+      className="u-flex u-flex-items-center u-flex-wrap"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
         gap: 1
       }}
     >

@@ -161,7 +161,7 @@ export function AccessTab({
       )}
 
       <FieldWithLabel label={t('calendar.secretUrl')} isExpanded={false}>
-        <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box className="u-flex u-flex-items-center" sx={{ mt: 3, gap: 1 }}>
           <TextField
             disabled
             fullWidth
@@ -226,7 +226,7 @@ export function AccessTab({
           sx={{ borderRadius: '4px' }}
         >
           {exportLoading ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
               <CircularProgress size={18} />
               {t('actions.exporting')}
             </Box>

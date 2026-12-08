@@ -72,11 +72,10 @@ export function AttendanceValidation({
 
   return (
     <Box
+      className="u-flex u-flex-items-center"
       sx={{
-        display: 'flex',
         flexDirection: isMobile ? 'column' : 'row',
-        gap: isMobile ? '16px' : undefined,
-        alignItems: 'center'
+        gap: isMobile ? '16px' : undefined
       }}
     >
       <RSVPSection

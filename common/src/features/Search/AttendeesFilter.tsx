@@ -33,11 +33,11 @@ export const AttendeesFilter: React.FC<Props> = ({ mode, onErrorClear }) => {
 
   return (
     <Box
+      className="u-flex-items-center"
       sx={{
         display: 'grid',
         gridTemplateColumns: '140px 1fr',
-        gap: 2,
-        alignItems: 'center'
+        gap: 2
       }}
     >
       <InputLabel sx={{ m: 0 }}>{t('search.participants')}</InputLabel>

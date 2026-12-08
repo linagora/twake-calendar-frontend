@@ -7,6 +7,21 @@ import './SettingsPage.styl'
 import { setView } from './SettingsSlice'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 
+const tabsSx = {
+  '& .MuiTab-root': {
+    color: 'text.primary',
+    textTransform: 'none',
+    fontWeight: 600,
+    fontSize: '24px'
+  },
+  '& .MuiTab-root.Mui-selected': { color: 'text.primary' },
+  '& .MuiTabs-indicator': { backgroundColor: 'primary.main' }
+} as const
+
+const mobileTabsSx = {
+  '& .MuiTab-root': { fontSize: '17px' }
+} as const
+
 export const SettingsHeader: React.FC<{
   activeNavItem?: SidebarNavItem
   activeSettingsSubTab: SettingsSubTab
@@ -31,14 +46,14 @@ export const SettingsHeader: React.FC<{
           aria-label={t('settings.back') || 'Back to calendar'}
           className="back-button"
         >
-          <ArrowBackIcon fontSize="inherit" color="inherit" />
+          <ArrowBackIcon color="inherit" sx={{ fontSize: 28 }} />
         </IconButton>
       )}
       {activeNavItem === 'settings' && (
         <Tabs
           value={activeSettingsSubTab}
           onChange={handleSettingsSubTabChange}
-          className={`settings-content-tabs${isMobile ? '--mobile' : ''}`}
+          sx={isMobile ? mobileTabsSx : tabsSx}
         >
           <Tab value="settings" label={t('settings.title')} />
           <Tab value="notifications" label={t('settings.notifications')} />

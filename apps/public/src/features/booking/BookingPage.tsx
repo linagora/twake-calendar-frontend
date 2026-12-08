@@ -210,21 +210,16 @@ export const BookingPage: React.FC = () => {
       {nonBlockingErrorNode => (
         <>
           <Box
+            className="u-bdrs-6 u-w-100 u-flex u-h-100 u-flex-column"
             sx={{
               backgroundColor: 'background.paper',
-              borderRadius: '12px',
-              width: '100%',
-              maxWidth: '900px',
-              display: 'flex',
-              height: '100%',
-              flexDirection: 'column'
+              maxWidth: '900px'
             }}
           >
             {initialLoading ? (
               <Box
+                className="u-flex u-flex-justify-center"
                 sx={{
-                  display: 'flex',
-                  justifyContent: 'center',
                   padding: '32px 0'
                 }}
               >
@@ -242,17 +237,14 @@ export const BookingPage: React.FC = () => {
                 )}
                 {!isMobile && <Divider />}
 
-                <Box sx={{ position: 'relative' }}>
+                <Box className="u-pos-relative">
                   {nonBlockingErrorNode}
 
                   {monthLoading && (
                     <Box
+                      className="u-pos-absolute u-flex u-flex-items-center u-flex-justify-center"
                       sx={{
-                        position: 'absolute',
                         inset: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
                         backgroundColor: theme =>
                           theme.alpha(theme.vars.palette.background.paper, 0.6),
                         zIndex: 1

@@ -37,7 +37,7 @@ export const VideoLink: React.FC<{
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
         <Link
           href={safeMeetingLink}
           target="_blank"

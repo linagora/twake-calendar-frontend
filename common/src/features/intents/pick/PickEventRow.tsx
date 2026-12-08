@@ -67,7 +67,8 @@ export function PickEventRow({
         <Box
           aria-hidden
           style={{ backgroundColor: barColor }}
-          sx={{ width: 4, flexShrink: 0, borderRadius: 2 }}
+          className="u-flex-shrink-0"
+          sx={{ width: 4, borderRadius: 2 }}
         />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Tooltip title={title}>

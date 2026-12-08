@@ -46,13 +46,10 @@ export const Error: React.FC<ErrorProps> = ({
   return (
     <Fade in timeout={500}>
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-center u-p-1-half"
         sx={{
           minHeight: 'calc(100vh - var(--twake-bar-height, 0px))',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          bgcolor: 'background.default',
-          p: 3
+          bgcolor: 'background.default'
         }}
       >
         <Paper
@@ -67,14 +64,12 @@ export const Error: React.FC<ErrorProps> = ({
         >
           <Stack spacing={2} sx={{ alignItems: 'center' }}>
             <Box
+              className="u-flex u-flex-items-center u-flex-justify-center"
               sx={{
                 color: 'error.main',
                 borderRadius: '50%',
                 width: 72,
-                height: 72,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
+                height: 72
               }}
             >
               <ErrorOutlinedIcon sx={{ fontSize: 40 }} />
@@ -86,10 +81,10 @@ export const Error: React.FC<ErrorProps> = ({
 
             <Typography
               variant="body1"
+              className="u-w-100"
               sx={{
                 color: 'text.secondary',
                 mb: 2,
-                width: '100%',
                 wordBreak: 'break-all'
               }}
             >

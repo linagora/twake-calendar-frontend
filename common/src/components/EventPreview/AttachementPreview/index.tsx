@@ -29,9 +29,7 @@ export const AttachementPreview: React.FC<AttachementPreviewProps> = ({
   }
 
   return (
-    <Box
-      sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
-    >
+    <Box className="u-flex u-flex-wrap u-flex-items-center" sx={{ gap: 1 }}>
       {renderAttachments({
         attachments: displayableAttachments,
         slice: 'first',

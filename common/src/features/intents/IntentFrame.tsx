@@ -24,12 +24,11 @@ export function IntentMessageScreen({
     <Stack
       component="main"
       spacing={1}
+      className="u-p-1-half u-ta-center"
       sx={{
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: '100vh',
-        p: 3,
-        textAlign: 'center'
+        minHeight: '100vh'
       }}
     >
       <Typography variant="h5" component="h1">
@@ -180,7 +179,7 @@ export function ClosableMessage({
 }): JSX.Element {
   const { t } = useI18n()
   return (
-    <Stack spacing={2} sx={{ alignItems: 'center', p: 3 }}>
+    <Stack spacing={2} className="u-p-1-half" sx={{ alignItems: 'center' }}>
       <Typography>{text}</Typography>
       <Button variant="contained" onClick={onClose}>
         {t('actions.close')}

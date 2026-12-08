@@ -22,7 +22,7 @@ export const BookingStatusSwitch: React.FC<BookingStatusSwitchProps> = ({
     : t('booking.inactiveSchedule')
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', mr: 1 }}>
+    <Box className="u-flex u-flex-items-center" sx={{ mr: 1 }}>
       <Tooltip title={tooltipTitle}>
         <Switch
           checked={active}

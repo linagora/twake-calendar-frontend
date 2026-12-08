@@ -131,7 +131,7 @@ export const SmallTimezoneSelector: React.FC<
         }
       }}
     >
-      <Box sx={{ px: 2 }}>
+      <Box className="u-ph-1">
         <TextField
           inputRef={inputRef}
           fullWidth

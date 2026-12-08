@@ -10,26 +10,10 @@
   --fc-list-event-hover-bg-color: var(--twake-palette-action-hover)
   --fc-classic-now: var(--twake-palette-primary-main)
 
-/* Custom main calendar view */
-.fc-theme-standard td,
-.fc-theme-standard th
-  border 1px solid var(--twake-palette-divider)
-
-th.fc-col-header-cell.fc-day
-  border-left 0
-
-a.fc-timegrid-axis-cushion
-  color var(--twake-palette-text-primary)
-  text-align center
-  font-size 12.507px
-  font-style normal
-  font-weight 400
-  line-height 18.76px
-  letter-spacing 0.391px
-
 /* Slot label visibility transitions */
 .fc-timegrid-slot-label
   transition opacity 0.3s ease-in-out
+  background-color var(--twake-palette-background-paper) !important
 
 .fc-daygrid-day-top small
   color var(--twake-palette-text-secondary)
@@ -45,7 +29,6 @@ span.fc-daygrid-day-number
   font-size 28px
   font-style normal
   font-weight 400
-  line-height 36px
   position relative
   width 48px
   line-height 39px
@@ -148,29 +131,16 @@ span.fc-daygrid-day-number.current-date:after
 .fc .calendar-time-grid .fc-timegrid-body .fc-daygrid-day
   box-shadow inset 0 1px var(--twake-palette-divider), inset 0 -1px var(--twake-palette-divider)
 
-td.fc-timegrid-slot.fc-timegrid-slot-label.fc-scrollgrid-shrink,
-td.fc-timegrid-slot.fc-timegrid-slot-label.fc-timegrid-slot-minor
-  border 0
-
-th.fc-timegrid-axis.fc-scrollgrid-shrink
-  border 0
-  border-right 1px solid var(--twake-palette-divider)
-
 .fc .fc-timegrid-axis-cushion
   min-width 80px
   max-width 80px
   margin-inline 0
-  padding 0
   text-align left
   font-size 12.507px
   font-style normal
   font-weight 400
   line-height 18.76px
   padding 0 0 0 10px
-
-.fc .fc-timegrid-divider
-  display none
-  height 0
 
 .fc-timegrid-slot-label-cushion
   color unquote('rgba(var(--twake-palette-text-primaryChannel) / 0.48)')
@@ -180,21 +150,15 @@ th.fc-timegrid-axis.fc-scrollgrid-shrink
   line-height 20px
   letter-spacing 0.25px
 
-th.fc-col-header-cell.fc-day
-  border-right 0
-
-.fc .fc-scrollgrid
-  border 0
-
 .fc .fc-timegrid-slot-label
+  display flex
+  align-items flex-start
   justify-content flex-end
+  border-top-color transparent
 
 .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-frame
   position relative
   transform translate(-15px, -12px)
-
-/* .fc tbody tr:first-of-type .fc-timegrid-slot-label .fc-timegrid-slot-label-frame
-  display none */
 
 .fc .fc-timegrid-slot-label .fc-timegrid-slot-label-frame::after
   content ""
@@ -229,9 +193,6 @@ th.fc-col-header-cell.fc-day
 
 .fc .fc-daygrid-day.fc-day-today
   background-color var(--twake-palette-background-paper)
-
-.fc .fc-daygrid-body-natural .fc-daygrid-day-events
-  margin-bottom 0
 
 .fc .fc-timegrid-now-indicator-line
   z-index 5
@@ -274,28 +235,8 @@ th.fc-col-header-cell.fc-day
 .timegrid-slot-label-hidden
   opacity 0.2
 
-.fc-day-today .fc-timegrid-now-indicator-container
-  overflow unset
-
 .fc .fc-timegrid-slot
   min-height 20px
-
-.fc .fc-timegrid-slot-label
-  display flex
-  align-items flex-start
-  border-top-color transparent
-
-tr:has(> td.fc-timegrid-divider.fc-cell-shaded)
-  display none
-
-.fc .fc-scrollgrid-section td
-  border-bottom 0
-
-.fc .fc-scrollgrid-section td .fc-daygrid-day-frame
-  border-bottom 1px solid var(--twake-palette-divider)
-
-.fc-dayGridMonth-view .fc-scrollgrid-section td .fc-daygrid-day-frame
-    border-bottom none
 
 .fc-col-header-cell.fc-day
   cursor pointer
@@ -309,9 +250,6 @@ tr:has(> td.fc-timegrid-divider.fc-cell-shaded)
   transition background-color 0.3s ease
 
 /* Hover effects for week and day views using JavaScript */
-.hoverable-day-cell
-  transition background-color 0.3s ease
-
 .hour-highlight
   transition background-color 0.3s ease
   background-color var(--twake-palette-action-hover) !important
@@ -320,13 +258,6 @@ tr:has(> td.fc-timegrid-divider.fc-cell-shaded)
   right 0
   pointer-events none
   z-index 1
-
-.fc-timegrid-slot-label
-  background-color var(--twake-palette-background-paper) !important
-
-thead .fc-scroller,
-tbody > tr.fc-scrollgrid-section:first-of-type .fc-scroller
-  overflow hidden !important
 
 .navigation-controls
   margin-right 16px
@@ -390,7 +321,6 @@ tbody > tr.fc-scrollgrid-section:first-of-type .fc-scroller
           overflow hidden
           text-overflow ellipsis
           font-weight: 400 !important
-          font-style: Regular !important
           font-size: 14px !important
           line-height: 20px !important
           letter-spacing: 0.25px !important
@@ -405,12 +335,6 @@ tbody > tr.fc-scrollgrid-section:first-of-type .fc-scroller
         color var(--twake-palette-text-secondary)
         line-height 16px
 
-    /* Hide FullCalendar’s extra margin block */
-    .fc-more-popover-misc
-      height 0 !important
-      margin 0 !important
-      padding 0 !important
-
 // Custom event chips
 .fc-event
   background-color transparent !important
@@ -424,30 +348,10 @@ tbody > tr.fc-scrollgrid-section:first-of-type .fc-scroller
     align-items center
     padding: 0
 
-.fc-timegrid-event,
-.fc-timegrid-event-harness-inset .fc-timegrid-event
-  box-shadow none !important
-
 /* Hide 00:00 time slot label */
 .fc-timegrid-slot-label[data-time="00:00:00"] .fc-timegrid-slot-label-cushion,
-.fc-timegrid-slot-label[data-time="00:00:00"] .fc-scrollgrid-shrink-cushion,
 .fc-timegrid-slot-label[data-time="00:00:00"] .fc-timegrid-slot-label-frame::after
   opacity 0
-
-.visually-hidden
-  border 0
-  clip rect(0 0 0 0)
-  height 1px
-  margin -1px
-  overflow hidden
-  padding 0
-  position absolute
-  width 1px
-  whiteSpace nowrap
-.date-time-group .MuiFormControl-root
-  margin: 0
-.date-time-group.show-full-field > .MuiBox-root:first-of-type
-  margin-bottom: 8px
 
 li.MuiButtonBase-root.MuiMenuItem-root
   padding 8px 16px
@@ -471,27 +375,9 @@ hr.MuiDivider-root.MuiDivider-fullWidth
   width 100%
   height 100%
 
-// Match all-day row height to a 30-minute slot
-.fc-timeGridWeek-view .fc-daygrid-body .fc-daygrid-day-top,
-.fc-timeGridDay-view .fc-daygrid-body .fc-daygrid-day-top
-  display none
-
 /* FullCalendar List View Custom Styling */
 .fc .calendar-list-view .fc-list-event
   padding 0
-
-.fc-listWeek-view.fc-list,
-.fc-listMonth-view.fc-list
-  border-width 0
-
-.fc-list-table
-  border-width 0
-  border-collapse collapse
-  display block
-
-  tbody
-    display block
-    width 100%
 
 .fc-list-day
   display none !important
@@ -505,27 +391,11 @@ hr.MuiDivider-root.MuiDivider-fullWidth
   &:hover
     background-color var(--twake-palette-action-hover) !important
 
-  td
-    border none !important
-    padding 0 !important
-    vertical-align middle
-
-.fc-list-day + .fc-list-event td
-  border-top 1px solid var(--twake-palette-divider) !important
-
-.fc-list-day:first-child + .fc-list-event td
-  border-top none !important
-
 .fc-list-event-time
   display none !important
 
 .fc-list-event-graphic
   display none !important
-
-.fc-list-event-title
-  width 100% !important
-  padding 0 !important
-  display block
 
 .hide-selection-highlight .fc-highlight
   display none !important

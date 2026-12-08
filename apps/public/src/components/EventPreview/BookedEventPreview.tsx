@@ -73,10 +73,8 @@ export const BookedEventPreviewPage: React.FC = () => {
   return (
     <PreviewContainer>
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-end"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
           gap: '8px'
         }}
       >

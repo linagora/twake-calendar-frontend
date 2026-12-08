@@ -1,5 +1,6 @@
 import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
 import {
+  Box,
   CircularProgress,
   TextField,
   type AutocompleteRenderInputParams
@@ -7,6 +8,7 @@ import {
 import PeopleOutlineOutlinedIcon from '@mui/icons-material/PeopleOutlineOutlined'
 import React, { type ReactNode } from 'react'
 import { useFieldLabelId } from '@common/components/Event/components/FieldWithLabel'
+import { visuallyHidden } from '@common/utils/visuallyHidden'
 
 export interface ExtendedAutocompleteRenderInputParams extends AutocompleteRenderInputParams {
   error?: boolean
@@ -120,13 +122,14 @@ export const PeopleSearchInput: React.FC<PeopleSearchInputProps> = ({
   if (inputSlot) {
     return (
       <>
-        <label
+        <Box
+          component="label"
           id={searchLabelId}
           htmlFor={params.id}
-          className="visually-hidden"
+          sx={visuallyHidden}
         >
           {searchLabel}
-        </label>
+        </Box>
         {inputSlot({
           ...enhancedParams,
           error: !!inputError,
@@ -140,9 +143,14 @@ export const PeopleSearchInput: React.FC<PeopleSearchInputProps> = ({
 
   return (
     <>
-      <label id={searchLabelId} htmlFor={params.id} className="visually-hidden">
+      <Box
+        component="label"
+        id={searchLabelId}
+        htmlFor={params.id}
+        sx={visuallyHidden}
+      >
         {searchLabel}
-      </label>
+      </Box>
       <TextField
         {...enhancedParams}
         {...defaultTextFieldProps}

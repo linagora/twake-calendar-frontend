@@ -53,7 +53,7 @@ interface SuccessHeaderProps {
 }
 
 const SuccessHeader: React.FC<SuccessHeaderProps> = ({ onClose, title }) => (
-  <Box sx={{ position: 'relative', textAlign: 'center', pt: 3 }}>
+  <Box className="u-pos-relative u-ta-center u-pt-1-half">
     <IconButton
       onClick={onClose}
       size="small"
@@ -78,12 +78,17 @@ const SuccessSummary: React.FC<SuccessSummaryProps> = ({
   subsubtitle
 }) => (
   <>
-    <Typography variant="body1" sx={{ textAlign: 'center', px: 3, mb: 3 }}>
+    <Typography
+      variant="body1"
+      className="u-ta-center u-ph-1-half"
+      sx={{ mb: 3 }}
+    >
       {subtitle}
     </Typography>
     <Typography
       variant="body2"
-      sx={{ textAlign: 'center', color: 'text.secondary' }}
+      className="u-ta-center"
+      sx={{ color: 'text.secondary' }}
     >
       {subsubtitle}
     </Typography>
@@ -106,12 +111,10 @@ const SuccessDetails: React.FC<SuccessDetailsProps> = ({
   videoLink
 }) => (
   <Box
+    className="u-flex u-flex-column u-p-1-half"
     sx={{
-      display: 'flex',
-      flexDirection: 'column',
       borderTop: 1,
       borderColor: 'divider',
-      p: 3,
       gap: 1
     }}
   >
@@ -186,7 +189,7 @@ export const SuccessFooter: React.FC<SuccessFooterProps> = ({
   cancelLabel,
   suffixLabel
 }) => (
-  <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column' }}>
+  <Box className="u-ta-center u-flex u-flex-column">
     <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5 }}>
       {needChangesLabel}
     </Typography>

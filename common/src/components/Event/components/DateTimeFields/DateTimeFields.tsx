@@ -1,7 +1,6 @@
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { Box } from '@linagora/twake-mui'
 import { TwakeLocalizationProvider } from '@common/components/DateTimePicker'
-import classNames from 'classnames'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import React, { useMemo } from 'react'
@@ -124,15 +123,19 @@ export const DateTimeFields: React.FC<DateTimeFieldsProps> = ({
   const layoutErrors = useMemo(() => getLayoutErrors(validation), [validation])
 
   const showFullField = showMore || shouldShowFullFieldsInNormal
-  const containerClassName = classNames('date-time-group', {
-    'show-full-field': showFullField
-  })
 
   return (
     <TwakeLocalizationProvider key={lang}>
       <Box
-        sx={{ display: 'flex', flexDirection: 'column' }}
-        className={containerClassName}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          '& .MuiFormControl-root': { margin: 0 },
+          // The full fields: space between the start and the end rows
+          ...(showFullField && {
+            '& > .MuiBox-root:first-of-type': { marginBottom: '8px' }
+          })
+        }}
       >
         <DateTimeLayoutContent
           layoutMode={layoutMode}
