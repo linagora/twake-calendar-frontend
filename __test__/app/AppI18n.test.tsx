@@ -1,6 +1,6 @@
 import { setupStore } from '@common/app/store'
 import { setLanguage } from '@common/features/Settings/SettingsSlice'
-import { AppI18n } from '@private/AppI18n'
+import { AppI18n } from '@common/app/AppI18n'
 import { render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { useI18n } from 'twake-i18n'
