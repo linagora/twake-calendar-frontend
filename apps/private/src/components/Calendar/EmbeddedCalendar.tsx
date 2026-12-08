@@ -94,12 +94,14 @@ function TeamCalendar({ calendarId }: { calendarId: string }): JSX.Element {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [displayedPeriod, setDisplayedPeriod] = useState<DisplayedPeriod>()
 
+  // TwakeSpace keeps a scroll for the space it was reported in: the list is
+  // reported again for the team calendar of another space
   useEffect(
     () =>
       twakeSpace && calendarElRef.current
         ? reportListScrollToTwakeSpace(twakeSpace, calendarElRef.current)
         : undefined,
-    []
+    [calendarId]
   )
 
   // Back to the calendar once the event's preview closes: the report of the
