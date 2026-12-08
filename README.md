@@ -279,6 +279,24 @@ var PRIVACY_URL = 'https://twake.com/privacy'
 var TERMS_URL = 'https://twake.com/terms'
 ```
 
+### Custom wording (`i18n-overrides.js`)
+
+A deployment can replace texts of the product with its own wording, without a build: for example « Calendriers d'unité » in place of « Calendriers d'équipe ».
+
+1. Copy `public/i18n-overrides.example.js` to `public/i18n-overrides.js` (in the image: `/usr/share/nginx/html/i18n-overrides.js`, mounted like `.env.js`)
+2. Per language, give the dotted path of each text in `common/src/locales/<lang>.json` and the text to show instead. Keep the `%{placeholders}` of the text you replace.
+
+```js
+var I18N_OVERRIDES = {
+  fr: {
+    'calendar.team': "Calendriers d'unité",
+    'search.filter.teamCalendars': "Calendriers d'unité"
+  }
+}
+```
+
+The file is optional: without it, the product texts show. A language without overrides, or a text not overridden, keeps the product text; a key the product does not have changes nothing. A language may also nest its texts as in `common/src/locales/<lang>.json` (`calendar: { team: "Calendriers d'unité" }`): they are flattened to the same dotted keys, and a leaf that is not a text is left out with a warning in the browser console. The private, public and intents apps read it and hand it to the `overrides` option of [twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n); nginx serves it uncached, so a change shows on the next reload, and answers an empty script without it.
+
 ### App list grid (`appList.js`)
 
 An applist is configurable in the public folder to setup the grid of apps accessible within Twake Calendar (private app).
