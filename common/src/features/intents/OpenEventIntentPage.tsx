@@ -121,8 +121,8 @@ function EventPreviewInPage({
   const teamName = getOrganizingTeamName(calendar, event.organizer)
 
   return (
-    <Stack spacing={2} sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+    <Stack spacing={2} className="u-p-1-half">
+      <Box className="u-flex u-flex-justify-end">
         <IconButton
           size="small"
           aria-label={t('actions.close')}

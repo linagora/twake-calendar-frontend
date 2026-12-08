@@ -72,7 +72,7 @@ const TimeSlotItem: React.FC<TimeSlotItemProps> = ({
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+      <Box className="u-flex u-flex-items-center">
         <Box sx={timeFieldSx}>
           <TimePickerField
             testId={`start-time-${day}-${index}`}
@@ -170,11 +170,10 @@ export const RegularHoursRow: React.FC<RegularHoursRowProps> = ({
   handleCopySlot
 }) => {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+    <Box className="u-flex u-flex-items-center">
       <Box
+        className="u-flex u-flex-items-center"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
           width: 100,
           mt: 1,
           mr: 1

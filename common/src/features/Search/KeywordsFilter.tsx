@@ -61,18 +61,18 @@ export const KeywordsFilter: React.FC<Props> = ({
       <MobileSelector
         ref={null}
         displayText={`${t('search.keywords')}*`}
-        bottomSheetChildren={() => <Box sx={{ p: 2 }}>{field}</Box>}
+        bottomSheetChildren={() => <Box className="u-p-1">{field}</Box>}
       />
     )
   }
 
   return (
     <Box
+      className="u-flex-items-center"
       sx={{
         display: 'grid',
         gridTemplateColumns: '140px 1fr',
-        gap: 2,
-        alignItems: 'center'
+        gap: 2
       }}
     >
       <InputLabel htmlFor={inputId} required sx={{ m: 0 }}>

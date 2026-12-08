@@ -7,24 +7,14 @@ export const PrivateEventPreview: React.FC = () => {
 
   return (
     <Box
+      className="u-bdrs-4 u-pt-1 u-pb-1 u-flex u-flex-items-center u-flex-justify-center"
       sx={{
         backgroundColor: 'background.default',
         height: 48,
-        borderRadius: '8px',
-        gap: '16px',
-        paddingTop: '16px',
-        paddingBottom: '16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
+        gap: '16px'
       }}
     >
-      <Typography
-        variant="caption"
-        sx={{
-          textAlign: 'center'
-        }}
-      >
+      <Typography variant="caption" className="u-ta-center">
         {t('eventPreview.privateEvent.hiddenDetails')}
       </Typography>
     </Box>

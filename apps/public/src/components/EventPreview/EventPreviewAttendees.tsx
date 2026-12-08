@@ -95,9 +95,8 @@ export function EventPreviewAttendees({
 
   const renderParticipantsList = (): React.JSX.Element => (
     <Box
+      className="u-flex u-flex-column"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
         gap: '12px',
         maxHeight: '300px',
         overflowY: participantsCount > 5 ? 'auto' : 'hidden',
@@ -128,9 +127,8 @@ export function EventPreviewAttendees({
 
   const renderResourcesList = (): React.JSX.Element => (
     <Box
+      className="u-flex u-flex-column"
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
         gap: '12px',
         maxHeight: '300px',
         overflowY: resourcesCount > 5 ? 'auto' : 'hidden',
@@ -150,14 +148,13 @@ export function EventPreviewAttendees({
   )
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box className="u-w-100">
       <InfoRow
         icon={
           <Box
+            className="u-flex u-flex-items-center"
             sx={{
               marginRight: 2,
-              display: 'flex',
-              alignItems: 'center',
               pt: '2px',
               color: theme.vars.palette.text.primary
             }}

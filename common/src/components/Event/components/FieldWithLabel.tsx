@@ -124,8 +124,8 @@ export const FieldWithLabel = React.memo(
           </Typography>
         )}
         <Box
+          className="u-flex-grow-1"
           sx={{
-            flexGrow: 1,
             // Set margin-top: 8px for second row in DateTimeFields (4 fields layout)
             '& > .MuiBox-root > .MuiBox-root:nth-of-type(2)': {
               marginTop: '8px'

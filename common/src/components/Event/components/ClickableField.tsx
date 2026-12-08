@@ -32,12 +32,10 @@ export const ClickableField: React.FC<ClickableFieldProps> = ({
           onClick()
         }
       }}
+      className="u-flex u-c-pointer u-bdrs-3"
       sx={{
-        display: 'flex',
         alignItems: children ? 'flex-start' : 'center',
-        cursor: 'pointer',
         padding: '8px 12px',
-        borderRadius: '4px',
         '&:hover': {
           backgroundColor: 'action.hover'
         },
@@ -48,12 +46,8 @@ export const ClickableField: React.FC<ClickableFieldProps> = ({
       }}
     >
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-center u-maw-1-half u-mah-1-half"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          maxWidth: '24px',
-          maxHeight: '24px',
           marginRight: '12px',
           color: iconColor || theme.vars.palette.text.primary,
           '& svg': {

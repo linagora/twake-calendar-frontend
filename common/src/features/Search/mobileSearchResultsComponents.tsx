@@ -34,7 +34,7 @@ export const RenderMobileDate: React.FC<MobileDateProps> = ({
   t,
   timeZone
 }) => (
-  <Box sx={{ width: '100%' }}>
+  <Box className="u-w-100">
     <Typography variant="h4" sx={{ fontWeight: 400 }}>
       {startDate.toLocaleDateString(t('locale'), { day: '2-digit', timeZone })}
     </Typography>

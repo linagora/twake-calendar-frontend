@@ -13,9 +13,9 @@ export function SimpleEventChip({ title }: { title: string }) {
     >
       <Typography
         variant="body2"
+        className="u-ov-hidden"
         sx={{
           fontSize: '0.75rem',
-          overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap'
         }}

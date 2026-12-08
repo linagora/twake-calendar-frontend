@@ -24,13 +24,7 @@ const CollapsedAttendees: React.FC<CollapsedAttendeesProps> = ({
   onShowMore,
   t
 }) => (
-  <Box
-    sx={{
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center'
-    }}
-  >
+  <Box className="u-flex u-flex-row u-flex-items-center">
     <AvatarGroup
       max={ATTENDEE_DISPLAY_LIMIT}
       sx={{
@@ -69,7 +63,7 @@ const ExpandedAttendees: React.FC<{
   extraAttendees: userAttendee[]
   t: (key: string, options?: Record<string, string>) => string
 }> = ({ extraAttendees, t }) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+  <Box className="u-flex u-flex-column" sx={{ gap: 1 }}>
     {extraAttendees.map((a, idx) =>
       renderAttendeeBadge({
         a,
@@ -114,9 +108,8 @@ export function BookingExtraAttendees({
   return (
     <>
       <Box
+        className="u-flex u-flex-items-center"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
           gap: 1
         }}
       >

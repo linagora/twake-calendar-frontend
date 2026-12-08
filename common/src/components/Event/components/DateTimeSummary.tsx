@@ -125,7 +125,7 @@ export const DateTimeSummary: React.FC<DateTimeSummaryProps> = ({
             </Box>
           )}
         </Typography>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 0.5 }}>
+        <Box className="u-flex u-flex-items-center" sx={{ gap: 2, mt: 0.5 }}>
           <Typography variant="caption" sx={{ color: 'text.primary' }}>
             {timezoneText}
           </Typography>

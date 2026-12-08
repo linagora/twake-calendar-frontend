@@ -75,7 +75,7 @@ const FilterDrawer: React.FC<FilterDrawerProps> = ({
         }
       }}
     >
-      <Box sx={{ p: 2 }}>
+      <Box className="u-p-1">
         <PeopleSearch
           selectedUsers={selectedContacts}
           onChange={(_event, users) => {

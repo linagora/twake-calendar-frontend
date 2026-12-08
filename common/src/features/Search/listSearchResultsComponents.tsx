@@ -20,51 +20,47 @@ export const RenderDayIndicator: React.FC<DayIndicatorProps> = ({
   const theme = useTheme()
 
   if (!isFirstRow) {
-    return <Box sx={{ width: isMobile ? '60px' : '80px', flexShrink: 0 }} />
+    return (
+      <Box
+        className="u-flex-shrink-0"
+        sx={{ width: isMobile ? '60px' : '80px' }}
+      />
+    )
   }
 
   return (
     <Box
+      className="u-flex u-flex-items-center u-flex-shrink-0"
       sx={{
         width: isMobile ? '60px' : '80px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        flexShrink: 0
+        gap: 1
       }}
     >
       <Box
+        className="u-flex u-flex-items-center"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
           gap: isMobile ? 0 : 1,
           flexDirection: isMobile ? 'column' : 'row'
         }}
       >
         {isToday ? (
           <Box
+            className="u-w-2 u-h-2 u-flex u-flex-items-center u-flex-justify-center u-flex-shrink-0"
             sx={{
-              width: 32,
-              height: 32,
               borderRadius: '50%',
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '22px',
-              flexShrink: 0
+              fontSize: '22px'
             }}
           >
             {dayNum}
           </Box>
         ) : (
           <Typography
+            className="u-miw-2 u-ta-center"
             sx={{
               fontSize: '22px',
-              color: `rgb(${theme.vars.palette.text.primaryChannel})`,
-              minWidth: '32px',
-              textAlign: 'center'
+              color: `rgb(${theme.vars.palette.text.primaryChannel})`
             }}
           >
             {dayNum}
@@ -116,7 +112,7 @@ export const RenderListEventTime: React.FC<ListEventTimeProps> = ({
 
   if (showNormalTime) {
     return (
-      <Box sx={{ width: '120px', flexShrink: 0 }}>
+      <Box className="u-flex-shrink-0" sx={{ width: '120px' }}>
         <RenderTime
           startDate={startDate}
           endDate={endDate}

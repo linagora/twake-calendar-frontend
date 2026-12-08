@@ -50,7 +50,7 @@ export function MobileSearchDialog({
         />
       </Box>
       {showSearchButton && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+        <Box className="u-flex u-flex-justify-center u-p-1">
           <Button
             variant="contained"
             onClick={() => {

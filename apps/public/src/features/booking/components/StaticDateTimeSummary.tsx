@@ -48,16 +48,11 @@ export const StaticDateTimeSummary: React.FC<StaticDateTimeSummaryProps> = ({
   }
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', padding: '8px 0px' }}>
+    <Box className="u-flex u-flex-items-center" sx={{ padding: '8px 0px' }}>
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-center u-maw-1-half u-mah-1-half u-flex-shrink-0"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          maxWidth: '24px',
-          maxHeight: '24px',
           marginRight: '12px',
-          flexShrink: 0,
           color: 'text.secondary'
         }}
       >

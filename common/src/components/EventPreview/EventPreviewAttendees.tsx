@@ -97,24 +97,22 @@ export function EventPreviewAttendees({
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+      <Box className="u-flex u-flex-items-start">
         <Box sx={{ ...infoIconSx, mt: 1 }}>
           <PeopleAltOutlinedIcon />
         </Box>
         <Box
+          className="u-flex"
           sx={{
             marginBottom: 1,
-            display: 'flex',
             flexDirection: isMobile ? 'column' : 'row',
             gap: isMobile ? 2 : undefined
           }}
         >
           <Box
+            className="u-flex u-flex-items-center u-flex-justify-between"
             sx={{
-              marginRight: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
+              marginRight: 2
             }}
           >
             <Box>
@@ -146,10 +144,8 @@ export function EventPreviewAttendees({
 
           {!showAllAttendees && (
             <Box
+              className="u-flex u-flex-row u-flex-items-center"
               sx={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
                 ml: isMobile ? mobileAvatarOffset : undefined
               }}
             >

@@ -37,7 +37,7 @@ export const TimezoneListItem: React.FC<TimezoneListItemProps> = ({
       >
         <ListItemText
           primary={
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Box className="u-flex u-flex-items-center">
               <Typography>
                 ({offset}) {label}
               </Typography>

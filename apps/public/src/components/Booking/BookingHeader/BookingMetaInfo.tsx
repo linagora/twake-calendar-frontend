@@ -15,12 +15,10 @@ export const BookingMetaInfo: React.FC<{
   const cameraIcon = <img src={iconCamera} alt="" width={24} height={24} />
   return (
     <Box
+      className="u-ta-right u-flex u-flex-column"
       sx={{
-        textAlign: 'right',
         fontSize: '13px',
         color: 'text.secondary',
-        display: 'flex',
-        flexDirection: 'column',
         gap: '12px',
         whiteSpace: 'nowrap'
       }}
@@ -44,20 +42,16 @@ export const BookingMetaInfo: React.FC<{
         </Typography>
       </Box>
       <Box
+        className="u-flex u-flex-items-center u-flex-justify-start"
         sx={{
-          display: 'flex',
-          gap: '8px',
-          alignItems: 'center',
-          justifyContent: 'flex-start'
+          gap: '8px'
         }}
       >
         {cameraIcon}
         <Box
+          className="u-flex u-flex-column u-flex-items-start"
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            alignItems: 'flex-start'
+            gap: '6px'
           }}
         >
           <Typography variant="caption">

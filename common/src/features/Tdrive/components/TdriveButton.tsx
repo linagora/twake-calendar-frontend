@@ -59,7 +59,7 @@ const TdriveButtonInExpandedMode: React.FC<{
 }> = ({ onClick }) => {
   const { t } = useI18n()
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       <Button
         startIcon={<TdriveIcon />}
         onClick={onClick}
@@ -141,7 +141,7 @@ export const TdriveButton: React.FC<TdriveButtonProps> = ({
         ) : (
           <TdriveButtonInExpandedMode onClick={() => void openPicker()} />
         )}
-        <Box sx={{ pt: 1 }}>
+        <Box className="u-pt-half">
           <AttachmentField
             attachments={attachments}
             setAttachments={setAttachments}

@@ -68,11 +68,12 @@ export function ColorPicker({
   }
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       <Box
         role="radiogroup"
         aria-label={label ?? t('calendar.color')}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+        className="u-flex u-flex-items-center"
+        sx={{ gap: 1 }}
       >
         {swatches.map((c, index) => (
           <ColorBox
@@ -220,7 +221,7 @@ function ColorPickerFields({
         />
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+      <Box className="u-flex u-flex-items-center" sx={{ mb: 2 }}>
         <Typography variant="body2" sx={{ mr: 1 }}>
           {t('colorPicker.hex')}
         </Typography>
@@ -420,7 +421,7 @@ function ColorPickerBox({
             onColorChange={handleColorChange}
             onValidityChange={setHexValid}
           />
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+          <Box className="u-flex u-flex-justify-end" sx={{ gap: 1 }}>
             <ColorPickerActions
               onCancel={handleClose}
               onSave={handleSave}

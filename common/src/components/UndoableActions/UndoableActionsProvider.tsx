@@ -90,15 +90,13 @@ export function UndoableActionsProvider({
       {children}
       {pending.length > 0 && (
         <Box
+          className="u-pos-fixed u-flex u-flex-column"
           sx={{
-            position: 'fixed',
             bottom: { xs: 8, sm: 24 },
             left: { xs: 8, sm: '50%' },
             right: { xs: 8, sm: 'auto' },
             transform: { sm: 'translateX(-50%)' },
             zIndex: theme => theme.zIndex.snackbar,
-            display: 'flex',
-            flexDirection: 'column',
             gap: 1
           }}
         >

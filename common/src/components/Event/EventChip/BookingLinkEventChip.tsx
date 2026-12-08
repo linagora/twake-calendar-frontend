@@ -105,18 +105,10 @@ export const BaseBookingLinkChip: React.FC<BaseBookingLinkChipProps> = ({
           isMonthView || showCompact ? (
             statusIcon
           ) : (
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%'
-              }}
-            >
+            <Box className="u-flex u-flex-items-center u-flex-justify-between u-w-100">
               <Box
+                className="u-flex u-flex-items-center"
                 sx={{
-                  display: 'flex',
-                  alignItems: 'center',
                   minWidth: 0,
                   gap: 1
                 }}

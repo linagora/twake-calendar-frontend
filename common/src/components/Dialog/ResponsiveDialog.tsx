@@ -482,15 +482,8 @@ function ResponsiveDialog({
               ] as SxProps<Theme>
             }
           >
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                width: '100%'
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Box className="u-flex u-flex-justify-between u-flex-items-center u-w-100">
+              <Box className="u-flex u-flex-items-center">
                 {showsBackButton && (
                   <IconButton
                     onClick={onExpandToggle}
@@ -518,7 +511,7 @@ function ResponsiveDialog({
                   </Typography>
                 )}
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Box className="u-flex u-flex-items-center">
                 {headerRightAction}
                 {showHeaderActions && !showsBackButton && (
                   <>

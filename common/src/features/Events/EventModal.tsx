@@ -300,13 +300,7 @@ function EmbeddedForm({
       onKeyDownCapture={onKeyDownCapture}
       {...FILE_DROP_FRAME}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}
-      >
+      <Box className="u-flex u-flex-items-center u-flex-justify-between">
         <Typography variant="h3" component="h2">
           {title}
         </Typography>

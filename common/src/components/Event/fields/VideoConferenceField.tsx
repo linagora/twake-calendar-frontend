@@ -32,7 +32,7 @@ const VideoConferenceHasLink: React.FC<{
   const theme = useTheme()
 
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       <VideoLink
         meetingLink={meetingLink}
         icon={cameraIcon}
@@ -103,7 +103,7 @@ const VideoConferenceFieldInExpandedMode: React.FC<{
   const { t } = useI18n()
 
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       <Button
         startIcon={cameraIcon}
         onClick={handleAddVideoConference}

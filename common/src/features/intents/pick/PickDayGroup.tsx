@@ -34,12 +34,11 @@ export function PickDayGroup({
         id={headingId}
         component="h2"
         variant="subtitle2"
+        className="u-ph-1-half u-pv-half"
         sx={{
           position: 'sticky',
           top: 0,
           zIndex: 1,
-          px: 3,
-          py: 1,
           bgcolor: 'background.default',
           color: 'text.secondary'
         }}

@@ -49,7 +49,7 @@ export function PickEventIntentPage({
 
   return (
     <IntentFrame service={service}>
-      <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 3, pb: 1 }}>
+      <Box className="u-flex u-flex-items-center u-ph-1-half u-pt-1-half u-pb-half">
         <Typography variant="h5" component="h1" sx={{ flexGrow: 1 }}>
           {t('intents.pick.title')}
         </Typography>
@@ -72,7 +72,7 @@ export function PickEventIntentPage({
         </Alert>
       )}
       {events.length > 0 && (
-        <Box sx={{ px: 3, pb: 1 }}>
+        <Box className="u-ph-1-half u-pb-half">
           <PickSearchField value={search} onChange={setSearch} />
         </Box>
       )}

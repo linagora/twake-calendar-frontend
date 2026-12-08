@@ -161,7 +161,7 @@ const MobileAccessSelector: React.FC<{
                     >
                       <ListItemText
                         primary={
-                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                          <Box className="u-flex u-flex-items-center">
                             <Typography>{opt.label}</Typography>
                           </Box>
                         }

@@ -81,14 +81,11 @@ export const BookingErrorBoundary: React.FC<BookingErrorBoundaryProps> = ({
 
     return (
       <Box
+        className="u-bdrs-6 u-w-100 u-flex u-flex-column"
         sx={{
           backgroundColor: 'background.paper',
-          borderRadius: '12px',
-          width: '100%',
           maxWidth: '600px',
           padding: { xs: '24px', sm: '32px' },
-          display: 'flex',
-          flexDirection: 'column',
           gap: '24px'
         }}
       >
@@ -125,14 +122,11 @@ const BookingFallback: React.FC<FallbackProps> = ({ error }) => {
   const { t } = useI18n()
   return (
     <Box
+      className="u-bdrs-6 u-w-100 u-flex u-flex-column"
       sx={{
         backgroundColor: 'background.paper',
-        borderRadius: '12px',
-        width: '100%',
         maxWidth: '600px',
         padding: { xs: '24px', sm: '32px' },
-        display: 'flex',
-        flexDirection: 'column',
         gap: '24px'
       }}
     >

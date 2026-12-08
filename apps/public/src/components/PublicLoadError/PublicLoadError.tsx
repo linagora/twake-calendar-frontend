@@ -20,7 +20,7 @@ export const PublicLoadError: React.FC<PublicLoadErrorProps> = ({
   useDocumentTitle(title)
 
   return (
-    <Box sx={{ p: 4, textAlign: 'center' }}>
+    <Box className="u-p-2 u-ta-center">
       <img src={logo} alt={t('search.noResults')} />
       <Typography color="error" variant="h5">
         {title}
@@ -31,7 +31,7 @@ export const PublicLoadError: React.FC<PublicLoadErrorProps> = ({
         </Typography>
       )}
       {action && (
-        <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>
+        <Box className="u-flex u-flex-justify-center" sx={{ mt: 3 }}>
           {action}
         </Box>
       )}

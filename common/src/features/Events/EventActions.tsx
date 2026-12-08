@@ -26,10 +26,8 @@ export const EventActions: React.FC<EventActionsProps> = ({
 
   return (
     <Box
+      className="u-flex u-flex-justify-between u-w-100"
       sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        width: '100%',
         px: isMobile ? 0 : 2
       }}
     >
@@ -43,7 +41,10 @@ export const EventActions: React.FC<EventActionsProps> = ({
           {t('common.moreOptions')}
         </Button>
       )}
-      <Box sx={{ display: 'flex', gap: 1, ml: !showExpandedBtn ? 'auto' : 0 }}>
+      <Box
+        className="u-flex"
+        sx={{ gap: 1, ml: !showExpandedBtn ? 'auto' : 0 }}
+      >
         {(!showExpandedBtn || isEdit) && (
           <Button
             size="medium"

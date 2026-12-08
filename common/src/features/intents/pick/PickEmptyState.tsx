@@ -24,7 +24,8 @@ export function PickEmptyState({
     <Stack
       role="status"
       spacing={1}
-      sx={{ alignItems: 'center', px: 3, py: 6, textAlign: 'center' }}
+      className="u-ph-1-half u-pv-3 u-ta-center"
+      sx={{ alignItems: 'center' }}
     >
       <Icon sx={{ color: 'text.secondary', fontSize: 40 }} aria-hidden />
       <Typography sx={{ color: 'text.secondary' }}>

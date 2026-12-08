@@ -33,9 +33,8 @@ export const AttachmentField: React.FC<AttachmentFieldProps> = ({
   // In expanded mode, show all attachments with remove IconButtons
   return (
     <Box
+      className="u-flex u-flex-wrap"
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
         gap: 1
       }}
     >

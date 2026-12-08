@@ -41,20 +41,13 @@ export function RSVPSection({
     return t('eventPreview.attendingQuestion')
   })()
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        flexWrap: 'wrap'
-      }}
-    >
+    <Box className="u-flex u-flex-row u-flex-items-center u-flex-wrap">
       {!isMobile && (
         <Typography variant="body2" sx={{ marginRight: 1 }}>
           {question}
         </Typography>
       )}
-      <Box sx={{ display: 'flex', gap: 1, mx: 1, alignItems: 'center' }}>
+      <Box className="u-flex u-flex-items-center" sx={{ gap: 1, mx: 1 }}>
         <RSVPButton rsvpValue="ACCEPTED" {...commonButtonProps} />
         <RSVPButton rsvpValue="DECLINED" {...commonButtonProps} />
         <RSVPButton rsvpValue="TENTATIVE" {...commonButtonProps} />

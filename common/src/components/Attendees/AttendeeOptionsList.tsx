@@ -27,7 +27,8 @@ export const AttendeeOptionsList: React.FC<AttendeeOptionsListProps> = ({
       <Typography
         variant="body2"
         role="status"
-        sx={{ color: 'text.secondary', py: 1 }}
+        className="u-pv-half"
+        sx={{ color: 'text.secondary' }}
       >
         {noResultsText}
       </Typography>
@@ -56,10 +57,8 @@ export const AttendeeOptionsList: React.FC<AttendeeOptionsListProps> = ({
             {...props}
           >
             <Box
+              className="u-flex u-w-100 u-flex-items-center"
               sx={{
-                display: 'flex',
-                width: '100%',
-                alignItems: 'center',
                 opacity: isSelected ? 0.6 : 1
               }}
             >
@@ -78,12 +77,11 @@ export const AttendeeOptionsList: React.FC<AttendeeOptionsListProps> = ({
             {isSelected && (
               <Typography
                 variant="caption"
+                className="u-ta-left u-w-100"
                 sx={{
                   color: 'warning.dark',
                   display: 'block',
-                  mt: 0.5,
-                  textAlign: 'left',
-                  width: '100%'
+                  mt: 0.5
                 }}
               >
                 {t('peopleSearch.emailAlreadyAdded')}

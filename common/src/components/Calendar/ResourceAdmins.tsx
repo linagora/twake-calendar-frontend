@@ -13,26 +13,21 @@ export function ResourceAdmin({ admin }: ResourceAdminProps) {
 
   return (
     <Box
+      className="u-flex u-flex-items-center u-flex-justify-between u-ph-half u-bdrs-4"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: 1,
         py: 0.5,
-        borderRadius: '8px',
         '&:hover': { backgroundColor: 'action.hover' }
       }}
     >
       <Box
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}
+        className="u-flex u-flex-items-center"
+        sx={{ gap: 1.5, minWidth: 0 }}
       >
         <Avatar
           {...stringAvatar(admin.displayName)}
           sx={{ width: 28, height: 28, fontSize: '0.875rem' }}
         />
-        <Box
-          sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0 }}
-        >
+        <Box className="u-flex u-flex-column" sx={{ minWidth: 0, gap: 0 }}>
           <Typography noWrap>{admin.displayName}</Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {admin.email}
@@ -41,7 +36,8 @@ export function ResourceAdmin({ admin }: ResourceAdminProps) {
       </Box>
 
       <Box
-        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}
+        className="u-flex u-flex-items-center u-flex-shrink-0"
+        sx={{ gap: 0.5 }}
       >
         <Typography variant="caption">
           {t('calendarPopover.access.administrator')}

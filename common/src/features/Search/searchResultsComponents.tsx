@@ -162,20 +162,19 @@ export const RenderTitle: React.FC<TitleProps> = ({
   return (
     <Tooltip title={summary || t('event.untitled')}>
       <Box
+        className="u-flex u-flex-items-center"
         sx={{
-          display: 'flex',
           flexDirection: 'row',
           gap: 1,
           minWidth: '240px',
-          flex: '1 1 30%',
-          alignItems: 'center'
+          flex: '1 1 30%'
         }}
       >
         <Typography
+          className="u-ov-hidden"
           sx={{
             fontWeight: 500,
             fontSize: '17px',
-            overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
             flex: 1,
@@ -204,13 +203,11 @@ export const RenderOrganizer: React.FC<OrganizerProps> = ({ organizer }) => {
   return (
     <Tooltip title={organizerName}>
       <Box
+        className="u-flex u-flex-items-center u-maw-100"
         sx={{
-          display: 'flex',
-          alignItems: 'center',
           gap: 1,
           minWidth: 0,
-          flex: '0 1 auto',
-          maxWidth: '100%'
+          flex: '0 1 auto'
         }}
       >
         <Avatar
@@ -220,9 +217,9 @@ export const RenderOrganizer: React.FC<OrganizerProps> = ({ organizer }) => {
         />
         <Typography
           variant="body1"
+          className="u-ov-hidden"
           sx={{
             whiteSpace: 'nowrap',
-            overflow: 'hidden',
             textOverflow: 'ellipsis',
             minWidth: 0
           }}
@@ -283,10 +280,8 @@ export const RenderVideoJoin: React.FC<VideoJoinProps> = ({ url, t }) => {
       disableElevation
       startIcon={
         <Box
+          className="u-flex u-flex-items-center u-flex-justify-center"
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
             backgroundColor: theme.vars.palette.success.main,
             borderRadius: '50%',
             width: 20,
@@ -351,31 +346,25 @@ export const DayBadge: React.FC<DayBadgeProps> = ({
   const theme = useTheme()
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box className="u-flex u-flex-items-center" sx={{ gap: 1 }}>
       {isToday ? (
         <Box
+          className="u-w-2 u-h-2 u-flex u-flex-items-center u-flex-justify-center u-flex-shrink-0"
           sx={{
-            width: 32,
-            height: 32,
             borderRadius: '50%',
             bgcolor: 'primary.main',
             color: 'primary.contrastText',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '22px',
-            flexShrink: 0
+            fontSize: '22px'
           }}
         >
           {dayNum}
         </Box>
       ) : (
         <Typography
+          className="u-miw-2 u-ta-center"
           sx={{
             fontSize: '22px',
-            color: `rgb(${theme.vars.palette.text.primaryChannel})`,
-            minWidth: '32px',
-            textAlign: 'center'
+            color: `rgb(${theme.vars.palette.text.primaryChannel})`
           }}
         >
           {dayNum}
@@ -408,17 +397,15 @@ export const RenderDayIndicator: React.FC<DayIndicatorProps> = ({
   dayName
 }) => {
   if (!isFirstRow) {
-    return <Box sx={{ width: '80px', flexShrink: 0 }} />
+    return <Box className="u-flex-shrink-0" sx={{ width: '80px' }} />
   }
 
   return (
     <Box
+      className="u-flex u-flex-items-center u-flex-shrink-0"
       sx={{
         width: '80px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        flexShrink: 0
+        gap: 1
       }}
     >
       <DayBadge dayNum={dayNum} dayName={dayName} isToday={isToday} />
@@ -457,7 +444,7 @@ export const RenderListEventTime: React.FC<ListEventTimeProps> = ({
   }
 
   return (
-    <Box sx={{ width: '120px', flexShrink: 0 }}>
+    <Box className="u-flex-shrink-0" sx={{ width: '120px' }}>
       <RenderTime
         startDate={startDate}
         endDate={endDate}

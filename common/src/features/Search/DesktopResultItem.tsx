@@ -159,7 +159,7 @@ function DesktopResultColumns({
         </Box>
       )}
       {hasVideo && (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Box className="u-flex u-flex-justify-end">
           <RenderVideoJoin
             t={t}
             url={eventData.data['x-openpaas-videoconference']}

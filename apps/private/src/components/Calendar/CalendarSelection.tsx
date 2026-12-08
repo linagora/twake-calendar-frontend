@@ -113,7 +113,7 @@ const CollapsibleSection: React.FC<{
   if (itemCount === 0 && !onAddClick) return null
 
   return (
-    <Box sx={{ position: 'relative' }}>
+    <Box className="u-pos-relative">
       <Accordion
         defaultExpanded={defaultExpanded}
         expanded={expanded}
@@ -175,8 +175,8 @@ const CollapsibleSection: React.FC<{
       </Accordion>
       {onAddClick && (
         <Box
+          className="u-pos-absolute"
           sx={{
-            position: 'absolute',
             top: 0,
             // the expand icon (16px) and its margin follow the add button
             right: itemCount > 0 ? '24px' : 0
