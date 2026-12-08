@@ -33,4 +33,37 @@ describe('TdrivePickerDialog', () => {
 
     expect(screen.queryByTestId('drive-picker-skeleton')).toBe(null)
   })
+
+  it('keeps the container of the picker in the page while closed, when asked', () => {
+    const containerRef = vi.fn()
+    render(
+      <TwakeMuiThemeProvider>
+        <TdrivePickerDialog
+          open={false}
+          keepMounted
+          onClose={vi.fn()}
+          containerRef={containerRef}
+          onReadyToUse={vi.fn()}
+        />
+      </TwakeMuiThemeProvider>
+    )
+
+    expect(containerRef).toHaveBeenCalledWith(expect.any(HTMLDivElement))
+  })
+
+  it('mounts no container while closed by default', () => {
+    const containerRef = vi.fn()
+    render(
+      <TwakeMuiThemeProvider>
+        <TdrivePickerDialog
+          open={false}
+          onClose={vi.fn()}
+          containerRef={containerRef}
+          onReadyToUse={vi.fn()}
+        />
+      </TwakeMuiThemeProvider>
+    )
+
+    expect(containerRef).not.toHaveBeenCalledWith(expect.any(HTMLDivElement))
+  })
 })

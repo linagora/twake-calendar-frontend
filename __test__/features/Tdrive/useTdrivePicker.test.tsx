@@ -498,6 +498,186 @@ describe('useTdrivePicker', () => {
   })
 })
 
+describe('useTdrivePicker, loaded ahead', () => {
+  const createWrapper = () => {
+    const store = setupStore({
+      user: {
+        userData: {
+          email: 'alice@example.com',
+          workplaceFqdn: 'drive.example.com'
+        },
+        organiserData: {},
+        tokens: { id_token: 'user-id-token' }
+      }
+    })
+    return function Wrapper({ children }: PropsWithChildren) {
+      return React.createElement(Provider, { store }, children)
+    }
+  }
+
+  // The intents started, in order, each settled by the test
+  let started: {
+    options: { focus?: boolean; onReadyToUse?: () => void }
+    resolve: (result: unknown) => void
+    reject: (error: unknown) => void
+  }[]
+
+  const renderPicker = (
+    props: Parameters<typeof useTdrivePicker>[0] = {
+      onFilesSelected: vi.fn()
+    }
+  ) =>
+    renderHook(
+      (current: Parameters<typeof useTdrivePicker>[0]) =>
+        useTdrivePicker(current),
+      { wrapper: createWrapper(), initialProps: props }
+    )
+
+  const attach = async (result: {
+    current: ReturnType<typeof useTdrivePicker>
+  }): Promise<HTMLDivElement> => {
+    const container = document.createElement('div')
+    act(() => result.current.attachContainer(container))
+    await waitFor(() => expect(started).toHaveLength(1))
+    return container
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    started = []
+    mockEnsureSdkSignedIn.mockResolvedValue({ status: 'ready' })
+    mockCreate.mockImplementation(() => withStart(Promise.resolve({})))
+    mockStart.mockImplementation((_container, options = {}) => {
+      return new Promise((resolve, reject) => {
+        started.push({ options, resolve, reject })
+      })
+    })
+  })
+
+  it('loads the picker hidden, without the focus, once its container is mounted', async () => {
+    const { result } = renderPicker()
+
+    expect(mockCreate).not.toHaveBeenCalled()
+    const container = await attach(result)
+
+    expect(mockStart).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ focus: false })
+    )
+    expect(result.current.isOpen).toBe(false)
+  })
+
+  it('shows the picker loaded ahead on click, and loads the next one once done', async () => {
+    const onFilesSelected = vi.fn()
+    const { result } = renderPicker({ onFilesSelected })
+    await attach(result)
+
+    act(() => {
+      void result.current.openPicker()
+    })
+    await waitFor(() => expect(result.current.isOpen).toBe(true))
+    expect(mockCreate).toHaveBeenCalledTimes(1)
+
+    act(() =>
+      started[0].resolve({
+        id: 'file-1',
+        name: 'doc.pdf',
+        url: 'https://drive.example.com/doc'
+      })
+    )
+
+    await waitFor(() => expect(result.current.isOpen).toBe(false))
+    expect(onFilesSelected).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'file-1' })
+    ])
+    await waitFor(() => expect(started).toHaveLength(2))
+    expect(started[1].options.focus).toBe(false)
+  })
+
+  it('tells the dialog at once that a picker loaded ahead is ready', async () => {
+    const { result } = renderPicker()
+    await attach(result)
+    act(() => started[0].options.onReadyToUse?.())
+
+    const onReady = vi.fn()
+    act(() => result.current.onReadyToUse(onReady))
+
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the picker again when its limits change while hidden', async () => {
+    const onFilesSelected = vi.fn()
+    const { result, rerender } = renderPicker({ onFilesSelected })
+    await attach(result)
+
+    rerender({ onFilesSelected, limits: { availableSize: 1000 } })
+
+    await waitFor(() => expect(started).toHaveLength(2))
+    expect(mockStop).toHaveBeenCalledTimes(1)
+    expect(mockCreate).toHaveBeenLastCalledWith(
+      'PICK',
+      'io.cozy.files',
+      expect.objectContaining({
+        sharingLink: { label: 'tdrive.addAsAttachment', availableSize: 1000 }
+      }),
+      ['GET']
+    )
+  })
+
+  it('does not load again a picker that failed hidden, until the click', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { result } = renderPicker()
+    await attach(result)
+
+    await act(async () => {
+      started[0].reject(new Error('frame refused'))
+    })
+    expect(result.current.openPickerError).toBeNull()
+    expect(started).toHaveLength(1)
+
+    act(() => {
+      void result.current.openPicker()
+    })
+
+    await waitFor(() => expect(started).toHaveLength(2))
+    expect(started[1].options.focus).toBe(true)
+    expect(result.current.isOpen).toBe(true)
+  })
+
+  it('gives the focus to a picker loaded ahead that the user opened before its frame came', async () => {
+    let signIn!: (sdk: unknown) => void
+    mockEnsureSdkSignedIn.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          signIn = resolve
+        })
+    )
+    const { result } = renderPicker()
+    act(() => result.current.attachContainer(document.createElement('div')))
+    await waitFor(() => expect(mockEnsureSdkSignedIn).toHaveBeenCalled())
+
+    act(() => {
+      void result.current.openPicker()
+    })
+    await act(async () => {
+      signIn({ status: 'ready' })
+    })
+
+    await waitFor(() => expect(started).toHaveLength(1))
+    expect(started[0].options.focus).toBe(true)
+    expect(mockEnsureSdkSignedIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops the picker loaded ahead when its container goes', async () => {
+    const { result } = renderPicker()
+    await attach(result)
+
+    act(() => result.current.attachContainer(null))
+
+    expect(mockStop).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('makeIntentFetch', () => {
   it('sends the intent requests through the SDK client', async () => {
     const fetchJSON = vi.fn().mockResolvedValue({ data: { id: 'intent-1' } })

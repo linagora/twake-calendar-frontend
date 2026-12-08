@@ -2,7 +2,7 @@ import { useAppSelector } from '@common/app/hooks'
 import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
 import type { Sdk } from '@linagora/twake-sdk'
-import Intents, { type StartedIntent } from 'cozy-interapp'
+import Intents from 'cozy-interapp'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import type { DrivePickLimits } from '../helpers/drivePickLimits'
@@ -39,6 +39,9 @@ export const makeIntentFetch =
 interface UseTdrivePickerReturn {
   isOpen: boolean
   containerRef: React.RefObject<HTMLDivElement | null>
+  // The ref of the picker's container: once it is mounted, the picker loads
+  // in it, hidden, so that it shows at once when the user opens it
+  attachContainer: (container: HTMLDivElement | null) => void
   openPickerError: string | null
   openPicker: () => Promise<void>
   closePicker: () => void
@@ -89,27 +92,6 @@ function convertIntentResultToFiles(result: unknown): TdriveFile[] {
   return single ? [single] : []
 }
 
-interface PickerCancellation {
-  cancelled: boolean
-  whenCancelled: Promise<void>
-  cancel: () => void
-}
-
-function createPickerCancellation(): PickerCancellation {
-  let resolveCancelled!: () => void
-  const cancellation: PickerCancellation = {
-    cancelled: false,
-    whenCancelled: new Promise<void>(resolve => {
-      resolveCancelled = resolve
-    }),
-    cancel: () => {
-      cancellation.cancelled = true
-      resolveCancelled()
-    }
-  }
-  return cancellation
-}
-
 interface ReadyDeadline {
   expired: Promise<never>
   clear: () => void
@@ -128,86 +110,126 @@ function createReadyDeadline(onExpired: () => void): ReadyDeadline {
   return { expired, clear: () => clearTimeout(timer) }
 }
 
-interface StartTdrivePickerOptions {
+const limitsKeyOf = (limits: DrivePickLimits): string =>
+  JSON.stringify([limits.maxFileSize ?? null, limits.availableSize ?? null])
+
+/**
+ * One picker framed in the container, from the creation of its intent to its
+ * result: loaded hidden ahead of the click, or at the click
+ */
+interface PickerSession {
+  limitsKey: string
+  isReady: boolean
+  // Opened by the user: its outcome is theirs
+  inUse: boolean
+  // Whether its frame takes the focus once inserted: a picker loaded ahead
+  // must not take the focus of the form, unless the user opened it first
+  wantsFocus: boolean
+  stopped: boolean
+  // The files picked, [] when the picker was cancelled, null once stopped;
+  // rejects when the picker fails
+  outcome: Promise<TdriveFile[] | null>
+  stop: () => void
+}
+
+interface StartPickerSessionOptions {
   platformURL: string
   idToken: string
-  containerRef: React.RefObject<HTMLDivElement | null>
-  readyCallbackRef: React.MutableRefObject<(() => void) | null>
-  cancellationRef: PickerCancellation
-  intentRef: React.MutableRefObject<StartedIntent | null>
+  getContainer: () => HTMLElement | null
   limits: DrivePickLimits
+  focus: boolean
+  onReady: () => void
   t: (key: string) => string
 }
 
-async function startTdrivePicker({
+function startPickerSession({
   platformURL,
   idToken,
-  containerRef,
-  readyCallbackRef,
-  cancellationRef,
-  intentRef,
+  getContainer,
   limits,
+  focus,
+  onReady,
   t
-}: StartTdrivePickerOptions): Promise<TdriveFile[]> {
-  const sdk = await ensureSdkSignedIn(platformURL, idToken)
-
-  if (cancellationRef.cancelled) {
-    return []
-  }
-
-  const intents = new Intents({ fetch: makeIntentFetch(sdk) })
-
-  const intent = intents.create(
-    'PICK',
-    'io.cozy.files',
-    {
-      multiple: true,
-      // The picker disables its button for a selection over the limits
-      sharingLink: { label: t('tdrive.addAsAttachment'), ...limits },
-      downloadLink: null,
-      displayCloseButton: true
-    },
-    ['GET']
-  )
-
-  if (!containerRef.current) {
-    throw new Error('Picker container is not mounted')
-  }
-
-  const readyDeadline = createReadyDeadline(() => intentRef.current?.stop())
-  const startedIntent = intent.start(containerRef.current, {
-    onReady: () => {
-      console.info('Tdrive picker iframe loaded')
-    },
-    onReadyToUse: () => {
-      readyDeadline.clear()
-      readyCallbackRef.current?.()
-    }
+}: StartPickerSessionOptions): PickerSession {
+  let stopIntent: (() => void) | null = null
+  let resolveStopped!: () => void
+  // A stopped intent never settles: stopping ends the wait.
+  const whenStopped = new Promise<null>(resolve => {
+    resolveStopped = (): void => resolve(null)
   })
-  intentRef.current = startedIntent
 
-  // stop() is a no-op until the intent creation request completes: stop again
-  // once it has, in case the picker got closed meanwhile.
-  // A failed creation request is reported by start(): nothing to stop then.
-  intent
-    .then(() => {
-      if (cancellationRef.cancelled) startedIntent.stop()
-      return
-    })
-    .catch(() => undefined)
-
-  // A stopped intent never settles: let cancellation end the wait.
-  const result = await Promise.race([
-    startedIntent,
-    cancellationRef.whenCancelled,
-    readyDeadline.expired
-  ]).finally(readyDeadline.clear)
-
-  if (cancellationRef.cancelled) {
-    return []
+  const session: PickerSession = {
+    limitsKey: limitsKeyOf(limits),
+    isReady: false,
+    inUse: false,
+    wantsFocus: focus,
+    stopped: false,
+    outcome: whenStopped,
+    stop: () => {
+      if (session.stopped) return
+      session.stopped = true
+      stopIntent?.()
+      resolveStopped()
+    }
   }
 
-  return convertIntentResultToFiles(result)
+  const run = async (): Promise<TdriveFile[] | null> => {
+    const sdk = await ensureSdkSignedIn(platformURL, idToken)
+    if (session.stopped) return null
+
+    const intent = new Intents({ fetch: makeIntentFetch(sdk) }).create(
+      'PICK',
+      'io.cozy.files',
+      {
+        multiple: true,
+        // The picker disables its button for a selection over the limits
+        sharingLink: { label: t('tdrive.addAsAttachment'), ...limits },
+        downloadLink: null,
+        displayCloseButton: true
+      },
+      ['GET']
+    )
+
+    const container = getContainer()
+    if (!container) {
+      throw new Error('Picker container is not mounted')
+    }
+
+    const readyDeadline = createReadyDeadline(() => stopIntent?.())
+    const started = intent.start(container, {
+      focus: session.wantsFocus,
+      onReadyToUse: () => {
+        readyDeadline.clear()
+        session.isReady = true
+        onReady()
+      }
+    })
+    stopIntent = (): void => started.stop()
+
+    // stop() is a no-op until the intent creation request completes: stop
+    // again once it has, in case the session got stopped meanwhile.
+    // A failed creation request is reported by start(): nothing to stop then.
+    intent
+      .then(() => {
+        if (session.stopped) started.stop()
+        return
+      })
+      .catch(() => undefined)
+
+    try {
+      const result = await Promise.race([
+        started,
+        whenStopped,
+        readyDeadline.expired
+      ])
+      return session.stopped ? null : convertIntentResultToFiles(result)
+    } finally {
+      readyDeadline.clear()
+    }
+  }
+
+  session.outcome = Promise.race([run(), whenStopped])
+  return session
 }
 
 const NO_LIMITS: DrivePickLimits = {}
@@ -224,12 +246,65 @@ export function useTdrivePicker({
   const idToken = useAppSelector(state => state.user.tokens?.id_token)
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const intentRef = useRef<StartedIntent | null>(null)
+  const [preloadContainer, setPreloadContainer] =
+    useState<HTMLDivElement | null>(null)
+  const sessionRef = useRef<PickerSession | null>(null)
   const readyCallbackRef = useRef<(() => void) | null>(null)
-  const activeCancellationRef = useRef<PickerCancellation | null>(null)
+  // The limits a picker loaded ahead ended with, hidden: none is loaded ahead
+  // again for them until the user opens one, so a failing Drive is not
+  // loaded in a loop
+  const endedPreloadKeyRef = useRef<string | null>(null)
+
+  const notifyReady = useCallback(() => readyCallbackRef.current?.(), [])
+
+  // Loads the picker, hidden, in its mounted container, and again for new
+  // limits or once the user is done with the one they opened
+  useEffect(() => {
+    if (isOpen || !preloadContainer || !platformURL || !idToken) return
+
+    const key = limitsKeyOf(limits)
+    const current = sessionRef.current
+    // The picker the user opened keeps its limits: the next one loads with
+    // the new ones once it is closed
+    if (current?.inUse) return
+    if (current?.limitsKey === key) return
+    current?.stop()
+    sessionRef.current = null
+    if (endedPreloadKeyRef.current === key) return
+
+    const session = startPickerSession({
+      platformURL,
+      idToken,
+      getContainer: () => containerRef.current,
+      limits,
+      focus: false,
+      onReady: notifyReady,
+      t
+    })
+    sessionRef.current = session
+
+    const endHidden = (error?: unknown): void => {
+      if (session.inUse || sessionRef.current !== session) return
+      sessionRef.current = null
+      endedPreloadKeyRef.current = key
+      if (error) console.warn('Tdrive picker failed to load ahead:', error)
+    }
+    void session.outcome.then(() => endHidden(), endHidden)
+  }, [isOpen, preloadContainer, platformURL, idToken, limits, notifyReady, t])
+
+  const attachContainer = useCallback((container: HTMLDivElement | null) => {
+    containerRef.current = container
+    setPreloadContainer(container)
+    const session = sessionRef.current
+    if (!container && session && !session.inUse) {
+      session.stop()
+      sessionRef.current = null
+    }
+  }, [])
 
   const onReadyToUse = useCallback((callback: () => void) => {
     readyCallbackRef.current = callback
+    if (sessionRef.current?.isReady) callback()
   }, [])
 
   const openPicker = useCallback(async () => {
@@ -248,46 +323,48 @@ export function useTdrivePicker({
       return
     }
 
-    const cancellationRef = createPickerCancellation()
-    activeCancellationRef.current = cancellationRef
+    const session =
+      sessionRef.current ??
+      startPickerSession({
+        platformURL: platformURL as string,
+        idToken: idToken as string,
+        getContainer: () => containerRef.current,
+        limits,
+        focus: true,
+        onReady: notifyReady,
+        t
+      })
+    sessionRef.current = session
+    session.inUse = true
+    // A picker opened before its frame is inserted takes the focus with it:
+    // the dialog gives it to a frame already there
+    session.wantsFocus = true
+    endedPreloadKeyRef.current = null
 
     setIsOpen(true)
 
     try {
-      const files = await startTdrivePicker({
-        platformURL: platformURL as string,
-        idToken: idToken as string,
-        containerRef,
-        readyCallbackRef,
-        cancellationRef,
-        intentRef,
-        limits,
-        t
-      })
-
-      if (cancellationRef.cancelled) return
-
-      if (files.length > 0) {
+      const files = await session.outcome
+      if (files && files.length > 0) {
         onFilesSelected(files)
       }
     } catch (error) {
-      if (cancellationRef.cancelled) return
+      if (session.stopped) return
       console.error('Failed to open Tdrive picker:', error)
       setOpenPickerError('tdrivePickerFailed')
     } finally {
-      if (!cancellationRef.cancelled) {
-        intentRef.current = null
+      if (sessionRef.current === session) {
+        sessionRef.current = null
         readyCallbackRef.current = null
         setIsOpen(false)
       }
     }
-  }, [isOpen, platformURL, idToken, onFilesSelected, limits, t])
+  }, [isOpen, platformURL, idToken, onFilesSelected, limits, notifyReady, t])
 
   const closePicker = useCallback(() => {
-    activeCancellationRef.current?.cancel()
-    activeCancellationRef.current = null
-    intentRef.current?.stop()
-    intentRef.current = null
+    const session = sessionRef.current
+    sessionRef.current = null
+    session?.stop()
     readyCallbackRef.current = null
     setIsOpen(false)
   }, [])
@@ -297,9 +374,9 @@ export function useTdrivePicker({
   }, [])
 
   useEffect(
-    () => () => {
-      activeCancellationRef.current?.cancel()
-      intentRef.current?.stop()
+    () => (): void => {
+      sessionRef.current?.stop()
+      sessionRef.current = null
     },
     []
   )
@@ -307,6 +384,7 @@ export function useTdrivePicker({
   return {
     isOpen,
     containerRef,
+    attachContainer,
     openPickerError,
     openPicker,
     closePicker,

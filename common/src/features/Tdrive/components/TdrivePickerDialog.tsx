@@ -1,7 +1,8 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import { Box, IconButton } from '@linagora/twake-mui'
 import { Dialog } from '@common/ds/Dialog/Dialog'
 import { Close as CloseIcon } from '@mui/icons-material'
+import { useForkRef } from '@mui/material/utils'
 import { DrivePickerSkeleton } from '@linagora/twake-app-skeleton/drive'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { useI18n } from 'twake-i18n'
@@ -9,8 +10,11 @@ import { useI18n } from 'twake-i18n'
 interface TdrivePickerDialogProps {
   open: boolean
   onClose: () => void
-  containerRef: React.RefObject<HTMLDivElement | null>
+  containerRef: React.Ref<HTMLDivElement | null>
   onReadyToUse: (callback: () => void) => void
+  // Keeps the dialog, and the picker loading in it, in the page while closed:
+  // hidden, it shows the picker at once when it opens
+  keepMounted?: boolean
   // Whether Escape and the backdrop still close the dialog once the intent is
   // ready: a service that owns its cancellation, like MOVE, must not be
   // closed under it while it is busy
@@ -19,7 +23,7 @@ interface TdrivePickerDialogProps {
 
 interface PickerContentProps {
   isReady: boolean
-  containerRef: React.RefObject<HTMLDivElement | null>
+  containerRef: React.Ref<HTMLDivElement | null>
 }
 
 const PickerContent: React.FC<PickerContentProps> = ({
@@ -67,12 +71,20 @@ export const TdrivePickerDialog: React.FC<TdrivePickerDialogProps> = ({
   onClose,
   containerRef,
   onReadyToUse,
-  dismissibleWhenReady = true
+  dismissibleWhenReady = true,
+  keepMounted = false
 }) => {
   const { t } = useI18n()
   const { isTooSmall: isMobile } = useScreenSizeDetection()
 
   const [isReady, setIsReady] = useState(false)
+  const pickerRef = useRef<HTMLDivElement | null>(null)
+  const containerForkRef = useForkRef(pickerRef, containerRef)
+
+  // A picker loaded while the dialog was hidden did not take the focus
+  const focusPicker = useCallback(() => {
+    pickerRef.current?.querySelector('iframe')?.focus()
+  }, [])
 
   // Reset loader each time the dialog opens
   const handleTransitionEnter = useCallback(() => {
@@ -87,6 +99,8 @@ export const TdrivePickerDialog: React.FC<TdrivePickerDialogProps> = ({
       fullWidth
       fullScreen={isMobile}
       onTransitionEnter={handleTransitionEnter}
+      keepMounted={keepMounted}
+      slotProps={{ transition: { onEntered: focusPicker } }}
       sx={{
         '& .MuiDialog-paper': {
           maxWidth: '900px',
@@ -99,7 +113,7 @@ export const TdrivePickerDialog: React.FC<TdrivePickerDialogProps> = ({
         }
       }}
     >
-      <PickerContent containerRef={containerRef} isReady={isReady} />
+      <PickerContent containerRef={containerForkRef} isReady={isReady} />
       {!isReady && (
         <IconButton
           aria-label={t('actions.close')}

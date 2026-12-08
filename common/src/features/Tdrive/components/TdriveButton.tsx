@@ -87,7 +87,7 @@ export const TdriveButton: React.FC<TdriveButtonProps> = ({
   const limits = useMemo(() => drivePickLimits(attachments), [attachments])
   const {
     isOpen,
-    containerRef,
+    attachContainer,
     openPickerError,
     openPicker,
     closePicker,
@@ -153,8 +153,9 @@ export const TdriveButton: React.FC<TdriveButtonProps> = ({
       <TdrivePickerDialog
         open={isOpen}
         onClose={closePicker}
-        containerRef={containerRef}
+        containerRef={attachContainer}
         onReadyToUse={onReadyToUse}
+        keepMounted
       />
 
       <Snackbar
