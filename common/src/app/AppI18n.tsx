@@ -45,7 +45,7 @@ const isValidLanguage = (
  * The texts of the calendar in the language of the user: the one of their
  * account, of the settings, the one kept in the browser, the default of the
  * deployment, else English. Also sets the language of the document. Used by
- * App and IntentsApp.
+ * the calendar (apps/private) and the intents page (apps/intents).
  */
 export function AppI18n({ children }: { children: ReactNode }): JSX.Element {
   const userLanguage = useAppSelector(state => state.user.coreConfig.language)

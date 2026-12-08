@@ -10,7 +10,7 @@ import {
   LoginRequiredError,
   startLogin
 } from '@linagora/twake-oidc'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 

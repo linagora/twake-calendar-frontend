@@ -18,7 +18,7 @@ import {
   writes,
   written
 } from './openEventIntentHarness'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import { render, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 

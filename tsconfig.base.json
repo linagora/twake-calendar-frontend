@@ -18,6 +18,7 @@
     "paths": {
       "@common/*": ["./common/src/*"],
       "@private/*": ["./apps/private/src/*"],
+      "@intents/*": ["./apps/intents/src/*"],
       "@public/*": ["./apps/public/src/*"]
     }
   }

@@ -2,6 +2,8 @@ FROM nginx:alpine
 RUN apk add --no-cache gzip
 COPY nginx.conf /etc/nginx
 COPY apps/private/dist /usr/share/nginx/html
+# The intents page, its own app, served under /intents (nginx.conf)
+COPY apps/intents/dist /usr/share/nginx/html/intents
 ARG BUILD_VERSION=2.0
 RUN echo "var APP_VERSION = \"${BUILD_VERSION}\";" > /usr/share/nginx/html/version.js
 

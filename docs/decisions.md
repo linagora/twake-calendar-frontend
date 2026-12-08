@@ -333,3 +333,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-qa security code review, finding SEV-1 of 2026-12-04 ([#2277](https://github.com/linagora/twake-calendar-frontend/issues/2277)). Design: proposal in the issue, to be confirmed by the maintainers in the review.
 - Why: the code of a Meet room is the only secret that guards it, and V8's `Math.random` (xorshift128+) can be predicted from a few codes of the same tab; an attendee could then compute the rooms of the organizer's other meetings. A lint rule keeps the predictable generator from coming back.
 - Scope: `common/src/utils/videoConferenceUtils.ts`, `rstack.config.mjs`.
+
+## 2026-11-27, [Architecture] The intents page is its own app, `apps/intents`
+
+- Decision: the cozy-stack intents page is its own workspace, `apps/intents` (entry, `rsbuild.config.ts`, `IntentsApp`), built apart from the calendar as `apps/public` is. Its build goes into the image of the calendar under `/intents` (`assetPrefix` `/intents/`): nginx and the dev server serve its `index.html` for `/intents` and every path under it, the calendar for the rest, so the `href` `/intents` of the manifest does not change and no new image or route is deployed. The calendar never imports `IntentsApp`, and the intents app never imports `App`. (2026-12-07: first a second entry of `apps/private`; moved to `apps/intents` after the review of The Manh Le and Eriikah on PR #2240.)
+- Decided by: Quentin (Crash--) suggestion in the Twake Calendar room 2026-11-26 after The Manh Le's question; `apps/intents` asked by The Manh Le, seconded by Eriikah, on PR #2240 (2026-11-30)
+- Why: with one entry, every opening of the calendar loaded the intents app (cozy-interapp and its client) and the intents page loaded the whole calendar; a workspace of its own keeps each page to its own code and its own build.
+- Scope: `apps/intents`, `apps/private` (entry, Dockerfile), `nginx.conf`.

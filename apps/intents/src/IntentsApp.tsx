@@ -27,7 +27,7 @@ import {
 import { isRejected } from '@reduxjs/toolkit'
 import { makeCalendarOverrides } from '@common/theme/makeCalendarOverrides'
 import paletteData from '@common/theme/palette.json'
-import { AppI18n } from './AppI18n'
+import { AppI18n } from '@common/app/AppI18n'
 
 const themeOptions = makeCalendarOverrides(true)
 
@@ -186,8 +186,8 @@ function IntentsPageContent({
  * (Twake Chat): the calendar's theme and texts, no Twake bar, never the
  * calendar. Every path under `/intents` shows the intent or why it cannot be
  * served. Without a redirect URI to come back to from the SSO (`canSignIn`
- * false, index.tsx), it says it failed. Rendered instead of App by index.tsx,
- * inside the store Provider.
+ * false, index.tsx), it says it failed. Rendered by index.tsx,
+ * the entry of the intents page, inside the store Provider.
  */
 export function IntentsApp({
   canSignIn = true

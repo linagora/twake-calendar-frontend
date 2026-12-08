@@ -68,7 +68,7 @@ const appRelativeImports = (): Plugin => ({
   name: 'app-relative-imports',
   enforce: 'pre',
   resolveId(source, importer, options) {
-    const app = importer?.match(/\/apps\/(private|public)\/src\//)?.[1]
+    const app = importer?.match(/\/apps\/(private|public|intents)\/src\//)?.[1]
     if (!app || !source.startsWith('@/') || source.startsWith('@/common/')) {
       return null
     }
@@ -96,6 +96,7 @@ const sharedAliases = [
   { find: /^@\/common\/(.*)$/, replacement: fromRoot('common/src/$1') },
   { find: /^@common\/(.*)$/, replacement: fromRoot('common/src/$1') },
   { find: /^@private\/(.*)$/, replacement: fromRoot('apps/private/src/$1') },
+  { find: /^@intents\/(.*)$/, replacement: fromRoot('apps/intents/src/$1') },
   { find: /^@public\/(.*)$/, replacement: fromRoot('apps/public/src/$1') }
 ]
 

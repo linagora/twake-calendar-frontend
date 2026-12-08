@@ -24,7 +24,7 @@ import {
 import type { Mock } from 'vitest'
 import { fetchEventByUid } from '@common/features/Calendars/CalendarDAO'
 import { fetchEventJCal, putEvent } from '@common/features/Events/EventDao'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'

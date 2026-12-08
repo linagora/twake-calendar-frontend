@@ -21,7 +21,7 @@ import {
 } from './openEventIntentHarness'
 import { fetchEventByUid } from '@common/features/Calendars/CalendarDAO'
 import { putEvent } from '@common/features/Events/EventDao'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import { act, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'

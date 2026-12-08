@@ -9,7 +9,7 @@ import { fetchCalendars } from '@common/features/Calendars/CalendarDAO'
 import { redirectTo } from '@common/utils/navigation'
 import { SdkAuthError, SdkError } from '@linagora/twake-sdk'
 import { captureException } from '@sentry/react'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import {
   act,
   cleanup,

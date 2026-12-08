@@ -8,6 +8,7 @@
     "paths": {
       "@common/*": ["../common/src/*"],
       "@private/*": ["../apps/private/src/*"],
+      "@intents/*": ["../apps/intents/src/*"],
       "@public/*": ["../apps/public/src/*"]
     }
   },
@@ -15,6 +16,7 @@
   "references": [
     { "path": "../common" },
     { "path": "../apps/private" },
+    { "path": "../apps/intents" },
     { "path": "../apps/public" }
   ]
 }

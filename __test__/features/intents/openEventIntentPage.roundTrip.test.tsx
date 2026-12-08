@@ -19,7 +19,7 @@ import type { VCalComponent } from '@common/features/Calendars/types/CalendarDat
 import { buildNewEvent } from '@common/features/Events/hooks/submitCreateHelpers/createAction'
 import { createdEvent } from '@common/features/intents/newEventIntent'
 import type { Calendar } from '@common/types/CalendarTypes'
-import { IntentsApp } from '@private/IntentsApp'
+import { IntentsApp } from '@intents/IntentsApp'
 import { render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 

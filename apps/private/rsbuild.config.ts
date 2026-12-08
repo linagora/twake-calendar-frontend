@@ -21,7 +21,10 @@ export default defineConfig({
   },
   server: {
     port: 5000,
-    historyApiFallback: true,
+    // The intents app (npm run start:intents, port 5002) behind the calendar's
+    // origin, as nginx serves it: its sign-in comes back to
+    // <SSO_REDIRECT_URI origin>/intents/callback
+    proxy: { '/intents': 'http://localhost:5002' },
     publicDir: [{ name: '../../public' }, { name: 'public' }]
   },
   source: {
