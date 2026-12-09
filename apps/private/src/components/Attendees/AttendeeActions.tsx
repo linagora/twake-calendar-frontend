@@ -3,11 +3,8 @@ import { ContactPopover } from '@linagora/twake-mui'
 import { useI18n } from 'twake-i18n'
 import { useNavigate } from 'react-router'
 import { useAppSelector } from '@common/app/hooks'
-import {
-  buildMailComposerUrl,
-  resolveMailSpaUrl,
-  resolveChatSpaUrl
-} from '@linagora/twake-utils'
+import { resolveChatSpaUrl } from '@linagora/twake-utils'
+import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { useCheckInternalUser } from './useCheckInternalUser'
 import { userAttendee } from '@common/features/User/models/attendee'
 
@@ -28,13 +25,7 @@ export function AttendeeActions({
   )
   const userEmail = useAppSelector(state => state.user.userData?.email)
 
-  const mailSpaUrl = resolveMailSpaUrl(window.MAIL_SPA_URL, {
-    localpart: getUserNameFromEmail(userEmail),
-    workplaceFqdn,
-    workplaceFqdnFallback: window.WORKPLACE_FQDN_FALLBACK
-  })
-  const composeUrl =
-    mailSpaUrl && buildMailComposerUrl(mailSpaUrl, [attendee.cal_address])
+  const { canComposeMail, composeMail } = useMailComposer()
 
   const chatSpaUrl = resolveChatSpaUrl(window.CHAT_SPA_URL, {
     localpart: getUserNameFromEmail(userEmail),
@@ -50,7 +41,11 @@ export function AttendeeActions({
 
   return (
     <>
-      {composeUrl && <ContactPopover.EmailAction url={composeUrl} />}
+      {canComposeMail && (
+        <ContactPopover.EmailAction
+          onClick={() => composeMail({ to: [attendee.cal_address] })}
+        />
+      )}
       {chatSpaUrl && (
         <ContactPopover.ChatAction
           url={chatSpaUrl}

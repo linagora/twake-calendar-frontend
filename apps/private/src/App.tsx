@@ -39,6 +39,7 @@ import { usePlatformSignIn } from '@common/hooks/usePlatformSignIn'
 import { redirectTo } from '@common/utils/navigation'
 import { onSessionEndedElsewhere } from '@linagora/twake-oidc'
 import { WebSocketGate } from '@common/websocket/WebSocketGate'
+import { MailComposerProvider } from '@common/features/MailComposer/MailComposerProvider'
 import {
   calendarColorSchemes,
   makeCalendarOverrides
@@ -113,24 +114,26 @@ export default function App(): JSX.Element {
             <WebSocketGate />
             <SpaceOverlayProvider overlay={spaceOverlay}>
               <UndoableActionsProvider>
-                <Router history={history}>
-                  <Routes>
-                    <Route path="/" element={<HandleLogin />} />
-                    <Route path="/calendar" element={<CalendarLayout />} />
-                    <Route
-                      path={EMBED_CALENDAR_ROUTE}
-                      element={<EmbeddedCalendar />}
-                    />
-                    <Route
-                      path={EMBED_EVENT_ROUTE}
-                      element={<EmbeddedCalendar />}
-                    />
-                    <Route path="/events/:uid" element={<EventDeepLink />} />
-                    <Route path="/newEvent" element={<NewEventDeepLink />} />
-                    <Route path="/callback" element={<CallbackResume />} />
-                    <Route path="/error" element={<ErrorPage />} />
-                  </Routes>
-                </Router>
+                <MailComposerProvider>
+                  <Router history={history}>
+                    <Routes>
+                      <Route path="/" element={<HandleLogin />} />
+                      <Route path="/calendar" element={<CalendarLayout />} />
+                      <Route
+                        path={EMBED_CALENDAR_ROUTE}
+                        element={<EmbeddedCalendar />}
+                      />
+                      <Route
+                        path={EMBED_EVENT_ROUTE}
+                        element={<EmbeddedCalendar />}
+                      />
+                      <Route path="/events/:uid" element={<EventDeepLink />} />
+                      <Route path="/newEvent" element={<NewEventDeepLink />} />
+                      <Route path="/callback" element={<CallbackResume />} />
+                      <Route path="/error" element={<ErrorPage />} />
+                    </Routes>
+                  </Router>
+                </MailComposerProvider>
               </UndoableActionsProvider>
             </SpaceOverlayProvider>
             <ErrorSnackbar error={error} type="user" />
