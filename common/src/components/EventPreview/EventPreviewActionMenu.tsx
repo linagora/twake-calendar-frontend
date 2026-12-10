@@ -28,6 +28,8 @@ export const EventPreviewActionMenu: React.FC<EventPreviewActionMenuProps> = ({
   // ActionsMenu anchors on its ref, not on an anchorEl prop
   const anchorRef = useMemo(() => ({ current: anchorEl }), [anchorEl])
   const { canComposeMail, composeMail } = useMailComposer()
+  // Reply all: every participant, the event title as subject
+  const recipients = computeEventRecipients(event, userEmail)
 
   return (
     <ActionsMenu
@@ -50,15 +52,11 @@ export const EventPreviewActionMenu: React.FC<EventPreviewActionMenuProps> = ({
           <ListItemText primary={t('eventPreview.editEventSpecificSettings')} />
         </ActionsMenuItem>
       )}
-      {canComposeMail && (
+      {canComposeMail && recipients.length > 0 && (
         <ActionsMenuItem
           onClick={() => {
             onClose()
-            composeMail({
-              // Reply all: every participant, the event title as subject
-              to: computeEventRecipients(event, userEmail),
-              subject: event.title ?? ''
-            })
+            composeMail({ to: recipients, subject: event.title ?? '' })
           }}
         >
           <ListItemText primary={t('eventPreview.emailAttendees')} />
