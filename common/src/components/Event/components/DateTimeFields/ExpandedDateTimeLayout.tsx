@@ -14,6 +14,7 @@ export interface ExpandedDateTimeLayoutProps {
   endTimeValue: ReturnType<typeof dayjs> | null
   errors: DateTimeErrors
   isMobile: boolean
+  preferFullDateWidth?: boolean
   shouldShowTimeFields: boolean
   onStartDateChange: (value: PickerValue) => void
   onStartTimeChange: (value: PickerValue) => void
@@ -33,6 +34,7 @@ export const ExpandedDateTimeLayout: React.FC<ExpandedDateTimeLayoutProps> = ({
   endTimeValue,
   errors,
   isMobile,
+  preferFullDateWidth,
   shouldShowTimeFields,
   onStartDateChange,
   onStartTimeChange,
@@ -48,7 +50,7 @@ export const ExpandedDateTimeLayout: React.FC<ExpandedDateTimeLayoutProps> = ({
 
   const dateBoxSx = isMobile
     ? { width: '100%' }
-    : { maxWidth: '300px', width: '48%' }
+    : { maxWidth: 300, width: preferFullDateWidth ? '100%' : '48%' }
 
   return (
     <>

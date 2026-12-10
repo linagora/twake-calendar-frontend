@@ -1,8 +1,12 @@
 import { Box, Button, Stack, Typography } from '@linagora/twake-mui'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import type { JSX, ReactNode } from 'react'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
+import {
+  IntentFrameResizeContext,
+  type IntentFrameSize
+} from './IntentFrameResizeContext'
 import { failIntent, type IntentServiceError } from './useIntentService'
 
 /** What the page says when it cannot serve the intent */
@@ -121,8 +125,8 @@ const INTENT_WIDTH = 570
  * height of the content (cozy-interapp's resizeClient) when it shows and
  * each time it changes, so that the dialog of the client fits it. Its height
  * is that of its content: cozy-interapp stretches `html` and `body` to the
- * frame, which would never let the dialog shrink. Used by NewEventIntentPage
- * and OpenEventIntentPage.
+ * frame, which would never let the dialog shrink. An open overlay can
+ * request its own size, then release it to fit the page again.
  */
 export function IntentFrame({
   service,
@@ -131,17 +135,26 @@ export function IntentFrame({
   service: IntentServiceAPI
   children: ReactNode
 }): JSX.Element {
-  const askedHeightRef = useRef<number | null>(null)
+  const [overlaySize, setOverlaySize] = useState<IntentFrameSize | null>(null)
+  const lastSize = useRef<IntentFrameSize | null>(null)
   // A callback ref, whose cleanup stops observing (React 19)
   const observe = useCallback(
     (main: HTMLElement | null) => {
       if (!main) return
       const observer = new ResizeObserver(() => {
-        const height = Math.ceil(main.getBoundingClientRect().height)
-        if (height === askedHeightRef.current) return
-        askedHeightRef.current = height
+        const size = overlaySize ?? {
+          width: INTENT_WIDTH,
+          height: Math.ceil(main.getBoundingClientRect().height)
+        }
+        if (
+          size.width === lastSize.current?.width &&
+          size.height === lastSize.current.height
+        ) {
+          return
+        }
+        lastSize.current = size
         try {
-          service.resizeClient({ width: INTENT_WIDTH, height })
+          service.resizeClient(size)
         } catch {
           // The client has its answer (cozy-interapp throws after it) and
           // closes the frame on its own time: nothing more to ask
@@ -151,16 +164,18 @@ export function IntentFrame({
       observer.observe(main)
       return (): void => observer.disconnect()
     },
-    [service]
+    [overlaySize, service]
   )
   return (
     // flow-root: the margins of the content count in its height
     <Box
       component="main"
       ref={observe}
-      sx={{ display: 'flow-root', maxWidth: INTENT_WIDTH }}
+      sx={{ display: 'flow-root', maxWidth: INTENT_WIDTH, mx: 'auto' }}
     >
-      {children}
+      <IntentFrameResizeContext.Provider value={setOverlaySize}>
+        {children}
+      </IntentFrameResizeContext.Provider>
     </Box>
   )
 }

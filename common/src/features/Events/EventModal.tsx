@@ -173,6 +173,7 @@ const EventPopover: React.FC<{
       ref={formRef}
       initialValues={initialValues}
       showMore={showMore}
+      inIntentFrame={embedded}
       isOpen={open}
       typeOfAction={undefined}
       eventId={event?.uid ?? null}

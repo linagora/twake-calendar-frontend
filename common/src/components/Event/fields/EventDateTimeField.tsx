@@ -22,6 +22,7 @@ export const EventDateTimeField: React.FC<EventDateTimeFieldProps> = ({
   showRepeat,
   setShowRepeat,
   showMore,
+  compactInFrame = false,
   timezoneList,
   typeOfAction,
   onStartChange,
@@ -67,6 +68,7 @@ export const EventDateTimeField: React.FC<EventDateTimeFieldProps> = ({
   })
 
   const isCollapsed = !showMore && !hasClickedDateTimeSection
+  const stackFields = isMobile && !compactInFrame
 
   return (
     <InvalidTimeInputProvider onChange={setHasInvalidTimeInput}>
@@ -101,6 +103,7 @@ export const EventDateTimeField: React.FC<EventDateTimeFieldProps> = ({
             showRepeat={showRepeat}
             setShowRepeat={setShowRepeat}
             showMore={showMore}
+            stackFields={stackFields}
             hasEndDateChanged={hasEndDateChanged}
             setHasEndDateChanged={setHasEndDateChanged}
             timezoneList={timezoneList}

@@ -25,6 +25,7 @@ export interface DateTimeLayoutContentProps extends StartDateTime, EndDateTime {
   layoutMode: LayoutMode
   errors: DateTimeErrors
   isMobile: boolean
+  preferFullDateWidth?: boolean
   allday: boolean
   startDateLabel: string
   shouldShowTimeFields: boolean
@@ -32,10 +33,16 @@ export interface DateTimeLayoutContentProps extends StartDateTime, EndDateTime {
 
 export function DateTimeLayoutContent({
   layoutMode,
+  preferFullDateWidth,
   ...props
 }: DateTimeLayoutContentProps): JSX.Element {
   if (layoutMode === LAYOUT_MODE.EXPANDED) {
-    return <ExpandedDateTimeLayout {...props} />
+    return (
+      <ExpandedDateTimeLayout
+        {...props}
+        preferFullDateWidth={preferFullDateWidth}
+      />
+    )
   }
   if (layoutMode === LAYOUT_MODE.ALL_DAY) {
     return <AllDayDateLayout {...props} />

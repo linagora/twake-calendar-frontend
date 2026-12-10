@@ -26,6 +26,7 @@ export interface DateTimeFieldsProps {
   endTime: string
   allday: boolean
   showMore: boolean
+  stackFields?: boolean
   hasEndDateChanged: boolean
   showEndDate: boolean
   onToggleEndDate: () => void
@@ -48,6 +49,7 @@ export const DateTimeFields: React.FC<DateTimeFieldsProps> = ({
   endTime,
   allday,
   showMore,
+  stackFields,
   hasEndDateChanged,
   showEndDate,
   validation,
@@ -144,7 +146,8 @@ export const DateTimeFields: React.FC<DateTimeFieldsProps> = ({
           endDateValue={endDateValue}
           endTimeValue={endTimeValue}
           errors={layoutErrors}
-          isMobile={isMobile}
+          isMobile={stackFields ?? isMobile}
+          preferFullDateWidth={isMobile && stackFields === false}
           allday={allday}
           startDateLabel={startDateLabel}
           shouldShowTimeFields={shouldShowTimeFields}

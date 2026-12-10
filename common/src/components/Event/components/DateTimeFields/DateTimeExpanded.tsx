@@ -12,7 +12,6 @@ import ArrowDropDown from '@mui/icons-material/ArrowDropDown'
 import dayjs from 'dayjs'
 import React, { useCallback, useState } from 'react'
 import { useI18n } from 'twake-i18n'
-import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { DateTimeFields } from './DateTimeFields'
 import { FieldWithLabel } from '@common/components/Event/components/FieldWithLabel'
 import { useAllDayToggle } from '@common/components/Event/hooks/useAllDayToggle'
@@ -39,6 +38,7 @@ interface DateTimeControlsRowProps {
   setTimezone: (value: string) => void
   timezoneList: TimezoneListResult
   showMore: boolean
+  stackFields: boolean
   offset: string
   tzLabel: string | undefined
 }
@@ -56,11 +56,11 @@ const DateTimeControlsRow: React.FC<DateTimeControlsRowProps> = ({
   setTimezone,
   timezoneList,
   showMore,
+  stackFields,
   offset,
   tzLabel
 }) => {
   const { t } = useI18n()
-  const { isTooSmall: isMobile } = useScreenSizeDetection()
   const [timezoneDrawerOpen, setTimezoneDrawerOpen] = useState(false)
 
   const handleRepeatToggle = (): void => {
@@ -89,13 +89,13 @@ const DateTimeControlsRow: React.FC<DateTimeControlsRowProps> = ({
   }
 
   return (
-    <FieldWithLabel label="" isExpanded={showMore && !isMobile}>
+    <FieldWithLabel label="" isExpanded={showMore && !stackFields}>
       <Box
         className="u-flex"
         sx={{
           gap: 2,
-          alignItems: isMobile ? 'start' : 'center',
-          flexDirection: isMobile ? 'column' : 'row'
+          alignItems: stackFields ? 'start' : 'center',
+          flexDirection: stackFields ? 'column' : 'row'
         }}
       >
         <Box>
@@ -128,7 +128,7 @@ const DateTimeControlsRow: React.FC<DateTimeControlsRowProps> = ({
         </Box>
 
         {/* Timezone selector */}
-        {isMobile ? (
+        {stackFields ? (
           <>
             <Button
               variant="text"
@@ -199,6 +199,7 @@ export const DateTimeExpanded: React.FC<
     endDate: string
     endTime: string
     hasEndDateChanged: boolean
+    stackFields: boolean
     setStartTime: (time: string) => void
     setEndTime: (time: string) => void
     setStartDate: (date: string) => void
@@ -219,6 +220,7 @@ export const DateTimeExpanded: React.FC<
   showRepeat,
   setShowRepeat,
   showMore,
+  stackFields,
   hasEndDateChanged,
   setHasEndDateChanged,
   timezoneList,
@@ -337,6 +339,7 @@ export const DateTimeExpanded: React.FC<
         endTime={endTime}
         allday={allday}
         showMore={showMore}
+        stackFields={stackFields}
         hasEndDateChanged={hasEndDateChanged}
         validation={validation}
         onStartDateChange={handleStartDateChange}
@@ -361,6 +364,7 @@ export const DateTimeExpanded: React.FC<
         setTimezone={setTimezone}
         timezoneList={timezoneList}
         showMore={showMore}
+        stackFields={stackFields}
         offset={offset}
         tzLabel={tzLabel}
       />
@@ -372,6 +376,7 @@ export const DateTimeExpanded: React.FC<
           start={start}
           typeOfAction={typeOfAction}
           showMore={showMore}
+          stackFields={stackFields}
         />
       )}
     </>

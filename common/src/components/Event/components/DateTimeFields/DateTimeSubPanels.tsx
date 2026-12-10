@@ -1,6 +1,5 @@
 import { RepetitionObject } from '@common/types/Repetition'
 import React from 'react'
-import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { DateTimeSummary } from '@common/components/Event/components/DateTimeSummary'
 import { FieldWithLabel } from '@common/components/Event/components/FieldWithLabel'
 import RepeatEvent from '@common/components/Event/EventRepeat'
@@ -52,6 +51,7 @@ interface DateTimeRepeatPanelProps {
   start: string
   typeOfAction?: 'solo' | 'all'
   showMore: boolean
+  stackFields: boolean
 }
 
 export const DateTimeRepeatPanel: React.FC<DateTimeRepeatPanelProps> = ({
@@ -59,17 +59,17 @@ export const DateTimeRepeatPanel: React.FC<DateTimeRepeatPanelProps> = ({
   setRepetition,
   start,
   typeOfAction,
-  showMore
+  showMore,
+  stackFields
 }) => {
-  const { isTooSmall: isMobile } = useScreenSizeDetection()
-
   return (
-    <FieldWithLabel label="" isExpanded={showMore && !isMobile}>
+    <FieldWithLabel label="" isExpanded={showMore && !stackFields}>
       <RepeatEvent
         repetition={repetition}
         eventStart={start}
         setRepetition={setRepetition}
         isOwn={typeOfAction !== 'solo'}
+        stackFields={stackFields}
       />
     </FieldWithLabel>
   )

@@ -26,6 +26,8 @@ export interface EventDateTimeFieldProps {
   setShowRepeat: (value: boolean) => void
   /** Whether the full (expanded) dialog mode is active */
   showMore: boolean
+  /** The intent frame can fit the compact controls on one row. */
+  compactInFrame?: boolean
   /** show/hide validation error messages */
   timezoneList: TimezoneListResult
   typeOfAction?: 'solo' | 'all'

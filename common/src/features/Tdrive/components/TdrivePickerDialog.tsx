@@ -1,10 +1,18 @@
-import React, { useState, useCallback } from 'react'
+import React, {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useState
+} from 'react'
 import { Box, IconButton } from '@linagora/twake-mui'
 import { Dialog } from '@common/ds/Dialog/Dialog'
 import { Close as CloseIcon } from '@mui/icons-material'
 import { DrivePickerSkeleton } from '@linagora/twake-app-skeleton/drive'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { useI18n } from 'twake-i18n'
+import { IntentFrameResizeContext } from '@common/features/intents/IntentFrameResizeContext'
+
+const PICKER_SIZE = { width: 900, height: 800 }
 
 interface TdrivePickerDialogProps {
   open: boolean
@@ -67,8 +75,16 @@ export const TdrivePickerDialog: React.FC<TdrivePickerDialogProps> = ({
 }) => {
   const { t } = useI18n()
   const { isTooSmall: isMobile } = useScreenSizeDetection()
+  const resizeIntentFrame = useContext(IntentFrameResizeContext)
+  const isFullScreen = isMobile || resizeIntentFrame !== null
 
   const [isReady, setIsReady] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!open || !resizeIntentFrame) return
+    resizeIntentFrame(PICKER_SIZE)
+    return (): void => resizeIntentFrame(null)
+  }, [open, resizeIntentFrame])
 
   // Reset loader each time the dialog opens
   const handleTransitionEnter = useCallback(() => {
@@ -81,14 +97,14 @@ export const TdrivePickerDialog: React.FC<TdrivePickerDialogProps> = ({
       open={open}
       onClose={isReady && !dismissibleWhenReady ? undefined : onClose}
       fullWidth
-      fullScreen={isMobile}
+      fullScreen={isFullScreen}
       onTransitionEnter={handleTransitionEnter}
       sx={{
         '& .MuiDialog-paper': {
-          maxWidth: '900px',
+          maxWidth: PICKER_SIZE.width,
           width: '100%',
-          height: isMobile ? '100vh' : '80vh',
-          maxHeight: isMobile ? undefined : '800px',
+          height: isFullScreen ? '100vh' : '80vh',
+          maxHeight: isFullScreen ? undefined : PICKER_SIZE.height,
           display: 'flex',
           flexDirection: 'column',
           position: 'relative'
