@@ -10,6 +10,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import React from 'react'
 import { useI18n } from 'twake-i18n'
 import { PeopleSearch } from '@common/components/Attendees/PeopleSearch'
+import { useCalendarSearchObjectTypes } from '@common/features/User/domainSettings'
 import { User } from '@common/components/Attendees/types'
 import { useTempSearch } from './hooks/useTempSearch'
 
@@ -27,6 +28,7 @@ export const TempCalendarsInput: React.FC<{
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const { t } = useI18n()
+  const objectTypes = useCalendarSearchObjectTypes()
 
   const { handleUserChange } = useTempSearch({ setTempUsers, tempUsers })
 
@@ -42,7 +44,7 @@ export const TempCalendarsInput: React.FC<{
     <Tooltip title={t('tooltip.availabilityPlaceholder')}>
       <span style={{ display: 'block' }}>
         <PeopleSearch
-          objectTypes={['user', 'resource', 'team-calendar']}
+          objectTypes={objectTypes}
           selectedUsers={tempUsers}
           onChange={handleUserChange}
           onToggleEventPreview={handleToggleEventPreview}

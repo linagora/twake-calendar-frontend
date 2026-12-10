@@ -2,6 +2,7 @@ import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { setAppLoading } from '@common/app/loadingSlice'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import {
+  getDomainSettings,
   getOpenPaasUserData,
   setTokens,
   setUserData,
@@ -41,6 +42,9 @@ export const CallbackResume: React.FC = () => {
   const hasNavigated = useRef(false)
   const returnTo = useRef('/calendar')
   const [isSignInRefused, setIsSignInRefused] = useState(false)
+  // A form opened before the settings arrive would keep their defaults
+  const [areDomainSettingsSettled, setAreDomainSettingsSettled] =
+    useState(false)
   const userData = useAppSelector(state => state.user)
   const calendars = useAppSelector(state => state.calendars)
 
@@ -71,8 +75,12 @@ export const CallbackResume: React.FC = () => {
         dispatch(setUserData(data.userinfo))
         dispatch(setTokens(data.tokenSet))
 
+        const domainSettings = dispatch(getDomainSettings())
         await dispatch(getOpenPaasUserData())
         await dispatch(getCalendarsList())
+        // Settled whether read or not: unreadable settings keep the defaults
+        await domainSettings
+        setAreDomainSettingsSettled(true)
       } catch (e) {
         if (e instanceof LoginRequiredError) {
           dispatch(setAppLoading(false))
@@ -102,6 +110,7 @@ export const CallbackResume: React.FC = () => {
       return
     }
     if (!userData.userData || !userData.tokens) return
+    if (!areDomainSettingsSettled) return
     // Calendars list can be empty, that's valid - just need to finish loading
 
     // All data is ready, navigate to calendar
@@ -120,6 +129,7 @@ export const CallbackResume: React.FC = () => {
     userData.tokens,
     userData.error,
     calendars.pending,
+    areDomainSettingsSettled,
     dispatch
   ])
 

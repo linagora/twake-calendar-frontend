@@ -13,6 +13,7 @@ import { OrganizerSelectField } from '../fields/OrganizerSelectField'
 import { Calendar } from '@common/types/CalendarTypes'
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
+import { useResourceSearchEnabled } from '@common/features/User/domainSettings'
 import { FreeBusyIndicator } from '@common/components/Attendees/FreeBusyIndicator'
 import {
   resourceKey,
@@ -116,6 +117,7 @@ export const EventFormFieldsExpanded: React.FC<
   const { t } = useI18n()
   const { isTooSmall: isMobile } = useScreenSizeDetection()
   const inputSize = useResponsiveInputSize()
+  const resourceSearchEnabled = useResourceSearchEnabled()
 
   if (!showMore) return null
 
@@ -136,7 +138,7 @@ export const EventFormFieldsExpanded: React.FC<
           />
         )}
 
-      {!window.HIDE_RESOURCES && (
+      {resourceSearchEnabled && (
         <FieldWithLabel
           label={t('event.form.resource')}
           isExpanded={showMore && !isMobile}

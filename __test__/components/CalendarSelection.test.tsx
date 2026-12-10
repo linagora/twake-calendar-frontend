@@ -34,12 +34,10 @@ vi.mock('@common/features/booking/BookingDao', () => ({
 describe('CalendarSelection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    window.HIDE_RESOURCES = undefined
     window.BOOKING_LINK_ENABLED = true
     localStorage.clear()
   })
   afterEach(() => {
-    window.HIDE_RESOURCES = undefined
     window.BOOKING_LINK_ENABLED = undefined
   })
   const baseUser = {
@@ -112,15 +110,21 @@ describe('CalendarSelection', () => {
     ).not.toBeChecked()
   })
 
-  it('does not render resources when HIDE_RESOURCES is true', () => {
-    window.HIDE_RESOURCES = true
+  it('does not render resources when the domain disables resource search', () => {
     renderWithProviders(
       <CalendarSelection
         selectedCalendars={['user1/cal1']}
         setSelectedCalendars={vi.fn()}
       />,
       {
-        user: baseUser,
+        user: {
+          ...baseUser,
+          domainSettings: {
+            resourceSearchEnabled: false,
+            calendarPublicVisibilitySettingEnabled: true,
+            defaultCalendarPublicVisibility: 'private'
+          }
+        },
         calendars: { list: calendarsMock, pending: false }
       }
     )

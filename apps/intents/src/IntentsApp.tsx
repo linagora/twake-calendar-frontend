@@ -19,6 +19,7 @@ import {
 } from '@common/features/intents/intentPath'
 import { ColorSchemeSync } from '@common/features/Settings/ColorSchemeSync'
 import {
+  getDomainSettings,
   getOpenPaasUserData,
   setTokens,
   setUserData,
@@ -72,10 +73,13 @@ async function completeIntentLogin(dispatch: AppDispatch): Promise<Phase> {
     if (data === null) return 'ready'
     dispatch(setUserData(data.userinfo))
     dispatch(setTokens(data.tokenSet))
+    // Unreadable domain settings leave the features shown: no error for them
+    const domainSettings = dispatch(getDomainSettings())
     const loads = [
       await dispatch(getOpenPaasUserData()),
       await dispatch(getCalendarsList())
     ]
+    await domainSettings
     if (loads.some(load => isRejected(load))) {
       dispatch(setUserError('The user or their calendars could not be loaded'))
     }

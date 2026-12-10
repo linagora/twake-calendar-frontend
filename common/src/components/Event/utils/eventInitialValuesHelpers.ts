@@ -79,9 +79,7 @@ export function buildFromExistingEvent({
     repetition,
     attendees,
     alarms: event.alarms ?? new Valarms(),
-    eventClass: window.DISABLE_PUBLIC_VISIBILITY
-      ? 'PRIVATE'
-      : (event.class ?? 'PUBLIC'),
+    eventClass: event.class ?? 'PUBLIC',
     busy: event.transp ?? 'OPAQUE',
     timezone: eventTimezone,
     calendarid: formCalendarId,

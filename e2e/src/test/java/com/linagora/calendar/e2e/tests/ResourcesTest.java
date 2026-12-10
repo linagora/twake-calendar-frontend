@@ -15,8 +15,8 @@ import com.linagora.calendar.e2e.backend.CalendarProbe;
 import com.linagora.calendar.e2e.backend.E2EUser;
 import com.linagora.calendar.e2e.backend.E2EUserFactory;
 import com.linagora.calendar.e2e.backend.ResourceProbe;
+import com.linagora.calendar.e2e.docker.DomainSettingsOverride;
 import com.linagora.calendar.e2e.docker.E2ESessions;
-import com.linagora.calendar.e2e.docker.RuntimeConfig;
 import com.linagora.calendar.e2e.pages.CalendarPage;
 import com.linagora.calendar.e2e.pages.EventFormModal;
 import com.linagora.calendar.e2e.pages.LoginPage;
@@ -169,10 +169,9 @@ class ResourcesTest extends TwakeCalendarE2ETest {
     }
 
     @Test
-    @DisplayName("RES-18 HIDE_RESOURCES takes the whole section away")
-    void hideResourcesTakesTheSectionAway(Page page, E2EUser user, ResourceProbe resources,
-                                          RuntimeConfig config) {
-        config.set("HIDE_RESOURCES", "true");
+    @DisplayName("RES-18 A domain without resource search takes the whole section away")
+    void hideResourcesTakesTheSectionAway(Page page, E2EUser user, ResourceProbe resources) {
+        DomainSettingsOverride.set(page, "resourceSearchEnabled", false);
         CalendarPage calendar = LoginPage.loginAs(page, user);
         String room = unique("Invisible room");
         resources.create(room, "A room", user);

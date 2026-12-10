@@ -1,9 +1,11 @@
 import { createAppSlice } from '@common/app/createAppSlice'
 import { PayloadAction } from '@reduxjs/toolkit'
 import {
+  getDomainSettingsThunk,
   getOpenPaasUserDataThunk,
   updateUserConfigurationsThunk
 } from './services'
+import { DEFAULT_DOMAIN_SETTINGS, DomainSettings } from './domainSettings'
 import type { ThemeSetting } from '@common/features/Settings/constants'
 import { userData, userOrganiser } from './userDataTypes'
 
@@ -36,6 +38,7 @@ export interface UserState {
   tokens: Record<string, string> | null
   coreConfig: CoreConfig
   alarmEmailsEnabled: boolean | null
+  domainSettings: DomainSettings
   loading: boolean
   error: string | null
 }
@@ -51,6 +54,7 @@ const initialState: UserState = {
     }
   },
   alarmEmailsEnabled: null,
+  domainSettings: DEFAULT_DOMAIN_SETTINGS,
   loading: true,
   error: null
 }
@@ -103,6 +107,7 @@ const UserSlice = createAppSlice({
     }),
     // Thunks using create.asyncThunk
     getOpenPaasUserData: getOpenPaasUserDataThunk(create),
+    getDomainSettings: getDomainSettingsThunk(create),
     updateUserConfigurations: updateUserConfigurationsThunk(create)
   })
 })
@@ -117,6 +122,7 @@ export const {
   clearError,
   // Thunks
   getOpenPaasUserData,
+  getDomainSettings,
   updateUserConfigurations
 } = UserSlice.actions
 

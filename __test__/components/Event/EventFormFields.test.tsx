@@ -5,11 +5,7 @@ import { renderWithProviders } from '../../utils/Renderwithproviders'
 
 describe('EventPopover', () => {
   beforeEach(() => {
-    window.HIDE_RESOURCES = undefined
     sessionStorage.clear()
-  })
-  afterEach(() => {
-    window.HIDE_RESOURCES = undefined
   })
   const mockOnClose = vi.fn()
   const mockSetSelectedRange = vi.fn()
@@ -49,7 +45,10 @@ describe('EventPopover', () => {
     resource: undefined
   } as unknown as DateSelectInfo
 
-  const renderPopover = (selectedRange = defaultSelectedRange) => {
+  const renderPopover = (
+    selectedRange = defaultSelectedRange,
+    state: object = preloadedState
+  ) => {
     renderWithProviders(
       <EventPopover
         open={true}
@@ -58,13 +57,22 @@ describe('EventPopover', () => {
         setSelectedRange={mockSetSelectedRange}
         calendarRef={mockCalendarRef}
       />,
-      preloadedState
+      state
     )
   }
 
-  it('hides resources when HIDE_RESOURCES=true', async () => {
-    window.HIDE_RESOURCES = true
-    renderPopover()
+  it('hides resources when the domain disables resource search', async () => {
+    renderPopover(defaultSelectedRange, {
+      ...preloadedState,
+      user: {
+        ...preloadedState.user,
+        domainSettings: {
+          resourceSearchEnabled: false,
+          calendarPublicVisibilitySettingEnabled: true,
+          defaultCalendarPublicVisibility: 'private'
+        }
+      }
+    })
     fireEvent.click(
       screen.getByRole('button', {
         name: 'common.moreOptions'

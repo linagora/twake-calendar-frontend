@@ -3,6 +3,7 @@ import { FreeBusyField } from '@common/components/Event/fields/FreeBusyField'
 import { NotificationField } from '@common/components/Event/fields/NotificationField'
 import { VisibilityField } from '@common/components/Event/fields/VisibilityField'
 import { Valarms } from '@common/types/Valarms'
+import { usePublicVisibilitySettingEnabled } from '@common/features/User/domainSettings'
 
 interface EventFormFieldsSpecificProps {
   alarms: Valarms
@@ -27,6 +28,8 @@ export const EventFormFieldsSpecific: React.FC<
   showMore,
   isOrganizer
 }) => {
+  const publicVisibilityEnabled = usePublicVisibilitySettingEnabled()
+
   return (
     <>
       <NotificationField
@@ -38,7 +41,7 @@ export const EventFormFieldsSpecific: React.FC<
         <>
           <FreeBusyField busy={busy} setBusy={setBusy} showMore={showMore} />
 
-          {!window.DISABLE_PUBLIC_VISIBILITY && (
+          {publicVisibilityEnabled && (
             <VisibilityField
               eventClass={eventClass}
               setEventClass={setEventClass}
