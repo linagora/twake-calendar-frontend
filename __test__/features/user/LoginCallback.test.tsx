@@ -65,7 +65,8 @@ vi.mock('@common/features/User/UserSlice', async () => {
     ...(await vi.importActual('@common/features/User/UserSlice')),
     setUserData: vi.fn(data => ({ type: 'SET_USER', payload: data })),
     setTokens: vi.fn(tokens => ({ type: 'SET_TOKENS', payload: tokens })),
-    getOpenPaasUserData: mockGetUser
+    getOpenPaasUserData: mockGetUser,
+    getDomainSettings: vi.fn(() => ({ type: 'GET_DOMAIN_SETTINGS' }))
   }
 })
 
@@ -92,6 +93,7 @@ describe('CallbackResume', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    dispatch.mockReset()
     ;(useAppDispatch as unknown as Mock).mockReturnValue(dispatch)
 
     // Initialize mock states
@@ -179,6 +181,42 @@ describe('CallbackResume', () => {
     // The tokens are handed to the API client, never to web storage
     expect(sessionStorage.getItem('tokenSet')).toBeNull()
     expect(sessionStorage.getItem('userData')).toBeNull()
+  })
+
+  it('waits for the domain settings before leaving the callback', async () => {
+    const mockTokenSet = { access_token: 'abc' }
+    const mockUserInfo = { name: 'Test User' }
+    ;(completeLogin as Mock).mockResolvedValue({
+      tokenSet: mockTokenSet,
+      userinfo: mockUserInfo,
+      returnTo: '/calendar'
+    })
+    let settleDomainSettings: () => void = () => undefined
+    dispatch.mockImplementation(action =>
+      action?.type === 'GET_DOMAIN_SETTINGS'
+        ? new Promise<void>(resolve => {
+            settleDomainSettings = resolve
+          })
+        : action
+    )
+
+    const { rerender } = render(<CallbackResume />)
+    await waitFor(() => {
+      expect(dispatch).toHaveBeenCalledWith(getCalendarsList())
+    })
+    mockUserState = {
+      ...mockUserState,
+      userData: mockUserInfo,
+      tokens: mockTokenSet
+    }
+    rerender(<CallbackResume />)
+    expect(dispatch).not.toHaveBeenCalledWith(replace('/calendar'))
+
+    settleDomainSettings()
+
+    await waitFor(() => {
+      expect(dispatch).toHaveBeenCalledWith(replace('/calendar'))
+    })
   })
 
   it('signs in again when no sign-in is pending', async () => {
