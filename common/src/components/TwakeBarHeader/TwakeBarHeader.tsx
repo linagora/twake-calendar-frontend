@@ -10,6 +10,8 @@ import type { RootState } from '@common/app/store'
 import { useAppSelector } from '@common/app/hooks'
 import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
 import { twakeSpace } from '@common/features/Embed/twakeSpace'
+import { clearSavedDeletions } from '@common/features/Events/eventDeletion'
+import { clearEventFormTempData } from '@common/utils/eventFormTempStorage'
 import { getPlatformSdk } from '@common/utils/sdkSession'
 import { getUserDisplayName } from '@common/utils/userUtils'
 
@@ -34,7 +36,13 @@ const BAR_APP = {
   textIcon: new URL('/calendar-text.svg', window.location.origin).href
 }
 
-const handleLogOut = (): void => void logOut()
+// Nothing of the session stays in the browser once the user is logged out
+const handleLogOut = (): void => {
+  clearSavedDeletions()
+  clearEventFormTempData('create')
+  clearEventFormTempData('update')
+  void logOut()
+}
 
 /**
  * The Twake bar, pinned on top of the page in the space the body reserves,

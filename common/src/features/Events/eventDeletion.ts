@@ -44,6 +44,67 @@ const storageKey = (getState: () => RootState): string | undefined => {
   return userId ? `${STORAGE_KEY}:${userId}` : undefined
 }
 
+// A deletion left unsent longer than this is dropped rather than sent
+export const SAVED_DELETION_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+// Only what sending the deletion again needs: the browser keeps no title,
+// description, location or attendee of the event the user wanted gone
+type SavedEvent = Pick<
+  CalendarEvent,
+  'uid' | 'URL' | 'calId' | 'recurrenceId' | 'start'
+>
+
+interface SavedDeletion {
+  id: string
+  calId: string
+  scope: PendingDeletion['scope']
+  savedAt: number
+  event: SavedEvent
+}
+
+const toSavedDeletion = ({
+  id,
+  calId,
+  scope,
+  savedAt,
+  event
+}: PendingDeletion): SavedDeletion => ({
+  id,
+  calId,
+  scope,
+  savedAt: savedAt ?? Date.now(),
+  event: {
+    uid: event.uid,
+    URL: event.URL,
+    calId: event.calId,
+    recurrenceId: event.recurrenceId,
+    start: event.start
+  }
+})
+
+const fromSavedDeletion = ({
+  event,
+  ...deletion
+}: SavedDeletion): PendingDeletion => ({
+  ...deletion,
+  event: event as CalendarEvent,
+  committing: false
+})
+
+const isSavedDeletion = (value: unknown): value is SavedDeletion => {
+  const deletion = value as Partial<SavedDeletion> | null
+  return (
+    typeof deletion?.id === 'string' &&
+    typeof deletion.calId === 'string' &&
+    (deletion.scope === 'solo' || deletion.scope === 'all') &&
+    typeof deletion.event?.uid === 'string' &&
+    typeof deletion.event.URL === 'string'
+  )
+}
+
+const isFresh = (deletion: SavedDeletion, now: number): boolean =>
+  now - deletion.savedAt < SAVED_DELETION_MAX_AGE_MS
+
 /**
  * The page may be reloaded or closed while a deletion waits for its undo or
  * for the server: the request is then lost, so every deletion the server has
@@ -52,7 +113,9 @@ const storageKey = (getState: () => RootState): string | undefined => {
 function saveUnsentDeletions(getState: () => RootState): void {
   const key = storageKey(getState)
   if (!key) return
-  const unsent = getState().calendars.pendingDeletions ?? []
+  const unsent = (getState().calendars.pendingDeletions ?? []).map(
+    toSavedDeletion
+  )
   try {
     if (unsent.length) localStorage.setItem(key, JSON.stringify(unsent))
     else localStorage.removeItem(key)
@@ -66,9 +129,31 @@ function readSavedDeletions(getState: () => RootState): PendingDeletion[] {
   if (!key) return []
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(saved) ? (saved as PendingDeletion[]) : []
+    const now = Date.now()
+    return Array.isArray(saved)
+      ? saved
+          .filter(isSavedDeletion)
+          // entries saved before savedAt existed count from now
+          .map(deletion => ({ ...deletion, savedAt: deletion.savedAt ?? now }))
+          .filter(deletion => isFresh(deletion, now))
+          .map(fromSavedDeletion)
+      : []
   } catch {
     return []
+  }
+}
+
+/**
+ * Forgets the deletions every user of this browser left unsent. Called at
+ * logout, so that nothing of them outlives the session.
+ */
+export function clearSavedDeletions(): void {
+  try {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith(`${STORAGE_KEY}:`))
+      .forEach(key => localStorage.removeItem(key))
+  } catch (error) {
+    console.error('Failed to clear the pending deletions:', error)
   }
 }
 
@@ -95,7 +180,8 @@ export const scheduleEventDeletion =
         calId,
         event: { ...event, calId },
         scope,
-        committing: false
+        committing: false,
+        savedAt: Date.now()
       })
     )
     saveUnsentDeletions(getState)
@@ -162,12 +248,13 @@ export const resumeUnsentDeletions =
     const known = new Set(
       (getState().calendars.pendingDeletions ?? []).map(d => d.id)
     )
+    const resumed = readSavedDeletions(getState).filter(
+      deletion => !known.has(deletion.id)
+    )
+    resumed.forEach(deletion => dispatch(addPendingDeletion(deletion)))
+    // rewrites the storage without the expired entries, in the minimal form
+    saveUnsentDeletions(getState)
     await Promise.all(
-      readSavedDeletions(getState)
-        .filter(deletion => !known.has(deletion.id))
-        .map(deletion => {
-          dispatch(addPendingDeletion({ ...deletion, committing: false }))
-          return dispatch(commitEventDeletion(deletion.id))
-        })
+      resumed.map(deletion => dispatch(commitEventDeletion(deletion.id)))
     )
   }

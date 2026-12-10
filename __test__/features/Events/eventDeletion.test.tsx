@@ -2,8 +2,10 @@ import { setupStore } from '@common/app/store'
 import * as calendarSlice from '@common/features/Calendars/CalendarSlice'
 import * as EventDao from '@common/features/Events/EventDao'
 import {
+  clearSavedDeletions,
   commitEventDeletion,
   resumeUnsentDeletions,
+  SAVED_DELETION_MAX_AGE_MS,
   scheduleEventDeletion
 } from '@common/features/Events/eventDeletion'
 import { CalendarEvent } from '@common/types/EventsTypes'
@@ -15,7 +17,12 @@ const occurrence = {
   calId,
   URL: '/calendars/user1/cal1/series.ics',
   start: '2025-03-15T10:00:00.000Z',
-  attendee: []
+  title: 'Salary review',
+  description: 'Discuss the raise of Bob',
+  location: 'Room 42',
+  organizer: { cn: 'Alice', cal_address: 'alice@example.com' },
+  attendee: [{ cn: 'Bob', cal_address: 'bob@example.com' }],
+  x_openpass_videoconference: 'https://meet.example.com/secret'
 } as unknown as CalendarEvent
 
 const calendarWithOccurrence = {
@@ -147,5 +154,72 @@ describe('event deletion', () => {
 
     expect(store.getState().calendars.error).toBeNull()
     expect(store.getState().calendars.list[calId].events).toEqual({})
+  })
+
+  it('keeps only the identifiers of the event in the browser', () => {
+    makeStore().dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+
+    const saved = localStorage.getItem(storageKey) ?? ''
+    expect(JSON.parse(saved)[0].event).toEqual({
+      uid: occurrence.uid,
+      URL: occurrence.URL,
+      calId,
+      recurrenceId: occurrence.recurrenceId,
+      start: occurrence.start
+    })
+    ;['Salary review', 'Bob', 'Room 42', 'alice@example.com', 'meet'].forEach(
+      content => expect(saved).not.toContain(content)
+    )
+  })
+
+  it('drops at start the deletions left unsent for too long', async () => {
+    const deleteOccurrence = spyOnThunk('deleteEventInstance')
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now - SAVED_DELETION_MAX_AGE_MS)
+    makeStore().dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+    vi.spyOn(Date, 'now').mockReturnValue(now)
+
+    await makeStore().dispatch(resumeUnsentDeletions())
+
+    expect(deleteOccurrence).not.toHaveBeenCalled()
+    expect(localStorage.getItem(storageKey)).toBeNull()
+  })
+
+  it('rewrites a deletion saved with its whole event to its identifiers', () => {
+    // never answers: the entry stays saved while the request runs
+    vi.spyOn(calendarSlice, 'deleteEventInstance').mockImplementation(
+      () => () => new Promise(() => {}) as never
+    )
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify([
+        { id: 'old', calId, event: occurrence, scope: 'solo', committing: true }
+      ])
+    )
+
+    void makeStore().dispatch(resumeUnsentDeletions())
+
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+    expect(saved).toHaveLength(1)
+    expect(saved[0].event).not.toHaveProperty('title')
+    expect(saved[0].savedAt).toEqual(expect.any(Number))
+  })
+
+  it('forgets the deletions of every user on logout', () => {
+    makeStore(true, 'user1').dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+    makeStore(true, 'user2').dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+    localStorage.setItem('unrelated', 'kept')
+
+    clearSavedDeletions()
+
+    expect(Object.keys(localStorage)).toEqual(['unrelated'])
   })
 })

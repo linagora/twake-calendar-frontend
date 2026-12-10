@@ -20,6 +20,13 @@ vi.mock('@common/utils/sdkSession', () => ({
     mockGetPlatformSdk(platformURL)
 }))
 
+const mockLogOut = vi.fn()
+
+vi.mock('@linagora/twake-oidc', async () => ({
+  ...(await vi.importActual('@linagora/twake-oidc')),
+  logOut: (): unknown => mockLogOut()
+}))
+
 const mockTwakeBar = vi.fn()
 
 // The bar itself is tested in its own package: only what calendar gives it
@@ -130,5 +137,23 @@ describe('TwakeBarHeader', () => {
         fallback: expect.objectContaining({ user: undefined })
       })
     )
+  })
+
+  it('clears what the session left in the browser before logging out', () => {
+    localStorage.setItem('pendingEventDeletions:user1', '[]')
+    sessionStorage.setItem('eventFormTempData_create', '{}')
+    sessionStorage.setItem('eventFormTempData_update', '{}')
+    mockLogOut.mockImplementation(() => {
+      expect(localStorage.getItem('pendingEventDeletions:user1')).toBeNull()
+      expect(sessionStorage.length).toBe(0)
+    })
+    renderBar()
+
+    const { onLogOut } = mockTwakeBar.mock.lastCall?.[0] as {
+      onLogOut: () => void
+    }
+    onLogOut()
+
+    expect(mockLogOut).toHaveBeenCalledTimes(1)
   })
 })
