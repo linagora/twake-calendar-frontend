@@ -158,6 +158,19 @@ export function clearSavedDeletions(): void {
 }
 
 /**
+ * Drops every deletion of the session, then forgets the saved ones. Called at
+ * logout: an undo timer firing before the page leaves then finds no deletion,
+ * so it neither sends it nor saves it again, and a request already sent saves
+ * nothing once answered.
+ */
+export const discardUnsentDeletions =
+  (): Thunk<void> => (dispatch, getState) => {
+    const deletions = getState().calendars.pendingDeletions ?? []
+    deletions.forEach(({ id }) => dispatch(removePendingDeletion(id)))
+    clearSavedDeletions()
+  }
+
+/**
  * Hides the event from the grid without telling the server yet, so that an
  * undo sends nothing: guests never get a cancellation followed by a new
  * invitation. Returns the id to commit or undo the deletion with.

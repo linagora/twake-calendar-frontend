@@ -38,10 +38,15 @@ export interface EventFormTempData {
 
 const STORAGE_KEY_PREFIX = 'eventFormTempData_'
 
+// Set at logout until the page leaves: a save of the ended session that fails
+// afterwards must not write its form back
+let draftsDiscarded = false
+
 export function saveEventFormDataToTemp(
   modalType: 'create' | 'update',
   formData: EventFormTempData
 ): void {
+  if (draftsDiscarded) return
   try {
     const key = `${STORAGE_KEY_PREFIX}${modalType}`
     sessionStorage.setItem(key, JSON.stringify(formData))
@@ -73,6 +78,16 @@ export function clearEventFormTempData(modalType: 'create' | 'update'): void {
   } catch (error) {
     console.error('Failed to clear form data from temp storage:', error)
   }
+}
+
+/**
+ * Clears the drafts and ignores every later save. Called at logout, so that
+ * no draft of the session stays in the tab, even one of a save still running.
+ */
+export function discardEventFormDrafts(): void {
+  draftsDiscarded = true
+  clearEventFormTempData('create')
+  clearEventFormTempData('update')
 }
 
 export function showErrorNotification(message: string): void {

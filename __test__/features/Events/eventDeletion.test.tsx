@@ -4,6 +4,7 @@ import * as EventDao from '@common/features/Events/EventDao'
 import {
   clearSavedDeletions,
   commitEventDeletion,
+  discardUnsentDeletions,
   resumeUnsentDeletions,
   SAVED_DELETION_MAX_AGE_MS,
   scheduleEventDeletion
@@ -221,5 +222,46 @@ describe('event deletion', () => {
     clearSavedDeletions()
 
     expect(Object.keys(localStorage)).toEqual(['unrelated'])
+  })
+
+  it('neither sends nor saves again a deletion whose undo ends after logout', async () => {
+    const deleteOccurrence = spyOnThunk('deleteEventInstance')
+    const store = makeStore()
+    const id = store.dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+
+    store.dispatch(discardUnsentDeletions())
+    // the undo timer fires before the page leaves
+    await store.dispatch(commitEventDeletion(id))
+
+    expect(deleteOccurrence).not.toHaveBeenCalled()
+    expect(store.getState().calendars.pendingDeletions).toHaveLength(0)
+    expect(localStorage.getItem(storageKey)).toBeNull()
+  })
+
+  it('saves nothing when a deletion sent before logout is answered', async () => {
+    let answer: () => void = () => {}
+    vi.spyOn(calendarSlice, 'deleteEventInstance').mockImplementation(
+      payload => () =>
+        new Promise(resolve => {
+          answer = () =>
+            resolve({ type: 'deleteEventInstance/fulfilled', payload })
+        }) as never
+    )
+    const store = makeStore()
+    const sent = store.dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'solo' })
+    )
+    store.dispatch(
+      scheduleEventDeletion({ calId, event: occurrence, scope: 'all' })
+    )
+    const committing = store.dispatch(commitEventDeletion(sent))
+
+    store.dispatch(discardUnsentDeletions())
+    answer()
+    await committing
+
+    expect(localStorage.getItem(storageKey)).toBeNull()
   })
 })

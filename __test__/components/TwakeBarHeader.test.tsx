@@ -1,6 +1,12 @@
 import type { JSX } from 'react'
 import { TwakeBarHeader } from '@common/components/TwakeBarHeader/TwakeBarHeader'
 import { setAppLoading } from '@common/app/loadingSlice'
+import { scheduleEventDeletion } from '@common/features/Events/eventDeletion'
+import { CalendarEvent } from '@common/types/EventsTypes'
+import {
+  EventFormTempData,
+  saveEventFormDataToTemp
+} from '@common/utils/eventFormTempStorage'
 import '@testing-library/jest-dom'
 import { act, screen } from '@testing-library/react'
 import { renderWithProviders } from '../utils/Renderwithproviders'
@@ -155,5 +161,26 @@ describe('TwakeBarHeader', () => {
     onLogOut()
 
     expect(mockLogOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the deletions of the session and ignores later drafts on logout', () => {
+    const { store } = renderBar()
+    store.dispatch(
+      scheduleEventDeletion({
+        calId: 'user1/cal1',
+        event: { uid: 'event1', URL: '/event1.ics' } as CalendarEvent,
+        scope: 'all'
+      })
+    )
+
+    const { onLogOut } = mockTwakeBar.mock.lastCall?.[0] as {
+      onLogOut: () => void
+    }
+    onLogOut()
+    // a save still running when the user logged out fails afterwards
+    saveEventFormDataToTemp('create', {} as EventFormTempData)
+
+    expect(store.getState().calendars.pendingDeletions).toHaveLength(0)
+    expect(sessionStorage.length).toBe(0)
   })
 })
