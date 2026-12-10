@@ -48,7 +48,7 @@ export const DEFAULT_FORM_VALUES: EventFormValues = {
   attendees: [],
   alarms: new Valarms(),
   busy: 'OPAQUE',
-  eventClass: window.DISABLE_PUBLIC_VISIBILITY ? 'PRIVATE' : 'PUBLIC',
+  eventClass: 'PUBLIC',
   timezone: '',
   calendarid: '',
   hasVideoConference: false,

@@ -23,9 +23,9 @@ import com.linagora.calendar.e2e.backend.E2EUserFactory;
 import com.linagora.calendar.e2e.backend.Vcal;
 import com.linagora.calendar.e2e.docker.BearerTokens;
 import com.linagora.calendar.e2e.docker.BrowserLog;
+import com.linagora.calendar.e2e.docker.DomainSettingsOverride;
 import com.linagora.calendar.e2e.docker.E2EClock;
 import com.linagora.calendar.e2e.docker.E2ESessions;
-import com.linagora.calendar.e2e.docker.RuntimeConfig;
 import com.linagora.calendar.e2e.docker.TwakeCalendarStack;
 import com.linagora.calendar.e2e.pages.CalendarPage;
 import com.linagora.calendar.e2e.pages.LoginPage;
@@ -230,15 +230,15 @@ class SecurityTest extends TwakeCalendarE2ETest {
     }
 
     @Test
-    @DisplayName("SEC-09 DISABLE_PUBLIC_VISIBILITY takes the public option away")
-    void publicVisibilityCanBeDisabled(Page page, E2EUser user, RuntimeConfig config) {
-        config.set("DISABLE_PUBLIC_VISIBILITY", "true");
+    @DisplayName("SEC-09 A domain can take the public option away")
+    void publicVisibilityCanBeDisabled(Page page, E2EUser user) {
+        DomainSettingsOverride.set(page, "calendarPublicVisibilitySettingEnabled", false);
         CalendarPage calendar = LoginPage.loginAs(page, user);
 
         var form = calendar.createEvent().title(title("Restricted")).expand();
 
         assertThat(form.text())
-            .as("a deployment that forbids public events must not offer the choice")
+            .as("a domain that forbids public events must not offer the choice")
             .doesNotContain("Visible to");
     }
 

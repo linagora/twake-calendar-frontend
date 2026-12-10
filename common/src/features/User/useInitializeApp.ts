@@ -1,6 +1,7 @@
 import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { setAppLoading } from '@common/app/loadingSlice'
 import {
+  getDomainSettings,
   getOpenPaasUserData,
   setUserError
 } from '@common/features/User/UserSlice'
@@ -61,8 +62,10 @@ export const useInitializeApp = (): void => {
       if (getAccessToken() && userData.userData) {
         dispatch(setAppLoading(true))
         try {
+          const domainSettings = dispatch(getDomainSettings())
           await dispatch(getOpenPaasUserData())
           await dispatch(getCalendarsList())
+          await domainSettings
         } finally {
           dispatch(setAppLoading(false))
         }

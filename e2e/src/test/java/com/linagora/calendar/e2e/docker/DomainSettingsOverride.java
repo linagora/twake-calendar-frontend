@@ -1,0 +1,37 @@
+package com.linagora.calendar.e2e.docker;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
+
+/**
+ * Overrides one boolean of the domain settings the side service answers the SPA, for one test.
+ *
+ * <p>The settings belong to the domain every test signs in to: setting them through the webadmin
+ * API would leak into the tests running alongside. The browser is told instead to patch the
+ * answer of {@code GET /api/domain/settings}, its headers -- CORS included -- kept.
+ *
+ * <p>Set the override <b>before logging in</b>, the settings are read once, with the user.
+ */
+public final class DomainSettingsOverride {
+    private DomainSettingsOverride() {
+    }
+
+    public static void set(Page page, String name, boolean value) {
+        Pattern field = Pattern.compile("\"" + Pattern.quote(name) + "\"\\s*:\\s*(true|false)");
+        page.context().route("**/api/domain/settings", route -> {
+            if (!"GET".equals(route.request().method())) {
+                route.resume();
+                return;
+            }
+            APIResponse response = route.fetch();
+            route.fulfill(new Route.FulfillOptions()
+                .setResponse(response)
+                .setBody(field.matcher(response.text())
+                    .replaceAll(Matcher.quoteReplacement("\"" + name + "\":" + value))));
+        });
+    }
+}

@@ -986,3 +986,78 @@ describe('CalendarPopover - public visibility of calendars administered by the u
     )
   })
 })
+
+describe('CalendarPopover - public visibility set by the domain', () => {
+  const mockOnClose = vi.fn()
+  const userOfDomain = (
+    defaultCalendarPublicVisibility: 'read' | 'private'
+  ): object => ({
+    userData: { openpaasId: 'user1', email: 'user1@example.com' },
+    domainSettings: {
+      resourceSearchEnabled: true,
+      calendarPublicVisibilitySettingEnabled: false,
+      defaultCalendarPublicVisibility
+    }
+  })
+
+  beforeEach(() => {
+    vi.spyOn(eventThunks, 'createCalendarAsync').mockImplementation(
+      mockThunkWithUnwrap()
+    )
+    vi.spyOn(eventThunks, 'patchACLCalendar').mockImplementation(
+      mockThunkWithUnwrap()
+    )
+  })
+
+  afterEach(() => vi.clearAllMocks())
+
+  it('hides the visibility of an own calendar when the domain does not let users choose it', () => {
+    renderWithProviders(
+      <CalendarPopover
+        open={true}
+        onClose={mockOnClose}
+        calendar={{
+          id: 'user1/cal1',
+          link: '/calendars/user1/cal1.json',
+          name: 'Mine',
+          description: '',
+          color: { light: '#0062FF', dark: '#FFF' },
+          visibility: 'public',
+          events: {}
+        }}
+      />,
+      { user: userOfDomain('private') }
+    )
+
+    expect(
+      screen.queryByText('calendar.newEventsVisibility')
+    ).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['read', '{DAV:}read'],
+    ['private', '']
+  ] as const)(
+    'gives a new calendar the %s default visibility of the domain',
+    async (defaultVisibility, request) => {
+      renderWithProviders(
+        <CalendarPopover open={true} onClose={mockOnClose} />,
+        { user: userOfDomain(defaultVisibility) }
+      )
+
+      expect(
+        screen.queryByText('calendar.newEventsVisibility')
+      ).not.toBeInTheDocument()
+      fireEvent.change(screen.getByRole('textbox', { name: /Name/i }), {
+        target: { value: 'New calendar' }
+      })
+      fireEvent.click(screen.getByRole('button', { name: /Create/i }))
+
+      await waitFor(() =>
+        expect(eventThunks.patchACLCalendar).toHaveBeenCalledWith(
+          expect.objectContaining({ request })
+        )
+      )
+    }
+  )
+})

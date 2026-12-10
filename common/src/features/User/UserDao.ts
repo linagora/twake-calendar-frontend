@@ -1,4 +1,5 @@
 import { api } from '@common/utils/apiUtils'
+import { DomainSettings, normalizeDomainSettings } from './domainSettings'
 import { fetchEntityById } from './EntityDAO'
 import {
   OpenPaasUserData,
@@ -12,6 +13,11 @@ export async function fetchCurrentUser(): Promise<OpenPaasUserData> {
   const data: OpenPaasUserData = await response.json()
 
   return normalizeOpenPaasUser(data)
+}
+
+export async function fetchDomainSettings(): Promise<DomainSettings> {
+  const response = await api.get(`api/domain/settings`)
+  return normalizeDomainSettings(await response.json())
 }
 
 export async function fetchUserByEmail(

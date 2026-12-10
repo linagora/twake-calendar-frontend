@@ -14,6 +14,7 @@ import {
   canAdministerCalendar,
   canWriteToCalendar
 } from '@common/features/Calendars/utils/calendarPermissions'
+import { useNewCalendarVisibility } from '@common/features/User/domainSettings'
 import { Calendar } from '@common/types/CalendarTypes'
 import { accessRightToDavProp } from '@common/utils/accessRightToDavProp'
 import { defaultColors } from '@common/utils/defaultColors'
@@ -65,12 +66,15 @@ function CalendarPopover({
   // it comes from owning it or from a delegation.
   const canImport =
     !calendar || canWriteToCalendar(calendar, userData.openpaasId ?? '')
+  const newCalendarVisibility = useNewCalendarVisibility()
 
   // existing calendar params
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [color, setColor] = useState<Record<string, string>>(defaultColors[0])
-  const [visibility, setVisibility] = useState<'private' | 'public'>('public')
+  const [visibility, setVisibility] = useState<'private' | 'public'>(
+    newCalendarVisibility
+  )
 
   // access tab state
   const [usersWithAccess, setUsersWithAccess] = useState<UserWithAccess[]>([])
@@ -90,7 +94,7 @@ function CalendarPopover({
   const [newCalColor, setNewCalColor] = useState(defaultColors[0])
   const [newCalVisibility, setNewCalVisibility] = useState<
     'public' | 'private'
-  >('public')
+  >(newCalendarVisibility)
 
   useEffect(() => {
     if (!open) return
@@ -105,14 +109,15 @@ function CalendarPopover({
         setName('')
         setDescription('')
         setColor(defaultColors[0])
-        setVisibility('public')
+        setVisibility(newCalendarVisibility)
         setImportTarget('new')
       }
+      setNewCalVisibility(newCalendarVisibility)
       setUsersWithAccess([])
       initialUsersRef.current = []
     }
     fillCalendarData()
-  }, [calendar, open, displayedName])
+  }, [calendar, open, displayedName, newCalendarVisibility])
 
   useEffect(() => {
     if (open) setTab(initialTab)
@@ -320,7 +325,7 @@ function CalendarPopover({
     setDescription('')
     setColor(defaultColors[0])
     setTab('settings')
-    setVisibility('public')
+    setVisibility(newCalendarVisibility)
     setImportTarget('new')
     setImportedContent(null)
     setUsersWithAccess([])
@@ -329,7 +334,7 @@ function CalendarPopover({
     setNewCalName('')
     setNewCalDescription('')
     setNewCalColor(defaultColors[0])
-    setNewCalVisibility('public')
+    setNewCalVisibility(newCalendarVisibility)
   }
 
   return (

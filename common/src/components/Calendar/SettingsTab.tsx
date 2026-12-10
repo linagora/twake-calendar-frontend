@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import { useAppSelector } from '@common/app/hooks'
 import { canAdministerCalendar } from '@common/features/Calendars/utils/calendarPermissions'
+import { usePublicVisibilitySettingEnabled } from '@common/features/User/domainSettings'
 import { Calendar } from '@common/types/CalendarTypes'
 import { extractCalendarOwnerId } from '@common/utils/extractEventBaseUuid'
 import {
@@ -60,7 +61,10 @@ export function SettingsTab({
   // Somebody a calendar is lent to without the administration right still
   // reads its public visibility from their own instance of it, where Sabre
   // carries it over: shown, but not theirs to change.
-  const showsVisibility = canManageVisibility || Boolean(calendar?.delegated)
+  // The administrator of the domain may also keep its users from choosing it.
+  const showsVisibility =
+    usePublicVisibilitySettingEnabled() &&
+    (canManageVisibility || Boolean(calendar?.delegated))
   const theme = useTheme()
   const infoIconColor = theme.vars.palette.text.primary
   const infoIconSx = { minWidth: '25px', marginRight: 2, color: infoIconColor }

@@ -12,6 +12,7 @@ import {
   buildDefaultNewEvent
 } from '@common/components/Event/utils/eventInitialValuesHelpers'
 import { useDefaultCalendarId } from '@common/features/Calendars/hooks/useDefaultCalendarId'
+import { usePublicVisibilitySettingEnabled } from '@common/features/User/domainSettings'
 
 export interface UseBuildInitialValuesParams {
   event?: CalendarEvent | null
@@ -40,6 +41,7 @@ export const useBuildInitialValues = ({
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
   const calendarTimezone = useAppSelector(state => state.settings.timeZone)
   const userOrganizer = useAppSelector(state => state.user.organiserData)
+  const publicVisibilityEnabled = usePublicVisibilitySettingEnabled()
 
   const resolvedCalendarTimezone = useMemo(() => {
     const tz = calendarTimezone || browserDefaultTimeZone
@@ -58,7 +60,7 @@ export const useBuildInitialValues = ({
     userOrganizer
   })
 
-  return useMemo(() => {
+  const initialValues = useMemo(() => {
     const base: Partial<EventFormValues> = {
       timezone: resolvedCalendarTimezone,
       calendarid: defaultCalendarId
@@ -103,4 +105,14 @@ export const useBuildInitialValues = ({
     defaultCalendarId,
     organizer
   ])
+
+  // A domain that keeps its users from choosing the visibility makes their
+  // events private: the picker is hidden, nothing could make them public again.
+  return useMemo(
+    () =>
+      publicVisibilityEnabled
+        ? initialValues
+        : { ...initialValues, eventClass: 'PRIVATE' },
+    [initialValues, publicVisibilityEnabled]
+  )
 }

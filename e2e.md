@@ -453,7 +453,7 @@ day, 23:45) — 48 tests.
 - [x] `RES-15` Unticking a resource hides its bookings
 - [x] `RES-16` Removing a resource from the sidebar does not delete its bookings
 - [x] `RES-17` A non administrator cannot edit the resource calendar
-- [x] `RES-18` `HIDE_RESOURCES` hides the Resources section entirely
+- [x] `RES-18` A domain without resource search hides the Resources section entirely
 
 ## TEAM — Team calendars (18)
 
@@ -823,7 +823,7 @@ day, 23:45) — 48 tests.
 - [x] `SEC-06` A description containing a script is never executed
 - [x] `SEC-07` A title containing a script is never executed
 - [x] `SEC-08` An external link in a description opens with `rel=noopener`
-- [x] `SEC-09` `DISABLE_PUBLIC_VISIBILITY` removes the public visibility option
+- [x] `SEC-09` A domain that keeps its users from choosing the visibility removes the public option
 - [x] `SEC-12` A websocket ticket cannot be replayed by another session
 - [x] `SEC-13` The session tokens are never written to web storage
 - [x] `SEC-14` The printed schedule runs sandboxed, out of reach of the application

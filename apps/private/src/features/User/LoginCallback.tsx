@@ -2,6 +2,7 @@ import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { setAppLoading } from '@common/app/loadingSlice'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import {
+  getDomainSettings,
   getOpenPaasUserData,
   setTokens,
   setUserData,
@@ -71,8 +72,10 @@ export const CallbackResume: React.FC = () => {
         dispatch(setUserData(data.userinfo))
         dispatch(setTokens(data.tokenSet))
 
+        const domainSettings = dispatch(getDomainSettings())
         await dispatch(getOpenPaasUserData())
         await dispatch(getCalendarsList())
+        await domainSettings
       } catch (e) {
         if (e instanceof LoginRequiredError) {
           dispatch(setAppLoading(false))

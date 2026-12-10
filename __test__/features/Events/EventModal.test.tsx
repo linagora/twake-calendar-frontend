@@ -137,7 +137,6 @@ describe('EventPopover', () => {
   }
 
   it('renders correctly with inputs and calendar options', () => {
-    window.DISABLE_PUBLIC_VISIBILITY = false
     renderPopover()
 
     // Check dialog title
@@ -188,15 +187,23 @@ describe('EventPopover', () => {
     ).toBeInTheDocument()
   })
 
-  it('hides visibleTo field when DISABLE_PUBLIC_VISIBILITY is true', () => {
-    window.DISABLE_PUBLIC_VISIBILITY = true
-    renderPopover()
+  it('hides visibleTo field when the domain disables the visibility setting', () => {
+    renderPopover(defaultSelectedRange, {
+      ...preloadedState,
+      user: {
+        ...preloadedState.user,
+        domainSettings: {
+          resourceSearchEnabled: true,
+          calendarPublicVisibilitySettingEnabled: false,
+          defaultCalendarPublicVisibility: 'private'
+        }
+      }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'common.moreOptions' }))
     expect(screen.queryByText('event.form.visibleTo')).not.toBeInTheDocument()
   })
 
-  it('shows visibleTo field when DISABLE_PUBLIC_VISIBILITY is false', () => {
-    window.DISABLE_PUBLIC_VISIBILITY = false
+  it('shows visibleTo field when the domain enables the visibility setting', () => {
     renderPopover()
     fireEvent.click(screen.getByRole('button', { name: 'common.moreOptions' }))
     expect(screen.getByText('event.form.visibleTo')).toBeInTheDocument()

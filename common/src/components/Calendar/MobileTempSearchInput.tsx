@@ -2,6 +2,7 @@ import React from 'react'
 import { TextField } from '@linagora/twake-mui'
 import Tooltip from '@common/components/Tooltip'
 import { PeopleSearch } from '@common/components/Attendees/PeopleSearch'
+import { useCalendarSearchObjectTypes } from '@common/features/User/domainSettings'
 import { User } from '@common/components/Attendees/types'
 import { useI18n } from 'twake-i18n'
 import { SearchState } from './utils/tempSearchUtil'
@@ -22,12 +23,13 @@ export const MobileTempSearchInput: React.FC<MobileTempSearchInputProps> = ({
   handleSearchChange
 }) => {
   const { t } = useI18n()
+  const objectTypes = useCalendarSearchObjectTypes()
 
   return (
     <Tooltip title={t('tooltip.availabilityPlaceholder')}>
       <span style={{ display: 'block', width: '100%' }}>
         <PeopleSearch
-          objectTypes={['user', 'resource', 'team-calendar']}
+          objectTypes={objectTypes}
           selectedUsers={tempUsers}
           onChange={handleChange}
           onToggleEventPreview={handleToggleEventPreview}

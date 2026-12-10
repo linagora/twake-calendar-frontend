@@ -36,7 +36,6 @@ var WS_DEBOUNCE_PERIOD_MS = 0
 var WS_PING_PERIOD_MS = 30000
 var WS_PING_TIMEOUT_PERIOD_MS = 35000
 
-var DISABLE_PUBLIC_VISIBILITY = false
 // No timezone prompt: it would steal the focus from the tests
 var ASK_FOR_TZ_UPDATE = false
 var HIDE_LANGUAGE_SELECTOR = false

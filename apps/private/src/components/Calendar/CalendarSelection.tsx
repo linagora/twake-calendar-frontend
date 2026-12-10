@@ -20,6 +20,7 @@ import {
 } from '@common/features/Calendars/CalendarSlice'
 import { CalendarInput } from '@common/features/Calendars/types/CalendarData'
 import { Calendar } from '@common/types/CalendarTypes'
+import { useResourceSearchEnabled } from '@common/features/User/domainSettings'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { defaultColors } from '@common/utils/defaultColors'
 import { extractCalendarOwnerId } from '@common/utils/extractEventBaseUuid'
@@ -520,6 +521,7 @@ const CalendarSelection: React.FC<{
   setSelectedCalendars: (value: SetStateAction<string[]>) => void
 }> = ({ selectedCalendars, setSelectedCalendars }) => {
   const { t } = useI18n()
+  const resourceSearchEnabled = useResourceSearchEnabled()
   const dispatch = useAppDispatch()
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
   const calendars = useAppSelector(state => state.calendars.list)
@@ -670,7 +672,7 @@ const CalendarSelection: React.FC<{
           hideOwner
         />
 
-        {!window.HIDE_RESOURCES && (
+        {resourceSearchEnabled && (
           <CalendarAccordion
             header={{
               title: t('calendar.resources'),
