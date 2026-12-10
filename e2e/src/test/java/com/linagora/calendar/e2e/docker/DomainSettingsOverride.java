@@ -1,5 +1,6 @@
 package com.linagora.calendar.e2e.docker;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -35,13 +36,24 @@ public final class DomainSettingsOverride {
                 route.resume();
                 return;
             }
-            APIResponse response = route.fetch();
+            APIResponse response = fetchFromTheHost(route);
             route.fulfill(new Route.FulfillOptions()
                 .setStatus(response.status())
                 .setHeaders(headersWithoutBodyDescription(response))
                 .setBody(field.matcher(response.text())
                     .replaceAll(Matcher.quoteReplacement("\"" + name + "\":" + value))));
         });
+    }
+
+    // route.fetch() leaves from the Playwright driver, not from the browser: the host resolver
+    // rules of Chromium do not apply there and "api" does not resolve. Aim at the port docker
+    // published, and keep the host name the proxy routes on.
+    private static APIResponse fetchFromTheHost(Route route) {
+        Map<String, String> headers = new HashMap<>(route.request().headers());
+        headers.put("host", "api");
+        return route.fetch(new Route.FetchOptions()
+            .setUrl(TwakeCalendarStack.singleton().url(TwakeCalendarStack.Service.PROXY, "http") + "/api/domain/settings")
+            .setHeaders(headers));
     }
 
     // Playwright lower cases the names of the headers it returns
