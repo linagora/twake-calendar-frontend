@@ -44,9 +44,38 @@ describe('computeEventRecipients', () => {
   it('leaves the user alone when they organize an event for themselves', () => {
     expect(
       computeEventRecipients(
-        { organizer: new userOrganiser({ cal_address: 'me@example.com' }) },
+        {
+          organizer: new userOrganiser({ cal_address: 'me@example.com' }),
+          attendee: []
+        },
         'me@example.com'
       )
     ).toEqual([])
+  })
+
+  it('keeps an address that cannot be decoded', () => {
+    expect(
+      computeEventRecipients(
+        {
+          organizer: new userOrganiser({ cal_address: 'me@example.com' }),
+          attendee: [attendee('50%off@example.com')]
+        },
+        'me@example.com'
+      )
+    ).toEqual(['50%off@example.com'])
+  })
+
+  it('knows the user in a percent-encoded address', () => {
+    expect(
+      computeEventRecipients(
+        {
+          organizer: new userOrganiser({
+            cal_address: 'alice%2Bops@example.com'
+          }),
+          attendee: [attendee('bob@example.com')]
+        },
+        'alice+ops@example.com'
+      )
+    ).toEqual(['bob@example.com'])
   })
 })

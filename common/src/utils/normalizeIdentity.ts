@@ -18,7 +18,7 @@ const HIDES_THE_DOMAIN = /[?#%]/
 
 // RFC 6068 percent-encodes the address: "alice%2Bops@example.com" is
 // alice+ops@example.com. A malformed escape decodes to nothing
-function decodeAddress(address: string): string {
+export function decodeAddress(address: string): string {
   try {
     return decodeURIComponent(address)
   } catch {
