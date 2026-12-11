@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.linagora.calendar.e2e.TwakeCalendarE2ETest;
 import com.linagora.calendar.e2e.backend.CalendarProbe;
 import com.linagora.calendar.e2e.backend.E2EUser;
+import com.linagora.calendar.e2e.docker.RealClock;
 import com.linagora.calendar.e2e.pages.CalendarPage;
 import com.linagora.calendar.e2e.pages.DeletionSnackbar;
 import com.linagora.calendar.e2e.pages.LoginPage;
@@ -415,6 +416,9 @@ class EventEditionTest extends TwakeCalendarE2ETest {
 
     @Test
     @DisplayName("EDIT-34 A deletion a reload cut short is sent at the next start")
+    // the deletion is dated before the reload and resent from the OIDC callback, on the real
+    // clock: shifted by days, it would look expired
+    @RealClock
     void aDeletionCutShortByAReloadIsSentAfterwards(Page page, E2EUser user, CalendarProbe probe) {
         CalendarPage calendar = LoginPage.loginAs(page, user);
         String title = uniqueTitle("Reloaded away");

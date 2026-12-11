@@ -145,7 +145,10 @@ public class TwakeCalendarE2EExtension implements BeforeEachCallback, AfterTestE
     public void beforeEach(ExtensionContext extensionContext) {
         Browser browser = browser();
         TestState state = new TestState();
-        LocalDateTime start = extensionContext.getTestMethod()
+        boolean realClock = extensionContext.getTestMethod()
+            .map(method -> method.isAnnotationPresent(RealClock.class))
+            .orElse(false);
+        LocalDateTime start = realClock ? LocalDateTime.now(E2EClock.BROWSER_ZONE) : extensionContext.getTestMethod()
             .map(method -> method.getAnnotation(ClockAt.class))
             .or(() -> extensionContext.getTestClass().map(type -> type.getAnnotation(ClockAt.class)))
             .map(E2EClock::startOf)
