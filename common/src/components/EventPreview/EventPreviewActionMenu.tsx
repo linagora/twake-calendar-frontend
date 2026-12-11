@@ -2,8 +2,8 @@ import { ActionsMenu, ActionsMenuItem, ListItemText } from '@linagora/twake-mui'
 import { useMemo } from 'react'
 import { useI18n } from 'twake-i18n'
 import { CalendarEvent } from '@common/types/EventsTypes'
-import { useAppSelector } from '@common/app/hooks'
-import { buildMailComposerUrl, resolveMailSpaUrl } from '@linagora/twake-utils'
+import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
+import { computeEventRecipients } from '@common/features/MailComposer/eventRecipients'
 
 interface EventPreviewActionMenuProps {
   anchorEl: HTMLElement | null
@@ -27,26 +27,9 @@ export const EventPreviewActionMenu: React.FC<EventPreviewActionMenuProps> = ({
   const { t } = useI18n()
   // ActionsMenu anchors on its ref, not on an anchorEl prop
   const anchorRef = useMemo(() => ({ current: anchorEl }), [anchorEl])
-  const workplaceFqdn = useAppSelector(
-    state => state.user.userData?.workplaceFqdn
-  )
-  const mailSpaUrl = resolveMailSpaUrl(window.MAIL_SPA_URL, {
-    localpart: userEmail?.split('@')[0],
-    workplaceFqdn,
-    workplaceFqdnFallback: window.WORKPLACE_FQDN_FALLBACK
-  })
-
-  const attendees = event.attendee ?? []
-  const otherAttendees = attendees.filter(
-    a => a.cal_address !== userEmail && a.cutype !== 'RESOURCE'
-  )
-  const composeUrl = mailSpaUrl
-    ? buildMailComposerUrl(
-        mailSpaUrl,
-        otherAttendees.map(a => a.cal_address),
-        event.title ?? ''
-      )
-    : null
+  const { canComposeMail, composeMail } = useMailComposer()
+  // Reply all: every participant, the event title as subject
+  const recipients = computeEventRecipients(event, userEmail)
 
   return (
     <ActionsMenu
@@ -69,11 +52,11 @@ export const EventPreviewActionMenu: React.FC<EventPreviewActionMenuProps> = ({
           <ListItemText primary={t('eventPreview.editEventSpecificSettings')} />
         </ActionsMenuItem>
       )}
-      {composeUrl && (
+      {canComposeMail && recipients.length > 0 && (
         <ActionsMenuItem
           onClick={() => {
             onClose()
-            window.open(composeUrl, '_blank', 'noopener,noreferrer')
+            composeMail({ to: recipients, subject: event.title ?? '' })
           }}
         >
           <ListItemText primary={t('eventPreview.emailAttendees')} />

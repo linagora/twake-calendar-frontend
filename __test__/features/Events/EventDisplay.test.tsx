@@ -1056,6 +1056,60 @@ describe('Event Preview Display', () => {
     )
   })
 
+  it('hides the message button when the user is the only participant', () => {
+    window.MAIL_SPA_URL = 'test'
+    const calendar =
+      preloadedState.calendars.list['667037022b752d0026472254/cal1']
+    const aloneState = {
+      ...preloadedState,
+      calendars: {
+        ...preloadedState.calendars,
+        list: {
+          ...preloadedState.calendars.list,
+          '667037022b752d0026472254/cal1': {
+            ...calendar,
+            events: {
+              ...calendar.events,
+              eventAlone: {
+                uid: 'eventAlone',
+                title: 'Focus time',
+                calId: '667037022b752d0026472254/cal1',
+                start: day.toISOString(),
+                end: day.toISOString(),
+                organizer: { cn: 'test', cal_address: 'test@test.com' },
+                attendee: [
+                  {
+                    cn: 'test',
+                    cal_address: 'test@test.com',
+                    partstat: 'ACCEPTED',
+                    rsvp: 'FALSE',
+                    role: 'CHAIR',
+                    cutype: 'INDIVIDUAL'
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+
+    renderWithProviders(
+      <EventPreviewModal
+        open={true}
+        onClose={mockOnClose}
+        calId="667037022b752d0026472254/cal1"
+        eventId="eventAlone"
+      />,
+      aloneState
+    )
+
+    fireEvent.click(screen.getByTestId('MoreVertIcon'))
+    expect(
+      screen.queryByRole('menuitem', { name: 'eventPreview.emailAttendees' })
+    ).toBe(null)
+  })
+
   describe('Owner Email Permissions', () => {
     const today = new Date()
     const start = new Date(today)
