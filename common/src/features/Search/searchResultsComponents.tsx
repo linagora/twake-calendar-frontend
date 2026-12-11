@@ -2,6 +2,8 @@ import { formatDateInTimezone } from '@common/components/Event/utils/dateTimeFor
 import { stringAvatar } from '@common/components/Event/utils/eventUtils'
 import Tooltip from '@common/components/Tooltip'
 import { openMeetingInTwakeSpace } from '@common/features/Embed/twakeSpace'
+import { useAppSelector } from '@common/app/hooks'
+import { selectMeetUrl } from '@common/app/selectors/selectMeetUrl'
 import { EventDescriptionBuilder } from '@common/utils/EventDescriptionBuilder'
 import { getCalendarOwnerAttendee } from '@common/utils/getCalendarOwnerAttendee'
 import { Calendar } from '@common/types/CalendarTypes'
@@ -272,6 +274,7 @@ export const RenderDescription: React.FC<{ text?: string }> = ({ text }) => {
 
 export const RenderVideoJoin: React.FC<VideoJoinProps> = ({ url, t }) => {
   const theme = useTheme()
+  const meetUrl = useAppSelector(selectMeetUrl)
 
   if (!url) return null
   return (
@@ -313,7 +316,7 @@ export const RenderVideoJoin: React.FC<VideoJoinProps> = ({ url, t }) => {
           const parsed = new URL(url)
           if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
             return
-          if (openMeetingInTwakeSpace(parsed.toString())) return
+          if (openMeetingInTwakeSpace(parsed.toString(), meetUrl)) return
           window.open(parsed.toString(), '_blank', 'noopener,noreferrer')
         } catch {
           return
