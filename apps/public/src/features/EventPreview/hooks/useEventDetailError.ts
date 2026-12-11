@@ -10,6 +10,9 @@ export const getHttpErrorMessage = (
 ): string => {
   if (err instanceof HTTPError) {
     const status = err.response.status
+    if (status === 400) {
+      return t('error.missingToken')
+    }
     if (status === 404) {
       return t('error.eventNotFound')
     }
@@ -26,7 +29,7 @@ export const getHttpErrorMessage = (
  * Replaces JWT tokens with 'jwt=...' to prevent leaking credentials in logs/errors.
  */
 export const sanitizeErrorMessage = (message: string): string => {
-  return message.replace(/jwt=[A-Za-z0-9-_=~./+%]+/g, 'jwt=...')
+  return message.replace(/(jwt|eventToken)=[A-Za-z0-9-_=~./+%]+/g, '$1=...')
 }
 
 /**

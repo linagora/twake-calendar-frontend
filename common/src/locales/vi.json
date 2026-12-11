@@ -406,7 +406,8 @@
   "pageTitle": {
     "search": "Kết quả tìm kiếm cho “%{query}”",
     "booking": "Đặt lịch %{name} với %{owner}",
-    "rsvp": "Lời mời: %{title}"
+    "rsvp": "Lời mời: %{title}",
+    "sharedEvent": "Sự kiện được chia sẻ: %{title}"
   },
   "settings": {
     "title": "Cài đặt",
@@ -556,7 +557,8 @@
     "externalSender": {
       "title": "Được gửi bởi %{sentBy} thay mặt %{organizerName}",
       "description": "Lời mời này không được gửi bởi người tổ chức (%{organizerEmail}) mà bởi một địa chỉ không thuộc tên miền của người tổ chức. Hãy xác nhận với người tổ chức trước khi tin tưởng."
-    }
+    },
+    "copyLinkFailed": "Không thể sao chép liên kết đăng ký. Vui lòng thử lại."
   },
   "dateTimeFields": {
     "date": "Ngày",
@@ -657,7 +659,8 @@
     "emailCopied": "Email đã được sao chép",
     "cannotOpenChatExternalUser": "Không thể mở trò chuyện với người dùng bên ngoài",
     "openChat": "Mở trò chuyện với %{attendee}",
-    "printSchedule": "In lịch của bạn dưới dạng PDF"
+    "printSchedule": "In lịch của bạn dưới dạng PDF",
+    "copyRegistrationLink": "Sao chép liên kết đăng ký"
   },
   "print": {
     "action": "In lịch",
@@ -827,6 +830,17 @@
     "untrustedFrame": {
       "title": "Không thể mở Twake Calendar trong trang này",
       "description": "Một trang khác đang hiển thị ứng dụng này: hãy mở trực tiếp Twake Calendar để tiếp tục."
+    }
+  },
+  "sharedEvent": {
+    "register": {
+      "notice": "Tất cả những người có liên kết đều có thể thấy phản hồi và địa chỉ email của bạn",
+      "success": "Bạn đã đăng ký. Một thư mời đã được gửi tới email của bạn."
+    },
+    "error": {
+      "invalidEmail": "Vui lòng nhập địa chỉ email hợp lệ.",
+      "attendeeLimitReached": "Liên kết này đã đạt số lượng người tham gia tối đa.",
+      "registerFailed": "Đăng ký thất bại. Vui lòng thử lại."
     }
   }
 }

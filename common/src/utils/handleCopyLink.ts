@@ -17,3 +17,32 @@ export function handleCopyLink(
     .then(() => setCopySnackbarOpen(true))
     .catch(err => console.error('Failed to copy booking link:', err))
 }
+
+/**
+ * Copies text resolved asynchronously while preserving the user activation on
+ * Safari/Chrome by passing a Promise into ClipboardItem when supported.
+ */
+export async function writeAsyncTextToClipboard(
+  clicked: Element,
+  getText: () => Promise<string>
+): Promise<void> {
+  const win = clicked.ownerDocument.defaultView ?? window
+  const clipboard = win.navigator.clipboard
+  const ClipboardItemCtor =
+    (win as Window & { ClipboardItem?: typeof ClipboardItem }).ClipboardItem ??
+    globalThis.ClipboardItem
+
+  if (ClipboardItemCtor && typeof clipboard.write === 'function') {
+    const textPromise = getText()
+    const item = new ClipboardItemCtor({
+      'text/plain': textPromise.then(
+        text => new Blob([text], { type: 'text/plain' })
+      )
+    })
+    await Promise.all([clipboard.write([item]), textPromise])
+    return
+  }
+
+  const text = await getText()
+  await clipboard.writeText(text)
+}
