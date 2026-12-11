@@ -397,7 +397,8 @@
   "pageTitle": {
     "search": "Search results for “%{query}”",
     "booking": "Book %{name} with %{owner}",
-    "rsvp": "Invitation: %{title}"
+    "rsvp": "Invitation: %{title}",
+    "sharedEvent": "Shared event: %{title}"
   },
   "settings": {
     "title": "Settings",
@@ -547,7 +548,8 @@
     "externalSender": {
       "title": "Sent by %{sentBy} on behalf of %{organizerName}",
       "description": "This invitation was not sent by its organizer (%{organizerEmail}), but by an address outside its domain. Check with the organizer before trusting it."
-    }
+    },
+    "copyLinkFailed": "Could not copy the registration link. Please try again."
   },
   "dateTimeFields": {
     "date": "Date",
@@ -649,7 +651,8 @@
     "emailCopied": "Email copied",
     "cannotOpenChatExternalUser": "Cannot open chat with external user",
     "openChat": "Open chat with %{attendee}",
-    "printSchedule": "Print your schedule as a PDF"
+    "printSchedule": "Print your schedule as a PDF",
+    "copyRegistrationLink": "Copy registration link"
   },
   "print": {
     "action": "Print schedule",
@@ -816,6 +819,17 @@
     "untrustedFrame": {
       "title": "Twake Calendar cannot open in this page",
       "description": "Another page shows this app: open Twake Calendar directly to continue."
+    }
+  },
+  "sharedEvent": {
+    "register": {
+      "notice": "All users who have the link can see your reply and your email address",
+      "success": "You are registered. An invitation has been sent to your email."
+    },
+    "error": {
+      "invalidEmail": "Please enter a valid email address.",
+      "attendeeLimitReached": "The maximum number of participants for this link has been reached.",
+      "registerFailed": "Registration failed. Please try again."
     }
   }
 }

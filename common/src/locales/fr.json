@@ -397,7 +397,8 @@
   "pageTitle": {
     "search": "Résultats de recherche pour « %{query} »",
     "booking": "Réserver %{name} avec %{owner}",
-    "rsvp": "Invitation : %{title}"
+    "rsvp": "Invitation : %{title}",
+    "sharedEvent": "Événement partagé : %{title}"
   },
   "settings": {
     "title": "Paramètres",
@@ -547,7 +548,8 @@
     "externalSender": {
       "title": "Envoyé par %{sentBy} au nom de %{organizerName}",
       "description": "Cette invitation n'a pas été envoyée par son organisateur (%{organizerEmail}), mais par une adresse qui n'appartient pas à son domaine. Vérifiez auprès de l'organisateur avant de vous y fier."
-    }
+    },
+    "copyLinkFailed": "Impossible de copier le lien d'inscription. Veuillez réessayer."
   },
   "dateTimeFields": {
     "date": "Date",
@@ -649,7 +651,8 @@
     "emailCopied": "Email copié",
     "cannotOpenChatExternalUser": "Impossible d'ouvrir le chat avec un utilisateur externe",
     "openChat": "Ouvrir le chat avec %{attendee}",
-    "printSchedule": "Imprimer votre agenda en PDF"
+    "printSchedule": "Imprimer votre agenda en PDF",
+    "copyRegistrationLink": "Copier le lien d'inscription"
   },
   "print": {
     "action": "Imprimer l'agenda",
@@ -816,6 +819,17 @@
     "untrustedFrame": {
       "title": "Twake Calendar ne peut pas s'ouvrir dans cette page",
       "description": "Une autre page affiche cette application : ouvrez Twake Calendar directement pour continuer."
+    }
+  },
+  "sharedEvent": {
+    "register": {
+      "notice": "Toutes les personnes disposant du lien peuvent voir votre réponse et votre adresse e-mail",
+      "success": "Vous êtes inscrit. Une invitation a été envoyée à votre adresse e-mail."
+    },
+    "error": {
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
+      "attendeeLimitReached": "Le nombre maximal de participants pour ce lien a été atteint.",
+      "registerFailed": "L'inscription a échoué. Veuillez réessayer."
     }
   }
 }

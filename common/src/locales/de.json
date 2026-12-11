@@ -397,7 +397,8 @@
   "pageTitle": {
     "search": "Suchergebnisse für „%{query}“",
     "booking": "%{name} bei %{owner} buchen",
-    "rsvp": "Einladung: %{title}"
+    "rsvp": "Einladung: %{title}",
+    "sharedEvent": "Geteilter Termin: %{title}"
   },
   "settings": {
     "title": "Einstellungen",
@@ -547,7 +548,8 @@
     "externalSender": {
       "title": "Gesendet von %{sentBy} im Namen von %{organizerName}",
       "description": "Diese Einladung wurde nicht von ihrem Organisator (%{organizerEmail}) gesendet, sondern von einer Adresse, die nicht zu seiner Domain gehört. Fragen Sie beim Organisator nach, bevor Sie ihr vertrauen."
-    }
+    },
+    "copyLinkFailed": "Der Registrierungslink konnte nicht kopiert werden. Bitte versuchen Sie es erneut."
   },
   "dateTimeFields": {
     "date": "Datum",
@@ -649,7 +651,8 @@
     "emailCopied": "E-Mail-Adresse kopiert",
     "cannotOpenChatExternalUser": "Mit externen Benutzern kann kein Chat geöffnet werden",
     "openChat": "Chat mit %{attendee} öffnen",
-    "printSchedule": "Ihre Terminübersicht als PDF drucken"
+    "printSchedule": "Ihre Terminübersicht als PDF drucken",
+    "copyRegistrationLink": "Registrierungslink kopieren"
   },
   "print": {
     "action": "Terminübersicht drucken",
@@ -816,6 +819,17 @@
     "untrustedFrame": {
       "title": "Twake Calendar kann auf dieser Seite nicht geöffnet werden",
       "description": "Eine andere Seite zeigt diese App an: Öffnen Sie Twake Calendar direkt, um fortzufahren."
+    }
+  },
+  "sharedEvent": {
+    "register": {
+      "notice": "Alle Personen mit dem Link können Ihre Antwort und Ihre E-Mail-Adresse sehen",
+      "success": "Sie sind registriert. Eine Einladung wurde an Ihre E-Mail-Adresse gesendet."
+    },
+    "error": {
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "attendeeLimitReached": "Die maximale Anzahl an Teilnehmenden für diesen Link wurde erreicht.",
+      "registerFailed": "Registrierung fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   }
 }
