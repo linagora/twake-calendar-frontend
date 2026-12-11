@@ -5,6 +5,7 @@ import { renderWithProviders } from '../utils/Renderwithproviders'
 import { AttendeePopover } from '@common/components/Attendees/AttendeePopover'
 import { userAttendee } from '@common/features/User/models/attendee'
 import { searchPeople } from '@common/features/User/UserDao'
+import { MailComposerContext } from '@common/features/MailComposer/useMailComposer'
 
 vi.mock('@common/features/User/UserDao')
 const mockedSearchPeople = searchPeople as MockedFunction<typeof searchPeople>
@@ -53,6 +54,30 @@ describe('AttendeePopover (Private)', () => {
         name: 'tooltip.createEventWithAttendee(attendee=John Doe)'
       })
     ).toBeInTheDocument()
+  })
+
+  it('writes to the attendee with the composer of the app', () => {
+    const composeMail = vi.fn()
+    const attendee = new userAttendee({
+      cal_address: 'john@example.com',
+      cn: 'John Doe'
+    })
+
+    renderWithProviders(
+      <MailComposerContext.Provider
+        value={{ canComposeMail: true, composeMail }}
+      >
+        <AttendeePopover attendee={attendee}>
+          <span>Open Popover</span>
+        </AttendeePopover>
+      </MailComposerContext.Provider>,
+      { user: { userData: { email: 'user@example.com' } } }
+    )
+
+    fireEvent.click(screen.getByText('Open Popover'))
+    fireEvent.click(screen.getByText('ContactPopover.emailButton'))
+
+    expect(composeMail).toHaveBeenCalledWith({ to: ['john@example.com'] })
   })
 
   it('names its close and chat buttons', async () => {

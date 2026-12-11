@@ -106,6 +106,15 @@
     "movedTo": "Перемещено в %{path}",
     "organiseError": "Не удалось открыть Drive. Попробуйте ещё раз."
   },
+  "mailComposer": {
+    "title": "Новое письмо",
+    "frameTitle": "Twake Mail",
+    "loading": "Открываем Twake Mail…",
+    "unavailable": "Не удалось открыть Twake Mail здесь.",
+    "openInNewTab": "Открыть Twake Mail в новой вкладке",
+    "sent": "Письмо отправлено",
+    "draft": "Письмо сохранено в черновиках"
+  },
   "search": {
     "searchIn": "Поиск в",
     "filter": {

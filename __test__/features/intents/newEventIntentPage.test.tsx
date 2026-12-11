@@ -338,6 +338,7 @@ describe('the new event Twake Chat asks for with a cozy-stack intent', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     Reflect.deleteProperty(window.location, 'ancestorOrigins')
     sessionStorage.removeItem('eventFormTempData_create')
     crash.reset()
@@ -345,6 +346,12 @@ describe('the new event Twake Chat asks for with a cozy-stack intent', () => {
 
   describe('the form', () => {
     it('opens the date and time controls from the compact summary', async () => {
+      // The form proposes the next full hour: from 22:00 to 22:59 the event
+      // ends the next day, and its end date rightly shows
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date('2026-12-10T10:14:00Z')
+      })
       openIntent()
       await answerHandshake()
       await findForm()

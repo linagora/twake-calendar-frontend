@@ -106,6 +106,15 @@
     "movedTo": "Đã chuyển đến %{path}",
     "organiseError": "Không thể mở Drive. Vui lòng thử lại."
   },
+  "mailComposer": {
+    "title": "Email mới",
+    "frameTitle": "Twake Mail",
+    "loading": "Đang mở Twake Mail…",
+    "unavailable": "Không thể mở Twake Mail tại đây.",
+    "openInNewTab": "Mở Twake Mail trong thẻ mới",
+    "sent": "Đã gửi email",
+    "draft": "Đã lưu email vào thư nháp"
+  },
   "search": {
     "searchIn": "Tìm kiếm trong",
     "filter": {
