@@ -18,6 +18,8 @@ import { useI18n } from 'twake-i18n'
 import { EventPreviewTitleRow } from './EventPreviewTitleRow'
 import { getOrganizingTeamName } from './teamOrganizer'
 import { isListView } from '../Calendar/utils/constants'
+import { useEventRegistrationLink } from './useEventRegistrationLink'
+import { SnackbarAlert } from '@common/components/Loading/SnackBarAlert'
 
 const EventPreviewModal: React.FC<{
   eventId: string
@@ -70,6 +72,23 @@ const EventPreviewModal: React.FC<{
     userPersonalCalendars,
     handleSettingsEditClick
   } = useEventPreviewState(eventId, calId, tempEvent, open, onClose)
+
+  const canShareEventLink = Boolean(
+    !tempEvent && canEdit && !calendar?.owner?.resource
+  )
+  const {
+    canCopyRegistrationLink,
+    copyingRegistrationLink,
+    copyToastOpen,
+    setCopyToastOpen,
+    copyError,
+    setCopyError,
+    handleCopyRegistrationLink
+  } = useEventRegistrationLink({
+    event,
+    canShare: canShareEventLink,
+    publicPageBase: window.PUBLIC_PAGE_BASE
+  })
 
   useEffect(
     () => {
@@ -124,6 +143,10 @@ const EventPreviewModal: React.FC<{
         organizerWritableCalendar ? handleEditInOrganizerCalendar : undefined
       }
       editInOrganizerCalendarTooltip={editInOrganizerCalendarTooltip}
+      onCopyRegistrationLink={
+        canCopyRegistrationLink ? handleCopyRegistrationLink : undefined
+      }
+      copyingRegistrationLink={copyingRegistrationLink}
     />
   )
 
@@ -272,6 +295,20 @@ const EventPreviewModal: React.FC<{
         event={event}
         anchorEl={anchorEl}
         currentView={currentView}
+      />
+
+      <SnackbarAlert
+        open={copyToastOpen}
+        setOpen={setCopyToastOpen}
+        message={t('common.link_copied')}
+      />
+      <SnackbarAlert
+        open={Boolean(copyError)}
+        setOpen={isOpen => {
+          if (!isOpen) setCopyError(null)
+        }}
+        message={copyError ?? ''}
+        severity="error"
       />
     </>
   )
