@@ -109,6 +109,9 @@
   "mailComposer": {
     "title": "Email mới",
     "frameTitle": "Twake Mail",
+    "newMessage": "Thư mới",
+    "subject": "Chủ đề",
+    "send": "Gửi",
     "loading": "Đang mở Twake Mail…",
     "unavailable": "Không thể mở Twake Mail tại đây.",
     "openInNewTab": "Mở Twake Mail trong thẻ mới",
