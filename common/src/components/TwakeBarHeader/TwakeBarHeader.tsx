@@ -7,9 +7,11 @@ import {
 import { logOut } from '@linagora/twake-oidc'
 import React, { useLayoutEffect, useMemo } from 'react'
 import type { RootState } from '@common/app/store'
-import { useAppSelector } from '@common/app/hooks'
+import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
 import { twakeSpace } from '@common/features/Embed/twakeSpace'
+import { discardUnsentDeletions } from '@common/features/Events/eventDeletion'
+import { discardEventFormDrafts } from '@common/utils/eventFormTempStorage'
 import { getPlatformSdk } from '@common/utils/sdkSession'
 import { getUserDisplayName } from '@common/utils/userUtils'
 
@@ -34,8 +36,6 @@ const BAR_APP = {
   textIcon: new URL('/calendar-text.svg', window.location.origin).href
 }
 
-const handleLogOut = (): void => void logOut()
-
 /**
  * The Twake bar, pinned on top of the page in the space the body reserves,
  * once calendar's loader is gone. Rendered under the theme and i18n providers,
@@ -50,6 +50,7 @@ export const TwakeBarHeader = (): React.JSX.Element | null => {
   const isAppLoading = useAppSelector(selectIsAppLoading)
   const platformURL = useAppSelector(selectPlatformURL)
   const user = useAppSelector(selectUser)
+  const dispatch = useAppDispatch()
   const isShown = twakeSpace === null && !isAppLoading
 
   const fallback = useMemo<TwakeBarFallback>(
@@ -77,6 +78,13 @@ export const TwakeBarHeader = (): React.JSX.Element | null => {
   }, [isShown])
 
   if (!isShown) return null
+
+  // Nothing of the session stays in the browser once the user is logged out
+  const handleLogOut = (): void => {
+    dispatch(discardUnsentDeletions())
+    discardEventFormDrafts()
+    void logOut()
+  }
 
   const sdk = platformURL ? getPlatformSdk(platformURL) : null
   const bar = (

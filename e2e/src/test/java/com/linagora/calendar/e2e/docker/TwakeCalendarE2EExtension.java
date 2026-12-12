@@ -145,15 +145,14 @@ public class TwakeCalendarE2EExtension implements BeforeEachCallback, AfterTestE
     public void beforeEach(ExtensionContext extensionContext) {
         Browser browser = browser();
         TestState state = new TestState();
-        LocalDateTime start = extensionContext.getTestMethod()
-            .map(method -> method.getAnnotation(ClockAt.class))
-            .or(() -> extensionContext.getTestClass().map(type -> type.getAnnotation(ClockAt.class)))
-            .map(E2EClock::startOf)
-            .orElseGet(E2EClock::defaultStart);
-        E2EClock.startAt(start);
-        System.out.println("[e2e] " + testId(extensionContext) + " starts at " + start
-            + " " + E2EClock.BROWSER_ZONE + ", reproduce the whole run with E2E_NOW="
-            + E2EClock.defaultStart());
+        boolean realClock = extensionContext.getTestMethod()
+            .map(method -> method.isAnnotationPresent(RealClock.class))
+            .orElse(false);
+        if (realClock) {
+            startOnRealClock(extensionContext);
+        } else {
+            startOnShiftedClock(extensionContext);
+        }
         state.context = browser.newContext(contextOptions());
         E2EClock.install(state.context);
         LiveProbe.install(state.context);
@@ -190,6 +189,28 @@ public class TwakeCalendarE2EExtension implements BeforeEachCallback, AfterTestE
             System.out.println("[browser page error] " + error);
         });
         STATE.set(state);
+    }
+
+    /**
+     * No shift at all, rather than a start at the local time of now: on the night a clock goes
+     * back, a local time is ambiguous and would shift the page an hour away from the callback.
+     */
+    private void startOnRealClock(ExtensionContext extensionContext) {
+        E2EClock.reset();
+        System.out.println("[e2e] " + testId(extensionContext) + " runs on the real clock, "
+            + "E2E_NOW does not apply to it");
+    }
+
+    private void startOnShiftedClock(ExtensionContext extensionContext) {
+        LocalDateTime start = extensionContext.getTestMethod()
+            .map(method -> method.getAnnotation(ClockAt.class))
+            .or(() -> extensionContext.getTestClass().map(type -> type.getAnnotation(ClockAt.class)))
+            .map(E2EClock::startOf)
+            .orElseGet(E2EClock::defaultStart);
+        E2EClock.startAt(start);
+        System.out.println("[e2e] " + testId(extensionContext) + " starts at " + start
+            + " " + E2EClock.BROWSER_ZONE + ", reproduce the whole run with E2E_NOW="
+            + E2EClock.defaultStart());
     }
 
     @Override

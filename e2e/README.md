@@ -57,9 +57,11 @@ alike, and time flows normally from there:
 |---|---|
 | Any test | a Wednesday, 10:00 Europe/Paris, the one closest to the real date whose week lies whole within its month |
 | `@ClockAt(day = LAST_OF_MONTH, time = "23:45")` | that edge, around the month boundary closest to the real date; also `FIRST_OF_MONTH` and `SUNDAY` |
-| `E2E_NOW=2026-09-27T23:50` | that instant, for every test without `@ClockAt`: how a failure seen on another day is reproduced |
+| `E2E_NOW=2026-09-27T23:50` | that instant, for every test without `@ClockAt` nor `@RealClock`: how a failure seen on another day is reproduced |
+| `@RealClock` | the real date and time, unshifted: for a test comparing instants across a reload, see below; `E2E_NOW` does not apply to it |
 
-Every test prints the instant it starts at, and the `E2E_NOW` value reproducing the run.
+Every shifted test prints the instant it starts at, and the `E2E_NOW` value reproducing the run;
+a `@RealClock` test prints that it runs on the real clock.
 
 In a test, "today" is `E2EClock.today()`, never `LocalDate.now()`; better still, read the
 date off the grid (`calendar.firstVisibleDate()`, `anotherDayOfTheWeekOnScreen()`) and walk
@@ -69,7 +71,8 @@ Only the browsers and the tests are moved: the backend keeps the real clock, whi
 chosen instants stay within a couple of weeks of the real date. Dates the tests write are
 explicit, and `E2EClock.daysAheadOnBothClocks` gives a day in the future for both, for what
 the server computes from its own clock -- bookable slots. The OIDC callback runs on the real
-clock too, since it checks the tokens against it: the login therefore ends with a reload.
+clock too, since it checks the tokens against it: the login therefore ends with a reload, and a
+test comparing two instants the browser takes across a reload runs `@RealClock`.
 
 ### What it costs
 
