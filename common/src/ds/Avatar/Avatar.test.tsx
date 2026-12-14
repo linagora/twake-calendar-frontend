@@ -1,16 +1,22 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderRaw, screen } from '@testing-library/react'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import type { ReactElement } from 'react'
 import React from 'react'
 
 import { Avatar } from './Avatar'
 
+// twake-mui draws its Avatar from the variables of its theme, as in the app
+const renderInTheme = (ui: ReactElement) =>
+  renderRaw(ui, { wrapper: TwakeMuiThemeProvider })
+
 describe('Avatar', () => {
   it('has no size class without a size, so sx sizes it', () => {
-    render(<Avatar data-testid="avatar">TP</Avatar>)
+    renderInTheme(<Avatar data-testid="avatar">TP</Avatar>)
     expect(screen.getByTestId('avatar').className).not.toMatch(/size-/)
   })
 
   it('keeps the size class of a twake-mui size', () => {
-    render(
+    renderInTheme(
       <Avatar data-testid="avatar" size="s">
         TP
       </Avatar>
@@ -19,7 +25,7 @@ describe('Avatar', () => {
   })
 
   it('ignores a colour that is not a twake-mui one', () => {
-    render(
+    renderInTheme(
       <Avatar data-testid="avatar" color="linear-gradient(red, blue)">
         TP
       </Avatar>

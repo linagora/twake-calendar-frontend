@@ -4,7 +4,18 @@ import { fetchUserById } from '@common/features/User/UserDao'
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { Calendar } from '@common/types/CalendarTypes'
 import '@testing-library/jest-dom'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render as renderRaw,
+  screen,
+  waitFor
+} from '@testing-library/react'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import type { ReactElement } from 'react'
+
+// twake-mui draws its Avatar from the variables of its theme, as in the app
+const renderInTheme = (ui: ReactElement) =>
+  renderRaw(ui, { wrapper: TwakeMuiThemeProvider })
 
 vi.mock('@common/features/User/UserDao', () => ({
   fetchUserById: vi.fn()
@@ -81,7 +92,7 @@ describe('OrganizerSelectField', () => {
   it('renders current user as default value and loads write access users', async () => {
     const handleChange = vi.fn()
 
-    render(
+    renderInTheme(
       <OrganizerSelectField
         calendar={teamCalendar}
         value={currentUserOrganizer}
@@ -113,7 +124,7 @@ describe('OrganizerSelectField', () => {
   it('invokes onChange when a different organizer is selected', async () => {
     const handleChange = vi.fn()
 
-    render(
+    renderInTheme(
       <OrganizerSelectField
         calendar={teamCalendar}
         value={currentUserOrganizer}
