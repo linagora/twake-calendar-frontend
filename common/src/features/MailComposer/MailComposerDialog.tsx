@@ -88,11 +88,14 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
             to={request.to}
             subject={request.subject}
             isMobile={isMobile}
+            // Closes as the close button of Mail, before Mail is there
+            onClose={handleCancel}
             labels={{
               title: t('mailComposer.newMessage'),
               subject: t('mailComposer.subject'),
               send: t('mailComposer.send'),
-              loading: t('mailComposer.loading')
+              loading: t('mailComposer.loading'),
+              close: t('actions.close')
             }}
           />
         </Box>
