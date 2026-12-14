@@ -109,6 +109,9 @@
   "mailComposer": {
     "title": "Neue E-Mail",
     "frameTitle": "Twake Mail",
+    "newMessage": "Neue Nachricht",
+    "subject": "Betreff",
+    "send": "Senden",
     "loading": "Twake Mail wird geöffnet…",
     "unavailable": "Twake Mail konnte hier nicht geöffnet werden.",
     "openInNewTab": "Twake Mail in einem neuen Tab öffnen",

@@ -1,6 +1,7 @@
 import { Dialog, type DialogProps } from '@common/ds/Dialog/Dialog'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { visuallyHidden } from '@common/utils/visuallyHidden'
+import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
 import type { Sdk } from '@linagora/twake-sdk'
 import { Box, DialogTitle, Typography } from '@linagora/twake-mui'
 import { useState } from 'react'
@@ -71,10 +72,24 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
         {t('mailComposer.title')}
       </DialogTitle>
       {isLoading && (
-        // Twake Mail loads hidden: say it to assistive technologies
-        <Typography role="status" sx={visuallyHidden}>
-          {t('mailComposer.loading')}
-        </Typography>
+        <Box className="u-flex-auto u-ov-hidden">
+          {/* The skeleton is hidden from assistive technologies: say it here */}
+          <Typography role="status" sx={visuallyHidden}>
+            {t('mailComposer.loading')}
+          </Typography>
+          <MailComposerSkeleton
+            data-testid="mail-composer-skeleton"
+            to={request.to}
+            subject={request.subject}
+            isMobile={isMobile}
+            labels={{
+              title: t('mailComposer.newMessage'),
+              subject: t('mailComposer.subject'),
+              send: t('mailComposer.send'),
+              loading: t('mailComposer.loading')
+            }}
+          />
+        </Box>
       )}
       {status === 'failed' && (
         <MailComposerUnavailable

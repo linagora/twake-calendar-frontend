@@ -148,7 +148,7 @@ describe('MailComposerProvider', () => {
       })
     )
     expect(window.open).not.toHaveBeenCalled()
-    // The dialog opens at once, Twake Mail loading in it hidden
+    // A skeleton of the composer shows while Twake Mail loads, hidden
     expect(screen.queryByRole('dialog')).toBeInTheDocument()
     expect(screen.getByTestId('mail-composer-frame')).toHaveClass('u-hide')
     expect(screen.getByTestId('mail-composer-frame')).toHaveAttribute(
@@ -156,13 +156,18 @@ describe('MailComposerProvider', () => {
       'true'
     )
     expect(screen.getByRole('status')).toHaveTextContent('mailComposer.loading')
+    const skeleton = screen.getByTestId('mail-composer-skeleton')
+    expect(skeleton).toHaveTextContent('alice@example.com')
+    // The subject the composer opens with, as its title and subject line
+    expect(skeleton).toHaveTextContent('Weekly')
+    expect(skeleton).not.toHaveTextContent('mailComposer.subject')
 
     act(() => {
       events.onReadyToUse()
       events.onHideCross()
     })
     expect(screen.getByTestId('mail-composer-frame')).not.toHaveClass('u-hide')
-    expect(screen.queryByRole('status')).toBe(null)
+    expect(screen.queryByTestId('mail-composer-skeleton')).toBe(null)
     expect(screen.queryByRole('button', { name: 'actions.close' })).toBe(null)
 
     resolve({ status: 'sent' })
