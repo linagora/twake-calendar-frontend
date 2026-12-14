@@ -176,6 +176,15 @@ describe('MailComposerProvider', () => {
     expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
   })
 
+  it('opens the composer at the bottom right on desktop', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    await openComposer()
+
+    const container = screen.getByRole('dialog').parentElement as HTMLElement
+    expect(getComputedStyle(container).justifyContent).toBe('flex-end')
+    expect(getComputedStyle(container).alignItems).toBe('flex-end')
+  })
+
   it('tells the email was kept in the drafts', async () => {
     await waitForApps(renderProvider([mailApp]))
     const { resolve } = await openComposer()

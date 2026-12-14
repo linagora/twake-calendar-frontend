@@ -28,10 +28,13 @@ type DialogLayout = Pick<DialogProps, 'maxWidth' | 'fullScreen'> & {
   paperClassName: string
 }
 
+// Bottom right, out of the way of the calendar
+const bottomRight = { justifyContent: 'flex-end', alignItems: 'flex-end' }
+
 /**
  * On desktop the composer is wider (900px) than tall (32rem), the height
- * capped to the window by MUI; on a phone it fills the screen. The message
- * that it failed takes a small dialog.
+ * capped to the window by MUI, at the bottom right; on a phone it fills the
+ * screen. The message that it failed takes a small dialog.
  */
 function computeDialogLayout(
   status: ComposerStatus,
@@ -66,7 +69,10 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
       onClose={handleCancel}
       fullWidth
       {...layout}
-      slotProps={{ paper: { className: paperClassName } }}
+      slotProps={{
+        paper: { className: paperClassName },
+        container: { sx: isMobile ? undefined : bottomRight }
+      }}
     >
       <DialogTitle sx={status === 'failed' ? undefined : visuallyHidden}>
         {t('mailComposer.title')}
