@@ -4,7 +4,7 @@
   "private": true,
   "dependencies": {
     "@calendar/common": "*",
-    "@linagora/twake-mui": "^20.0.0",
+    "@linagora/twake-mui": "^23.2.0",
     "@linagora/twake-oidc": "^1.4.1",
     "@linagora/twake-utils": "1.2.3",
     "@reduxjs/toolkit": "^2.15.0",
