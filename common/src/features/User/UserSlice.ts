@@ -7,7 +7,12 @@ import {
 } from './services'
 import { DEFAULT_DOMAIN_SETTINGS, DomainSettings } from './domainSettings'
 import type { ThemeSetting } from '@common/features/Settings/constants'
-import { userData, userOrganiser } from './userDataTypes'
+import {
+  OidcUserInfo,
+  toUserData,
+  userData,
+  userOrganiser
+} from './userDataTypes'
 
 // Type for core config datetime
 interface DatetimeConfig {
@@ -64,16 +69,19 @@ const UserSlice = createAppSlice({
   initialState,
   reducers: create => ({
     // Regular reducers
-    setUserData: create.reducer((state, action: PayloadAction<userData>) => {
-      state.userData = action.payload
-      // Reassign a full-fledged userOrganiser instance so that consumers (e.g.
-      // makeVevent) can rely on its methods (asJcal/asMailto) being available.
-      state.organiserData = new userOrganiser({
-        cn: action.payload.sub,
-        cal_address: `mailto:${action.payload.email}`
-      })
-      state.loading = false
-    }),
+    setUserData: create.reducer(
+      (state, action: PayloadAction<userData | OidcUserInfo>) => {
+        const normalized = toUserData(action.payload)
+        state.userData = normalized
+        // Reassign a full-fledged userOrganiser instance so that consumers (e.g.
+        // makeVevent) can rely on its methods (asJcal/asMailto) being available.
+        state.organiserData = new userOrganiser({
+          cn: normalized.sub,
+          cal_address: `mailto:${normalized.email}`
+        })
+        state.loading = false
+      }
+    ),
     setTokens: create.reducer(
       (state, action: PayloadAction<Record<string, string>>) => {
         state.tokens = action.payload

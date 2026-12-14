@@ -11,12 +11,9 @@ import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { history, type AppDispatch } from '@common/app/store'
 import { Loading } from '@common/components/Loading/Loading'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
-import { IntentMessageScreen } from '@common/features/intents/IntentFrame'
-import { IntentPage } from '@common/features/intents/IntentPage'
-import {
-  isIntentsCallbackPath,
-  parseIntentPath
-} from '@common/features/intents/intentPath'
+import { IntentMessageScreen } from '@/features/IntentFrame'
+import { IntentPage } from '@/features/IntentPage'
+import { isIntentsCallbackPath, parseIntentPath } from '@/features/intentPath'
 import { ColorSchemeSync } from '@common/features/Settings/ColorSchemeSync'
 import {
   getDomainSettings,

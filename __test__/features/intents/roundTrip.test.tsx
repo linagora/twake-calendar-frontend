@@ -2,8 +2,8 @@ import type { CalDavItem } from '@common/features/Calendars/types/CalendarApiTyp
 import type { VCalComponent } from '@common/features/Calendars/types/CalendarData'
 import { extractCalendarEvents } from '@common/features/Calendars/utils/extractCalendarEvents'
 import type { Calendar } from '@common/types/CalendarTypes'
-import { createdEvent } from '@common/features/intents/newEventIntent'
-import { foundLookup } from '@common/features/intents/openEventIntent'
+import { createdEvent } from '@intents/features/newEventIntent'
+import { foundLookup } from '@intents/features/openEventIntent'
 
 // Twake Chat shows the card of a meeting made by the CREATE intent, then
 // opens it with OPEN: the title and start CREATE gave back, given as
