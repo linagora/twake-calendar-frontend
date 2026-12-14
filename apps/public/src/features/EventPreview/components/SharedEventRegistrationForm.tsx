@@ -1,5 +1,4 @@
 import { SnackbarAlert } from '@common/components/Loading/SnackBarAlert'
-import { PartStat } from '@common/features/User/models/attendee'
 import { isValidEmail } from '@common/utils/isValidEmail'
 import {
   Alert,
@@ -13,23 +12,28 @@ import {
 import { HTTPError } from 'ky'
 import React, { useEffect, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
+import { SharedEventParticipationStatus } from '../SharedEventDao'
 
-type AttendanceOption = 'ACCEPTED' | 'DECLINED' | 'TENTATIVE'
-
-const ATTENDANCE_OPTIONS: readonly AttendanceOption[] = [
+const ATTENDANCE_OPTIONS: readonly SharedEventParticipationStatus[] = [
   'ACCEPTED',
   'DECLINED',
   'TENTATIVE'
 ]
 
-const RSVP_COLOR: Record<AttendanceOption, 'success' | 'error' | 'warning'> = {
+const RSVP_COLOR: Record<
+  SharedEventParticipationStatus,
+  'success' | 'error' | 'warning'
+> = {
   ACCEPTED: 'success',
   DECLINED: 'error',
   TENTATIVE: 'warning'
 }
 
 interface SharedEventRegistrationFormProps {
-  onRegister: (mailAddress: string) => Promise<void>
+  onRegister: (
+    mailAddress: string,
+    participationStatus: SharedEventParticipationStatus
+  ) => Promise<void>
 }
 
 function isAttendeeLimitError(data: unknown): boolean {
@@ -65,9 +69,8 @@ export const SharedEventRegistrationForm: React.FC<
 > = ({ onRegister }) => {
   const { t } = useI18n()
   const theme = useTheme()
-  const [selectedStatus, setSelectedStatus] = useState<AttendanceOption | null>(
-    null
-  )
+  const [selectedStatus, setSelectedStatus] =
+    useState<SharedEventParticipationStatus | null>(null)
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -91,7 +94,7 @@ export const SharedEventRegistrationForm: React.FC<
     return null
   }
 
-  const handleStatusSelect = (option: AttendanceOption): void => {
+  const handleStatusSelect = (option: SharedEventParticipationStatus): void => {
     if (submitting) return
     setSelectedStatus(option)
     if (registeredSuccess) setRegisteredSuccess(false)
@@ -139,7 +142,7 @@ export const SharedEventRegistrationForm: React.FC<
     const trimmedEmail = email.trim()
     setSubmitting(true)
     try {
-      await onRegister(trimmedEmail)
+      await onRegister(trimmedEmail, selectedStatus)
       setSelectedStatus(null)
       setEmail('')
       setEmailError(null)
@@ -151,8 +154,9 @@ export const SharedEventRegistrationForm: React.FC<
     }
   }
 
-  const renderStatusButton = (status: PartStat): React.JSX.Element => {
-    const option = status as AttendanceOption
+  const renderStatusButton = (
+    option: SharedEventParticipationStatus
+  ): React.JSX.Element => {
     const isSelected = selectedStatus === option
     return (
       <Button

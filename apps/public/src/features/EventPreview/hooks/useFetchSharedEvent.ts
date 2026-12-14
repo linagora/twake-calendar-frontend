@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   addAttendeeToSharedEvent,
   fetchEventTokenRight,
-  fetchSharedEvent
+  fetchSharedEvent,
+  SharedEventParticipationStatus
 } from '../SharedEventDao'
 
 type SharedEventState =
@@ -57,7 +58,10 @@ async function loadSharedEvent(eventToken: string): Promise<SharedEventState> {
 
 interface SharedEventDetailResult {
   state: SharedEventState
-  register: (mailAddress: string) => Promise<void>
+  register: (
+    mailAddress: string,
+    participationStatus: SharedEventParticipationStatus
+  ) => Promise<void>
 }
 
 export function useFetchSharedEvent(
@@ -83,9 +87,12 @@ export function useFetchSharedEvent(
     }
   }, [eventToken])
 
-  const register = async (mailAddress: string): Promise<void> => {
+  const register = async (
+    mailAddress: string,
+    participationStatus: SharedEventParticipationStatus
+  ): Promise<void> => {
     const load = activeLoad.current
-    await addAttendeeToSharedEvent(eventToken, mailAddress)
+    await addAttendeeToSharedEvent(eventToken, mailAddress, participationStatus)
     if (activeLoad.current !== load) return
 
     try {

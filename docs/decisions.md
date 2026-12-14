@@ -444,3 +444,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: reusing a single `ADD_ATTENDEE` token avoids creating duplicate tokens on repeated copies, and `/sharedEvents` matches the Figma registration UI while using the `addAttendee` backend contract.
 - Scope: desktop and mobile, `common` (event preview copy link) and `apps/public` (`/sharedEvents`).
 
+## 2026-12-14, [Product] Shared-event registration sends the selected RSVP
+
+- Decision: partially replaces the decision of 2026-12-10, “Event registration links open on `/sharedEvents` and invite by email as pending”. Only new attendees with addresses outside hosted domains receive the selected RSVP as `PARTSTAT` in place of `NEEDS-ACTION`. Confirming registration on `/sharedEvents` sends `participationStatus` alongside `mailAddress` to `POST /api/events/addAttendee`: Yes sends `ACCEPTED`, No sends `DECLINED`, and Maybe sends `TENTATIVE`.
+- Asked during implementation of [#2288](https://github.com/linagora/twake-calendar-frontend/issues/2288), 2026-12-14.
+- Why: the side service can record the selected RSVP as the attendee's `PARTSTAT`. For addresses on a hosted domain, the service keeps `NEEDS-ACTION` so the address owner can respond. The service emails an invitation in both cases. The refreshed event shows the service's stored status. [Side-service event link API](https://github.com/linagora/twake-calendar-side-service/blob/main/docs/apis/eventLink.md)
+- Scope: `apps/public` shared-event registration form and API request.
+

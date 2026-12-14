@@ -222,7 +222,10 @@ describe('SharedEventPreviewPage', () => {
       expect(addSpy).toHaveBeenCalledWith(
         'api/events/addAttendee?eventToken=tok-add',
         {
-          json: { mailAddress: 'guest@example.com' }
+          json: {
+            mailAddress: 'guest@example.com',
+            participationStatus: 'DECLINED'
+          }
         }
       )
       expect(fetchEventSpy).toHaveBeenCalledTimes(2)

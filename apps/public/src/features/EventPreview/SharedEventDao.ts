@@ -1,6 +1,9 @@
 import { VCalComponent } from '@common/features/Calendars/types/CalendarData'
 import { EventTokenRight } from '@common/features/Events/eventTokenApi'
+import { PartStat } from '@common/features/User/models/attendee'
 import { api } from '@common/utils/apiUtils'
+
+export type SharedEventParticipationStatus = Exclude<PartStat, 'NEEDS-ACTION'>
 
 export interface SharedEventResponse {
   eventJSON: VCalComponent
@@ -27,10 +30,11 @@ export async function fetchSharedEvent(
 
 export async function addAttendeeToSharedEvent(
   eventToken: string,
-  mailAddress: string
+  mailAddress: string,
+  participationStatus: SharedEventParticipationStatus
 ): Promise<void> {
   const params = new URLSearchParams({ eventToken })
   await api.post(`api/events/addAttendee?${params.toString()}`, {
-    json: { mailAddress }
+    json: { mailAddress, participationStatus }
   })
 }
