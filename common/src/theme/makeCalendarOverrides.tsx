@@ -33,7 +33,8 @@ export const calendarColorSchemes: ThemeOptions['colorSchemes'] = {
   // The high-contrast scheme of twake-mui is a light one
   contrast: {
     palette: {
-      today,
+      // White on the orange of today is 2.1:1: a darker orange reaches 5:1
+      today: { main: '#B45309', contrastText: '#fff' },
       Button: { inheritContainedHoverBg: 'var(--twake-palette-grey-400)' }
     }
   },
