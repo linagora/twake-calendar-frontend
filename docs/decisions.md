@@ -425,7 +425,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-15, [UI] The page shown when the calendar cannot load uses the language of the account
 
-- Decision: as soon as the language of the user's account is known, the calendar keeps it in `localStorage.lang`, which a language picked in Settings already writes. The « Calendar has been updated » page of `public/index.html` reads `localStorage.lang`, then the `LANG` of the deployment, else English. An account with no language writes nothing, so the language of the deployment is not pinned in the browser.
+- Decision: as soon as the language of the user's account is known, the calendar keeps it in `localStorage.lang`, which a language picked in Settings already writes. The « Calendar has been updated » page of `public/index.html` reads `localStorage.lang`, then the `LANG` of the deployment, else English. An account with no language writes nothing, so the language of the deployment is not pinned in the browser. A browser refusing this write (storage full or disabled) only logs it: the calendar still loads, and the page falls back to the `LANG` of the deployment (asked by CodeRabbit on [#2327](https://github.com/linagora/twake-calendar-frontend/pull/2327)).
 - Asked by: twake-qa, [#2326](https://github.com/linagora/twake-calendar-frontend/issues/2326), 2026-12-15.
 - Why: the calendar is shown in the language of the account, which never reached `localStorage`: after a deployment, the page came up in English, or in a language picked earlier in this browser.
 - Scope: `common/src/app/AppI18n.tsx`, `public/index.html`.

@@ -42,6 +42,18 @@ const isValidLanguage = (
 }
 
 /**
+ * Only feeds the page shown when the calendar cannot load: a browser refusing
+ * the write (storage full or disabled) must not take the calendar down.
+ */
+const keepLanguageInBrowser = (lang: SupportedLanguage): void => {
+  try {
+    localStorage.setItem('lang', lang)
+  } catch (error) {
+    console.error('Failed to keep the language of the account:', error)
+  }
+}
+
+/**
  * The texts of the calendar in the language of the user: the one of their
  * account, of the settings, the one kept in the browser, the default of the
  * deployment, else English. Also sets the language of the document, and keeps
@@ -63,7 +75,7 @@ export function AppI18n({ children }: { children: ReactNode }): JSX.Element {
   useDocumentLanguage(lang)
   useEffect(() => {
     if (isValidLanguage(userLanguage)) {
-      localStorage.setItem('lang', userLanguage)
+      keepLanguageInBrowser(userLanguage)
     }
   }, [userLanguage])
 

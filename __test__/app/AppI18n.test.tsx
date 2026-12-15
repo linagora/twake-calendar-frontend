@@ -87,6 +87,30 @@ describe('AppI18n', () => {
     expect(localStorage.getItem('lang')).toBe('en')
   })
 
+  it('still shows the calendar when the browser refuses to keep the language', () => {
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      })
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const store = setupStore()
+      store.dispatch(setUserLanguage('de'))
+      render(
+        <Provider store={store}>
+          <AppI18n>
+            <TeamCalendars />
+          </AppI18n>
+        </Provider>
+      )
+      expect(screen.getByText('Teamkalender')).toBeInTheDocument()
+    } finally {
+      setItem.mockRestore()
+      consoleError.mockRestore()
+    }
+  })
+
   it('keeps nothing in the browser without a language for the account', () => {
     const store = setupStore()
     render(
