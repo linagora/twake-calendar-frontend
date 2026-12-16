@@ -15,12 +15,10 @@ import type { IntentsAppOptions } from './main'
 // module of the app is evaluated. The app (main.tsx) boots here only to say
 // why the page cannot serve the intent.
 
-// Not prefetched here: the frame leaves for the SSO at once, which would cut
-// the downloads short, and the browser would then download them again in
-// full. The page of the callback (callback.html, this entry too) preloads
-// them instead (rsbuild.config.ts)
-const loadApp = (): Promise<typeof import('./main')> =>
-  import(/* webpackChunkName: "intents-app" */ './main')
+// Not prefetched: the frame leaves for the SSO at once, which would cut the
+// downloads short, and the browser would then download them again in full.
+// The page of the callback (callback.tsx) lists the app instead
+const loadApp = (): Promise<typeof import('./main')> => import('./main')
 
 // A chunk lost on a flaky network is asked for once more before the page
 // gives up (it then stays empty: nothing of the app, its texts included, is
@@ -45,8 +43,8 @@ const mustSignIn =
   !isIntentsCallbackPath(pathname) &&
   parseIntentPath(pathname + search) !== null
 
-// Back from the SSO for an intent: the code is exchanged at once, while the
-// app downloads (callbackLogin.ts)
+// The callback served with this page (a server that does not route it to
+// callback.html): the code is exchanged while the app downloads
 startPendingCallbackLogin()
 
 async function signIn(): Promise<void> {

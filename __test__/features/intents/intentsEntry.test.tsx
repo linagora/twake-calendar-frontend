@@ -99,4 +99,32 @@ describe('the intents entry', () => {
       await screen.findByRole('main', { name: 'intents' })
     ).toBeInTheDocument()
   })
+
+  // The page of the callback lists the whole app as scripts, so that the
+  // browser downloads it as it reads the page; its first module exchanges the
+  // code
+  it('exchanges the code of the SSO first in the page of the callback', async () => {
+    sessionStorage.setItem(
+      'redirectState',
+      JSON.stringify({
+        code_verifier: 'v',
+        state: 's',
+        returnTo: '/intents?intent=intent-1',
+        silent: true
+      })
+    )
+    onTestFinished(() => sessionStorage.removeItem('redirectState'))
+
+    vi.resetModules()
+    evaluated.length = 0
+    window.history.replaceState(null, '', '/intents/callback?code=c&state=s')
+    document.body.innerHTML = '<div id="root"></div>'
+    await import('@intents/callback')
+
+    // The stand-in of the app is evaluated once in this file
+    expect(evaluated).toEqual(['code exchange'])
+    expect(
+      await screen.findByRole('main', { name: 'intents' })
+    ).toBeInTheDocument()
+  })
 })

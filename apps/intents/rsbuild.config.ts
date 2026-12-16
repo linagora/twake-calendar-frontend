@@ -1,5 +1,5 @@
 import path from 'path'
-import { defineConfig, type RsbuildPlugin } from '@rsbuild/core'
+import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 import { pluginStylus } from '@rsbuild/plugin-stylus'
 import { pluginSvgr } from '@rsbuild/plugin-svgr'
@@ -11,44 +11,8 @@ import {
 } from '../../common/sentryBuildUtils'
 import { injectedAliases } from './injectedAliases'
 
-// The page of the callback (callback.html) is the entry of the intents page
-// too, with preloads of the chunks of the app (the dynamic import of
-// index.tsx): the browser downloads them as it reads the page, while the
-// entry exchanges the code of the SSO. index.html has none: its frame leaves
-// for the SSO at once, which would cut them short
-const preloadAppInCallback = (): RsbuildPlugin => ({
-  name: 'intents:preload-app-in-callback',
-  setup(api) {
-    api.modifyHTMLTags((tags, { compilation, filename, assetPrefix }) => {
-      if (!filename.endsWith('callback.html')) return tags
-      const app = compilation.namedChunkGroups.get('intents-app')
-      if (!app) throw new Error('No chunk group intents-app in the build')
-      const files = app.chunks.flatMap(chunk => [...chunk.files])
-      const preload = (file: string, as: 'script' | 'style') => ({
-        tag: 'link',
-        attrs: { rel: 'preload', as, href: `${assetPrefix}${file}` }
-      })
-      return {
-        ...tags,
-        headTags: [
-          ...tags.headTags,
-          ...files
-            .filter(f => f.endsWith('.css'))
-            .map(f => preload(f, 'style')),
-          ...files.filter(f => f.endsWith('.js')).map(f => preload(f, 'script'))
-        ]
-      }
-    })
-  }
-})
-
 export default defineConfig(() => ({
-  plugins: [
-    pluginReact(),
-    pluginStylus(),
-    pluginSvgr(),
-    preloadAppInCallback()
-  ],
+  plugins: [pluginReact(), pluginStylus(), pluginSvgr()],
   html: {
     template: './index.html'
   },
@@ -74,9 +38,9 @@ export default defineConfig(() => ({
   source: {
     entry: {
       index: './src/index.tsx',
-      // callback.html, the page of /intents/callback: the same entry, which
-      // preloads the app (preloadAppInCallback)
-      callback: './src/index.tsx'
+      // callback.html, the page of /intents/callback: the whole app in it,
+      // as scripts of the page (callback.tsx)
+      callback: './src/callback.tsx'
     }
   },
   output: {
