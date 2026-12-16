@@ -9,7 +9,10 @@ import { useEffect, useRef, useState } from 'react'
 import { HistoryRouter as Router } from 'redux-first-history/rr6'
 import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { history, type AppDispatch } from '@common/app/store'
-import { Loading } from '@common/components/Loading/Loading'
+import {
+  Loading,
+  LoadingAnimationDelayContext
+} from '@common/components/Loading/Loading'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import { IntentMessageScreen } from '@/features/IntentFrame'
 import { IntentPage } from '@/features/IntentPage'
@@ -28,6 +31,10 @@ import paletteData from '@common/theme/palette.json'
 import { AppI18n } from '@common/app/AppI18n'
 
 const themeOptions = makeCalendarOverrides(true)
+
+// The frame is usable in a few hundred milliseconds: its loaders show the
+// animation (and load its 1.2 MB runtime) only on a longer wait
+const LOADING_ANIMATION_DELAY_MS = 400
 
 /** The page under /intents the browser loaded */
 interface IntentsPage {
@@ -219,11 +226,15 @@ export function IntentsApp({
     <TwakeMuiThemeProvider palette={paletteData} themeOptions={themeOptions}>
       <ColorSchemeSync />
       <AppI18n>
-        <IntentsPageContent
-          page={page}
-          canSignIn={canSignIn}
-          hasSignInFailed={hasSignInFailed}
-        />
+        <LoadingAnimationDelayContext.Provider
+          value={LOADING_ANIMATION_DELAY_MS}
+        >
+          <IntentsPageContent
+            page={page}
+            canSignIn={canSignIn}
+            hasSignInFailed={hasSignInFailed}
+          />
+        </LoadingAnimationDelayContext.Provider>
       </AppI18n>
     </TwakeMuiThemeProvider>
   )

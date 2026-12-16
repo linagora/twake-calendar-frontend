@@ -450,3 +450,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « each document evaluates the whole module graph of the three intent pages in one task », 2026-12-16.
 - Why: every document evaluated the three pages in the task of its boot, which the page around the frame shares (510 ms and 665 ms of blocking time per journey, budget 300 ms; the host page at 20 fps during an opening), although an opening serves one action.
 - Scope: `apps/intents/src/features/IntentPage.tsx`, `common/src/features/Calendars/services/getCalendarsListAsync.ts`.
+
+## 2026-12-16, [UI] The loaders of the intents page animate only on a long wait
+
+- Decision: the animation of `Loading` (its lottie player and the 1.2 MB WebAssembly runtime of the player) is a lazy import, in every app. In the intents page (`LoadingAnimationDelayContext`, 400 ms) a loader shows the background and the Twake Workplace logo, and starts the animation only once the document is 400 ms old: counted from the start of the document, not from the mount of each loader, so the loaders of the sign-in, of the intent and of the list, mounted one after the other, do not wait again. The calendar and the public app keep the animation at once.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « downloads the 1.2 MB dotlottie-player.wasm again in every document », 2026-12-16 (option « show the animation only when the wait is long »).
+- Why: the runtime of the animation was 99.6% of the bytes of a callback document, downloaded again by each document of each opening (nginx serves it uncached under a fixed name), for a frame usable in 350 to 650 ms; on slow 4G it was still downloading, against the requests of the page, when the form showed.
+- Scope: `common/src/components/Loading/`, `IntentsApp`.
