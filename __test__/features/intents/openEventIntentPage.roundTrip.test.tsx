@@ -17,7 +17,7 @@ import { DEFAULT_FORM_VALUES } from '@common/components/Event/EventFormFields.ty
 import { fetchEventByUid } from '@common/features/Calendars/CalendarDAO'
 import type { VCalComponent } from '@common/features/Calendars/types/CalendarData'
 import { buildNewEvent } from '@common/features/Events/hooks/submitCreateHelpers/createAction'
-import { createdEvent } from '@common/features/intents/newEventIntent'
+import { createdEvent } from '@intents/features/newEventIntent'
 import type { Calendar } from '@common/types/CalendarTypes'
 import { IntentsApp } from '@intents/IntentsApp'
 import { render, screen, waitFor } from '@testing-library/react'

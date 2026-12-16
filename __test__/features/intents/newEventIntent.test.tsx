@@ -2,7 +2,7 @@ import {
   createdEvent,
   isNewEventIntent,
   parseNewEventData
-} from '@common/features/intents/newEventIntent'
+} from '@intents/features/newEventIntent'
 import { userAttendee } from '@common/features/User/models/attendee'
 import type { CalendarEvent } from '@common/types/EventsTypes'
 

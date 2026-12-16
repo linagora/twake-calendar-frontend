@@ -14,6 +14,28 @@ export interface userData {
   workplaceFqdn?: string
 }
 
+export interface OidcUserInfo {
+  sub: string
+  email?: string
+  family_name?: string
+  given_name?: string
+  name?: string
+  sid?: unknown
+}
+
+/** Maps an OIDC UserInfo response to the store's `userData` shape. */
+export function toUserData(userinfo: userData | OidcUserInfo): userData {
+  return {
+    ...userinfo,
+    email: userinfo.email ?? '',
+    family_name: userinfo.family_name ?? '',
+    given_name: userinfo.given_name ?? '',
+    name: userinfo.name ?? '',
+    sid: typeof userinfo.sid === 'string' ? userinfo.sid : '',
+    sub: userinfo.sub
+  }
+}
+
 export interface UserConfigurations {
   modules?: ModuleConfiguration[]
 }
