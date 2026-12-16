@@ -133,12 +133,19 @@ it('opens the Chat service, passes the attendee email and closes with the room',
   )
   expect(frame.allow).toContain('microphone')
   send(frame, 'ready')
+  const panel = screen.getByRole('region', { name: /tooltip.openChat/ })
+  const expandedSize = { width: '544px', height: '560px' }
+  expect(panel).toHaveStyle(expandedSize)
+  expect(screen.getByRole('status')).toHaveTextContent('chatIntent.loading')
+  expect(screen.getByTestId('chat-conversation-skeleton')).toBeVisible()
   expect(postMessage).toHaveBeenCalledWith(
     { email, chatDock: true },
     serviceOrigin
   )
   send(frame, 'readyToUse')
+  expect(panel).toHaveStyle(expandedSize)
   expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.queryByTestId('chat-conversation-skeleton')).toBeNull()
   send(frame, 'done')
   await waitFor(() => expect(screen.queryByRole('region')).toBeNull())
 })

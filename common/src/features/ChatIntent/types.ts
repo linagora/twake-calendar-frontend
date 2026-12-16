@@ -1,6 +1,7 @@
 export interface ChatRequest {
   email: string
   fallbackUrl: string | null
+  conversationName?: string
 }
 
 export interface DockedChat {

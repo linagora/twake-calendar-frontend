@@ -103,7 +103,7 @@ describe('AttendeePopover (Private)', () => {
     })
     await waitFor(() => expect(chat).toBeEnabled())
     fireEvent.click(chat)
-    expect(openChat).toHaveBeenCalledWith('john@example.com', null)
+    expect(openChat).toHaveBeenCalledWith('john@example.com', null, 'john')
   })
 
   it('uses the configured URL only as the intent fallback', async () => {
@@ -144,7 +144,8 @@ describe('AttendeePopover (Private)', () => {
       fireEvent.click(chat)
       expect(openChat).toHaveBeenCalledWith(
         'john@example.com',
-        'https://chat.example.com'
+        'https://chat.example.com',
+        'john'
       )
     } finally {
       window.CHAT_SPA_URL = undefined

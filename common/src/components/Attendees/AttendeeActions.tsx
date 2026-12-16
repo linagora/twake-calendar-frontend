@@ -54,7 +54,11 @@ export function AttendeeActions({
       {openChat && (
         <ContactPopover.ChatAction
           onClick={() => {
-            openChat(attendee.cal_address, chatSpaUrl)
+            openChat(
+              attendee.cal_address,
+              chatSpaUrl,
+              getUserNameFromEmail(attendee.cal_address)
+            )
             onChatOpened?.()
           }}
           label={

@@ -21,7 +21,8 @@ function scrollToChat(container: HTMLDivElement | null, email: string): void {
 export const ChatIntentContext = createContext<
   | ((
       email: string,
-      fallbackUrl: string | null
+      fallbackUrl: string | null,
+      conversationName?: string
     ) => void)
   | null
 >(null)
@@ -45,11 +46,11 @@ export function ChatIntentProvider({
     )
   }, [])
   const open = useCallback(
-    (email: string, fallbackUrl: string | null) => {
+    (email: string, fallbackUrl: string | null, conversationName?: string) => {
       const address = email.trim().toLowerCase()
       scrollToChat(dockRef.current, address)
       setChats(current =>
-        openChat(current, { email: address, fallbackUrl })
+        openChat(current, { email: address, fallbackUrl, conversationName })
       )
     },
     []

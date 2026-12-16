@@ -8,6 +8,8 @@ import {
   type Theme
 } from '@linagora/twake-mui'
 import { Cross, Icon } from '@linagora/twake-icons'
+import { ChatConversationSkeleton } from '@linagora/twake-app-skeleton/chat'
+import { visuallyHidden } from '@common/utils/visuallyHidden'
 import { useI18n } from 'twake-i18n'
 import {
   AVATAR_SIZE,
@@ -28,9 +30,9 @@ export function chatPanelStyle(
     maxHeight: 'calc(100dvh - 32px)',
     height: isMinimized
       ? AVATAR_SIZE
-      : status === 'ready'
-        ? 'min(560px, calc(100dvh - 32px))'
-        : undefined,
+      : status === 'failed'
+        ? undefined
+        : 'min(560px, calc(100dvh - 32px))',
     position: isMinimized ? 'fixed' : 'relative',
     display: isMinimized && avatarIndex < 0 ? 'none' : 'flex',
     flexDirection: 'column',
@@ -70,9 +72,15 @@ export function ChatPanelPlaceholder({
         onClose={onClose}
       />
       {!isMinimized && status === 'loading' && (
-        <Typography className="u-p-1" role="status">
-          {t('chatIntent.loading')}
-        </Typography>
+        <>
+          <Typography role="status" sx={visuallyHidden}>
+            {t('chatIntent.loading')}
+          </Typography>
+          <ChatConversationSkeleton
+            conversationName={request.conversationName || request.email}
+            data-testid="chat-conversation-skeleton"
+          />
+        </>
       )}
       {!isMinimized && status === 'failed' && (
         <Box className="u-p-1" role="alert">
@@ -145,17 +153,41 @@ function ChatPanelCloseButton({
           <Icon icon={Cross} size={12} />
         </IconButton>
       )}
-        {!isMinimized && status !== 'ready' && (
-          <Box className="u-flex u-flex-justify-end u-ph-1">
-            <IconButton
-              size="small"
-              aria-label={t('actions.close')}
-              onClick={() => onClose()}
-            >
-              <Icon icon={Cross} />
-            </IconButton>
-          </Box>
-        )}
+      {!isMinimized && status !== 'ready' && (
+        <Box
+          className={
+            status === 'failed' ? 'u-flex u-flex-justify-end u-ph-1' : undefined
+          }
+          sx={
+            status === 'loading'
+              ? {
+                  // Cover the skeleton's decorative close icon with a working button.
+                  position: 'absolute',
+                  top: '9px',
+                  right: 'clamp(8px, 2.6%, 14px)'
+                }
+              : undefined
+          }
+        >
+          <IconButton
+            size="small"
+            aria-label={t('actions.close')}
+            onClick={() => onClose()}
+            sx={
+              status === 'loading'
+                ? {
+                    width: 36,
+                    height: 38,
+                    bgcolor: 'background.paper',
+                    '&:hover': { bgcolor: 'background.default' }
+                  }
+                : undefined
+            }
+          >
+            <Icon icon={Cross} />
+          </IconButton>
+        </Box>
+      )}
     </>
   )
 }
