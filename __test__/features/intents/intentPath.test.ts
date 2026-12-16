@@ -3,7 +3,7 @@ import {
   isIntentsCallbackPath,
   isUnderIntentsPath,
   parseIntentPath
-} from '@common/features/intents/intentPath'
+} from '@intents/features/intentPath'
 
 // Another app of the Workplace (Twake Chat) asks Calendar for a new event
 // with a cozy-stack intent: the stack frames /intents?intent=<id> (the href

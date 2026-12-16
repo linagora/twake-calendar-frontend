@@ -6,7 +6,7 @@ import { useI18n } from 'twake-i18n'
 import {
   IntentFrameResizeContext,
   type IntentFrameSize
-} from './IntentFrameResizeContext'
+} from '@common/features/intents/IntentFrameResizeContext'
 import { failIntent, type IntentServiceError } from './useIntentService'
 
 /** What the page says when it cannot serve the intent */

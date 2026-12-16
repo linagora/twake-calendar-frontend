@@ -68,7 +68,8 @@
       }
 
       function showFallbackUI() {
-        var lang = (localStorage.getItem('lang') || 'en').split('-')[0]
+        var savedLang = localStorage.getItem('lang') || window.LANG || 'en'
+        var lang = savedLang.split('-')[0]
         var t = FALLBACK_I18N[lang] || FALLBACK_I18N['en']
         var errorUI =
           '<style>' +

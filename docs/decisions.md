@@ -423,6 +423,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the resend needs only the identifiers; the title, description, location and attendees of an event the user wanted gone stayed readable in a shared or lost browser, with no expiry (GDPR Art. 5(1)(c), 5(1)(f), 25, 32).
 - Scope: `common/src/features/Events/eventDeletion.ts`, `TwakeBarHeader`.
 
+## 2026-12-15, [UI] The page shown when the calendar cannot load uses the language of the account
+
+- Decision: as soon as the language of the user's account is known, the calendar keeps it in `localStorage.lang`, which a language picked in Settings already writes. The « Calendar has been updated » page of `public/index.html` reads `localStorage.lang`, then the `LANG` of the deployment, else English. An account with no language writes nothing, so the language of the deployment is not pinned in the browser. A browser refusing this write (storage full or disabled) only logs it: the calendar still loads, and the page falls back to the `LANG` of the deployment (asked by CodeRabbit on [#2327](https://github.com/linagora/twake-calendar-frontend/pull/2327)).
+- Asked by: twake-qa, [#2326](https://github.com/linagora/twake-calendar-frontend/issues/2326), 2026-12-15.
+- Why: the calendar is shown in the language of the account, which never reached `localStorage`: after a deployment, the page came up in English, or in a language picked earlier in this browser.
+- Scope: `common/src/app/AppI18n.tsx`, `public/index.html`.
+
 ## 2026-12-15, [Product] The calendar shows the High contrast theme of the common settings
 
 - Decision: when `core.theme` is `"contrast"`, the value the Twake Workplace common settings now save for High contrast, `ColorSchemeSync` applies the light high-contrast scheme of twake-mui with `useApplyColorScheme`, and the calendar palette additions (the circle of today, the neutral buttons) also apply to that scheme. The Theme setting of the calendar offers High contrast next to Light, Dark and System and saves the same value. A value of `core.theme` the calendar does not know falls back to System. Under that scheme the circle of today is a darker orange (`#B45309`, 5:1 with its white text) instead of `#FB9E3A` (2.1:1).

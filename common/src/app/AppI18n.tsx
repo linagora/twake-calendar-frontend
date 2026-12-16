@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useAppSelector } from '@common/app/hooks'
 import { AVAILABLE_LANGUAGES } from '@common/features/Settings/constants'
 import { useDocumentLanguage } from '@common/hooks/useDocumentLanguage'
@@ -42,10 +42,24 @@ const isValidLanguage = (
 }
 
 /**
+ * Only feeds the page shown when the calendar cannot load: a browser refusing
+ * the write (storage full or disabled) must not take the calendar down.
+ */
+const keepLanguageInBrowser = (lang: SupportedLanguage): void => {
+  try {
+    localStorage.setItem('lang', lang)
+  } catch (error) {
+    console.error('Failed to keep the language of the account:', error)
+  }
+}
+
+/**
  * The texts of the calendar in the language of the user: the one of their
  * account, of the settings, the one kept in the browser, the default of the
- * deployment, else English. Also sets the language of the document. Used by
- * the calendar (apps/private) and the intents page (apps/intents).
+ * deployment, else English. Also sets the language of the document, and keeps
+ * the language of the account in the browser, so that the page shown when the
+ * calendar cannot load (public/index.html) is in that language. Used by the
+ * calendar (apps/private) and the intents page (apps/intents).
  */
 export function AppI18n({ children }: { children: ReactNode }): JSX.Element {
   const userLanguage = useAppSelector(state => state.user.coreConfig.language)
@@ -59,6 +73,11 @@ export function AppI18n({ children }: { children: ReactNode }): JSX.Element {
     ) || 'en'
 
   useDocumentLanguage(lang)
+  useEffect(() => {
+    if (isValidLanguage(userLanguage)) {
+      keepLanguageInBrowser(userLanguage)
+    }
+  }, [userLanguage])
 
   return (
     <I18n

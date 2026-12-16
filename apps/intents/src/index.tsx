@@ -8,8 +8,8 @@ import { IntentsApp } from './IntentsApp'
 import { store } from '@common/app/store'
 import { initSentry } from '@common/app/sentry'
 import { configureAuth } from '@linagora/twake-oidc'
-import { intentsRedirectUri } from '@common/features/intents/intentPath'
-import { reportLoginRequired } from '@common/features/intents/loginRequired'
+import { intentsRedirectUri } from '@/features/intentPath'
+import { reportLoginRequired } from '@/features/loginRequired'
 
 // The entry of the intents page, its own app (apps/intents): nginx serves it
 // for /intents and every path under it, so the intents page never loads the

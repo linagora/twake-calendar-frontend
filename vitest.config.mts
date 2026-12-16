@@ -160,7 +160,7 @@ export default defineConfig({
     projects: [
       domProject(
         'dom',
-        'apps/private/src',
+        'common/src',
         ['**/*.test.tsx'],
         ['**/*.public.test.tsx', '**/apps/public/**']
       ),
