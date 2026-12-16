@@ -37,10 +37,9 @@ configureAuth({
   onLoginRequired: reportLoginRequired
 })
 
-// Prefetched while the frame goes to the SSO: the callback finds the app in
-// the cache of the browser
-const loadApp = (): Promise<typeof import('./main')> =>
-  import(/* webpackPrefetch: true */ './main')
+// Not prefetched: the frame leaves for the SSO at once, which would cut the
+// downloads short, and the browser would then download them again in full
+const loadApp = (): Promise<typeof import('./main')> => import('./main')
 
 // A chunk lost on a flaky network is asked for once more before the page
 // gives up (it then stays empty: nothing of the app, its texts included, is

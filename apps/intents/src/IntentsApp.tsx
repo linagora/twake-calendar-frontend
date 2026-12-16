@@ -41,7 +41,7 @@ const themeOptions = makeCalendarOverrides(true)
 
 // The frame is usable in a few hundred milliseconds: its loaders show the
 // animation (and load its 1.2 MB runtime) only on a longer wait
-const LOADING_ANIMATION_DELAY_MS = 400
+const LOADING_ANIMATION_DELAY_MS = 800
 
 /** The page under /intents the browser loaded */
 interface IntentsPage {

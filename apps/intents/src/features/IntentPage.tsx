@@ -20,22 +20,20 @@ import {
 } from './IntentFrame'
 import { hasLoginRequired, subscribeLoginRequired } from './loginRequired'
 import { isNewEventIntent, parseNewEventData } from './newEventIntent'
+import { loadNewEventIntentPage, loadOpenEventIntentPage } from './intentPages'
 import { isOpenEventIntent, parseOpenEventData } from './openEventIntent'
 import { isPickEventIntent } from './pickEventIntent'
 import { PickEventIntentPage } from './PickEventIntentPage'
 import { useIntentService } from './useIntentService'
 
-// One opening serves one action: the form of CREATE (the event form of the
-// calendar) and the preview of OPEN are evaluated only for their action.
-// Prefetched, they are downloaded while the page signs in, never evaluated
-// for another action. PICK, a light list, stays in the page.
+// The pages of CREATE and OPEN: their own chunks (intentPages.ts)
 const NewEventIntentPage = lazy(() =>
-  import(/* webpackPrefetch: true */ './NewEventIntentPage').then(module => ({
+  loadNewEventIntentPage().then(module => ({
     default: module.NewEventIntentPage
   }))
 )
 const OpenEventIntentPage = lazy(() =>
-  import(/* webpackPrefetch: true */ './OpenEventIntentPage').then(module => ({
+  loadOpenEventIntentPage().then(module => ({
     default: module.OpenEventIntentPage
   }))
 )

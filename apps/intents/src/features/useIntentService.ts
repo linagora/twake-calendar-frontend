@@ -5,6 +5,7 @@ import { makeIntentFetch } from '@common/features/Tdrive/hooks/useTdrivePicker'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
 import { SdkError, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type IntentServiceAPI } from 'cozy-interapp'
+import { preloadIntentPage } from './intentPages'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'react-redux'
 
@@ -158,6 +159,15 @@ async function signInAndStart(
   return startService(intentId, sdk)
 }
 
+// The intent read, the page of its action loads (intentPages.ts)
+function preloadPageOf(state: IntentServiceState): IntentServiceState {
+  if (state.status === 'ready') {
+    const { action, type } = state.service.getIntent().attributes
+    preloadIntentPage(action, type)
+  }
+  return state
+}
+
 /** What the service is started with: the store of the page */
 interface StateSource {
   getState: () => RootState
@@ -192,7 +202,7 @@ export function startIntentService(
   if (inputs === null) return null
   const started = startedServices.get(store)
   if (started?.intentId === intentId) return started.state
-  const service = signInAndStart(intentId, inputs)
+  const service = signInAndStart(intentId, inputs).then(preloadPageOf)
   startedServices.set(store, { intentId, state: service })
   return service
 }
