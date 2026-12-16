@@ -25,7 +25,11 @@ vi.mock('@intents/IntentsApp', () => {
 vi.mock('@linagora/twake-oidc', async () => ({
   ...(await vi.importActual('@linagora/twake-oidc')),
   configureAuth: vi.fn(),
-  startLogin: vi.fn(() => Promise.resolve())
+  startLogin: vi.fn(() => Promise.resolve()),
+  completeLogin: vi.fn(() => {
+    evaluated.push('code exchange')
+    return new Promise(() => undefined)
+  })
 }))
 
 // The page loaded at that address, as a new document
@@ -64,5 +68,35 @@ describe('the intents entry', () => {
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(evaluated).toEqual([])
     expect(document.getElementById('root')).toBeEmptyDOMElement()
+  })
+
+  // Back from the SSO for an intent: the code is exchanged before the app is
+  // evaluated, so the sign-in runs while it downloads (issue 07 of
+  // frontperf, calendar-pick-event)
+  it('exchanges the code of the SSO before it loads the intents app', async () => {
+    sessionStorage.setItem(
+      'redirectState',
+      JSON.stringify({
+        code_verifier: 'v',
+        state: 's',
+        returnTo: '/intents?intent=intent-1',
+        silent: true
+      })
+    )
+    onTestFinished(() => sessionStorage.removeItem('redirectState'))
+
+    vi.resetModules()
+    evaluated.length = 0
+    window.history.replaceState(null, '', '/intents/callback?code=c&state=s')
+    document.body.innerHTML = '<div id="root"></div>'
+    const entry = await import('@intents/index')
+
+    // The entry is evaluated: the exchange started, the app not there yet
+    expect(evaluated).toEqual(['code exchange'])
+    expect(document.getElementById('root')).toBeEmptyDOMElement()
+    await entry.started
+    expect(
+      await screen.findByRole('main', { name: 'intents' })
+    ).toBeInTheDocument()
   })
 })

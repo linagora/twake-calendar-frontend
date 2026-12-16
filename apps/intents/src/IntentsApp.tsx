@@ -1,10 +1,5 @@
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
-import {
-  completeLogin,
-  getPendingReturnTo,
-  LoginRequiredError,
-  startLogin
-} from '@linagora/twake-oidc'
+import { LoginRequiredError, startLogin } from '@linagora/twake-oidc'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'react-redux'
 import type { Store } from '@reduxjs/toolkit'
@@ -17,6 +12,7 @@ import {
 } from '@common/components/Loading/Loading'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import { IntentMessageScreen } from '@/features/IntentFrame'
+import { callbackReturnTo, takeCallbackLogin } from '@/features/callbackLogin'
 import { IntentPage } from '@/features/IntentPage'
 import {
   failIntent,
@@ -59,7 +55,7 @@ function readIntentsPage(): IntentsPage {
   if (!isIntentsCallbackPath(pathname)) {
     return { intentId: parseIntentPath(pathname + search), isCallback: false }
   }
-  const returnTo = getPendingReturnTo()
+  const returnTo = callbackReturnTo()
   return {
     intentId: returnTo === null ? null : parseIntentPath(returnTo),
     isCallback: true
@@ -99,7 +95,8 @@ async function completeIntentLogin(
   const dispatch = store.dispatch as AppDispatch
   let service: Promise<IntentServiceState> | null = null
   try {
-    const data = await completeLogin()
+    // Started by the entry while the app downloaded (callbackLogin.ts)
+    const data = await takeCallbackLogin()
     if (data === null) return 'ready'
     dispatch(setUserData(data.userinfo))
     dispatch(setTokens(data.tokenSet))

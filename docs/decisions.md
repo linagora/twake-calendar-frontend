@@ -464,3 +464,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issues « waits for the user, their calendars and the calendar owner before it even starts the stack token exchange » and « reads the coming events only after the handshake », 2026-12-16.
 - Why: the token exchange and the read of the intent need only the id token and the platform of the user, known with the userinfo; they waited for three serial requests of the calendar server (60 to 70 ms, three round trips on a slow network), and the events of `PICK` waited for them in turn.
 - Scope: `apps/intents/src/features/useIntentService.ts`, `IntentsApp` (`completeIntentLogin`).
+
+## 2026-12-16, [Tech] The intents callback exchanges the code of the SSO while the app downloads
+
+- Decision: on `/intents/callback`, when the pending login of twake-oidc returns to an intent, the entry (`index.tsx`) reads that return path and starts `completeLogin` at once (`callbackLogin.ts`), before it imports the app; `IntentsApp` takes over that exchange (and the return path, which `completeLogin` clears) instead of starting its own after its first render. A callback for another login is left to the app, which says the page serves no intent, as before.
+- Asked by: twake-frontperf, intent `calendar-pick-event`, issue « the callback exchanges the SSO code only after it has downloaded, evaluated and rendered the whole app », 2026-12-16, on this pull request.
+- Why: the exchange (discovery, token, userinfo) needs twake-oidc only, which the entry holds; on a slow device its three round trips (about 650 ms) ran after the 700 kB of the app instead of during their download.
+- Scope: `apps/intents/src/index.tsx`, `apps/intents/src/features/callbackLogin.ts`, `IntentsApp`.
