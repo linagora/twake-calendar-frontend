@@ -443,3 +443,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « boots the intents app twice, the first time only to redirect the frame to the SSO », 2026-12-16.
 - Why: every opening of an intent loaded and evaluated the 4.9 MB of JavaScript of the app, rendered the theme and the loader, and only then, from an Effect, left for the SSO: at least 300 ms of the 660 ms of a cold opening, and most of the 9.4 s of a cold opening on a slow device, went to a document thrown away.
 - Scope: `apps/intents/src/index.tsx`, `apps/intents/src/main.tsx`, `IntentsApp` (`hasSignInFailed`).
+
+## 2026-12-16, [Tech] The intents page loads the page of each action on demand
+
+- Decision: the pages of `CREATE` (the event form of the calendar) and `OPEN` (the preview) are `React.lazy` imports of `IntentPage`, prefetched (`webpackPrefetch`): the browser downloads them while the page signs in, and evaluates only the page of the action of the intent, behind the loader. The page of `PICK`, a light list, stays in the page. The MUI theme `getCalendarsListAsync` computes the text colour of a calendar with is built at the first calendar with a colour, not when the module loads.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « each document evaluates the whole module graph of the three intent pages in one task », 2026-12-16.
+- Why: every document evaluated the three pages in the task of its boot, which the page around the frame shares (510 ms and 665 ms of blocking time per journey, budget 300 ms; the host page at 20 fps during an opening), although an opening serves one action.
+- Scope: `apps/intents/src/features/IntentPage.tsx`, `common/src/features/Calendars/services/getCalendarsListAsync.ts`.

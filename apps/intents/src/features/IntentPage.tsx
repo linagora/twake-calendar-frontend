@@ -4,7 +4,13 @@ import { Loading } from '@common/components/Loading/Loading'
 import { onSessionEndedElsewhere } from '@linagora/twake-oidc'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import type { JSX } from 'react'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { hasLoadFailed } from './calendarsState'
 import {
@@ -14,12 +20,25 @@ import {
 } from './IntentFrame'
 import { hasLoginRequired, subscribeLoginRequired } from './loginRequired'
 import { isNewEventIntent, parseNewEventData } from './newEventIntent'
-import { NewEventIntentPage } from './NewEventIntentPage'
 import { isOpenEventIntent, parseOpenEventData } from './openEventIntent'
-import { OpenEventIntentPage } from './OpenEventIntentPage'
 import { isPickEventIntent } from './pickEventIntent'
 import { PickEventIntentPage } from './PickEventIntentPage'
 import { useIntentService } from './useIntentService'
+
+// One opening serves one action: the form of CREATE (the event form of the
+// calendar) and the preview of OPEN are evaluated only for their action.
+// Prefetched, they are downloaded while the page signs in, never evaluated
+// for another action. PICK, a light list, stays in the page.
+const NewEventIntentPage = lazy(() =>
+  import(/* webpackPrefetch: true */ './NewEventIntentPage').then(module => ({
+    default: module.NewEventIntentPage
+  }))
+)
+const OpenEventIntentPage = lazy(() =>
+  import(/* webpackPrefetch: true */ './OpenEventIntentPage').then(module => ({
+    default: module.OpenEventIntentPage
+  }))
+)
 
 /**
  * Whether the session ended: another tab of the calendar ended it, or the
@@ -107,12 +126,14 @@ function OpenEventIntent({
       }
       onError={reportCrash}
     >
-      <OpenEventIntentPage
-        service={service}
-        uid={parsed.uid}
-        askedReply={parsed.reply}
-        expected={parsed.expected}
-      />
+      <Suspense fallback={<Loading />}>
+        <OpenEventIntentPage
+          service={service}
+          uid={parsed.uid}
+          askedReply={parsed.reply}
+          expected={parsed.expected}
+        />
+      </Suspense>
     </ErrorBoundary>
   )
 }
@@ -183,13 +204,15 @@ export function IntentPage({ intentId }: { intentId: string }): JSX.Element {
       }
       onError={reportCrash}
     >
-      <NewEventIntentPage
-        service={service}
-        initialAttendees={data.attendees}
-        hasSessionEnded={hasSessionEnded}
-        isSaving={isSaving}
-        onSavingChange={setIsSaving}
-      />
+      <Suspense fallback={<Loading />}>
+        <NewEventIntentPage
+          service={service}
+          initialAttendees={data.attendees}
+          hasSessionEnded={hasSessionEnded}
+          isSaving={isSaving}
+          onSavingChange={setIsSaving}
+        />
+      </Suspense>
     </ErrorBoundary>
   )
 }
