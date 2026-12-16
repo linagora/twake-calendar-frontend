@@ -25,7 +25,10 @@ import { ReducerCreators } from '@reduxjs/toolkit'
 import { CalendarState } from '../CalendarSlice'
 import { getOwnerOrResourceData } from './helpers'
 
-const theme = createTheme()
+// Built at the first calendar with a colour, not when the module loads: the
+// intents page imports it at boot
+let theme: ReturnType<typeof createTheme> | null = null
+const getTheme = (): ReturnType<typeof createTheme> => (theme ??= createTheme())
 
 /** The error of a calendar home the server does not have (a 404): no calendar */
 export const CALENDAR_HOME_NOT_FOUND_ERROR =
@@ -228,7 +231,7 @@ function buildFetchedCalendars(
       const color = rawColor
         ? {
             light: rawColor,
-            dark: getAccessiblePair(rawColor, theme)
+            dark: getAccessiblePair(rawColor, getTheme())
           }
         : defaultColors[0]
 

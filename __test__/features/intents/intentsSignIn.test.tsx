@@ -13,6 +13,7 @@ import {
 import { IntentsApp } from '@intents/IntentsApp'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import './preloadIntentPages'
 
 // The frame of the intent signs in silently (prompt=none: a frame never shows
 // the login form of the SSO); the SSO comes back to /intents/callback, the

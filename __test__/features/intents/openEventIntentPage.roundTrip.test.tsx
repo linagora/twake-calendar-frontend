@@ -22,6 +22,7 @@ import type { Calendar } from '@common/types/CalendarTypes'
 import { IntentsApp } from '@intents/IntentsApp'
 import { render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import './preloadIntentPages'
 
 // Twake Chat makes a meeting with the CREATE intent, shows its card, then
 // opens it with OPEN, sending back the very `start` CREATE gave it

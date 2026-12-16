@@ -13,6 +13,7 @@ import { api } from '@common/utils/apiUtils'
 import { SdkError } from '@linagora/twake-sdk'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import './preloadIntentPages'
 
 // The shared setup of the specs of the OPEN intent page
 // (openEventIntentPage.*.test.tsx). Import it before anything else of the

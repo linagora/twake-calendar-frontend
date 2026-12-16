@@ -8,6 +8,7 @@ import { redirectTo } from '@common/utils/navigation'
 import { setTokenSet, startLogin } from '@linagora/twake-oidc'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import './preloadIntentPages'
 
 // The session ends while the user saves the new event in the frame of Twake
 // Chat: the calendar server answers 401. The page as the browser loads it
