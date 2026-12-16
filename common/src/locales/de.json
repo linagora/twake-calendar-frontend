@@ -106,6 +106,15 @@
     "movedTo": "Verschoben nach %{path}",
     "organiseError": "Drive konnte nicht geöffnet werden. Bitte versuchen Sie es erneut."
   },
+  "chatIntent": {
+    "moreMinimized": "%{count} weitere minimierte Chats anzeigen",
+    "restore": "Chat mit %{attendee} wiederherstellen",
+    "callSetup": "Anruf einrichten",
+    "title": "Twake Chat",
+    "loading": "Twake Chat wird geöffnet…",
+    "unavailable": "Twake Chat konnte hier nicht geöffnet werden.",
+    "openInNewTab": "Twake Chat in einem neuen Tab öffnen"
+  },
   "mailComposer": {
     "title": "Neue E-Mail",
     "frameTitle": "Twake Mail",

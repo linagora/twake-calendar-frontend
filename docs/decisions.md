@@ -457,3 +457,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the PO, through Camille Moussu (front-end developer), 2026-12-14 (under the modals, the second email) and 2026-12-17 (dock it in Calendar and Contacts)
 - Why: an email about an event is written while looking at the calendar; the modal of #2302 hid it. Mail lays itself out for the width of its frame when it starts, so a hidden frame would draw its phone layout under the drag handle.
 - Scope: desktop and mobile, `MailComposerDialog`, `MailComposerProvider`, `ReplaceMailDialog` and `CloseOnComposeMail` of `common/src/features/MailComposer`, `EventPreviewModal`, the 7 locales.
+
+## 2026-12-14, [Tech] Calendar opens attendee conversations through the Chat intent
+
+- Decision: the attendee Chat action starts the Cozy intent `OPEN io.cozy.chat.conversations` with `{ email }`. Twake Chat resolves the address through its directory. The dialog starts the intent even when the SDK still has to sign in. If opening fails, the dialog offers the configured `CHAT_SPA_URL` link as a separate action.
+- Asked by: the user requesting the Calendar integration, 2026-12-14.
+- Why: Calendar can keep the event open while the user chats. It already has the attendee email, and Chat is responsible for resolving it to a Matrix account.
+- Scope: attendee popovers in both signed-in Calendar entry points. The deployment needs the updated Chat manifest, its `chatng.embedded-app-url` flag, and the Calendar origin configured as `TWAKE_CALENDAR_URL` in Chat.

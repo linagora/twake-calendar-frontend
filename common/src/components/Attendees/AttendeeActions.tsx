@@ -4,6 +4,8 @@ import { useI18n } from 'twake-i18n'
 import { useNavigate } from 'react-router'
 import { useAppSelector } from '@common/app/hooks'
 import { resolveChatSpaUrl } from '@linagora/twake-utils'
+import { ChatIntentContext } from '@common/features/ChatIntent/ChatIntentProvider'
+import { useContext } from 'react'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { useCheckInternalUser } from './useCheckInternalUser'
 import { userAttendee } from '@common/features/User/models/attendee'
@@ -13,9 +15,11 @@ const getUserNameFromEmail = (email: string | undefined): string => {
 }
 
 export function AttendeeActions({
-  attendee
+  attendee,
+  onChatOpened
 }: {
   attendee: userAttendee
+  onChatOpened?: () => void
 }): JSX.Element {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -25,6 +29,7 @@ export function AttendeeActions({
   )
   const userEmail = useAppSelector(state => state.user.userData?.email)
 
+  const openChat = useContext(ChatIntentContext)
   const { canComposeMail, composeMail } = useMailComposer()
 
   const chatSpaUrl = resolveChatSpaUrl(window.CHAT_SPA_URL, {
@@ -36,7 +41,7 @@ export function AttendeeActions({
 
   const { isInternalUser, loading } = useCheckInternalUser(
     attendee.cal_address,
-    chatSpaUrl
+    openChat !== null
   )
 
   return (
@@ -46,9 +51,12 @@ export function AttendeeActions({
           onClick={() => composeMail({ to: [attendee.cal_address] })}
         />
       )}
-      {chatSpaUrl && (
+      {openChat && (
         <ContactPopover.ChatAction
-          url={chatSpaUrl}
+          onClick={() => {
+            openChat(attendee.cal_address, chatSpaUrl)
+            onChatOpened?.()
+          }}
           label={
             !isInternalUser
               ? t('tooltip.cannotOpenChatExternalUser')
@@ -60,7 +68,7 @@ export function AttendeeActions({
       <ContactPopover.CalendarAction
         label={t('tooltip.createEventWithAttendee', { attendee: attendee.cn })}
         onClick={() => {
-          navigate(
+          void navigate(
             `/newEvent?attendee=${encodeURIComponent(attendee.cal_address)}`
           )
         }}

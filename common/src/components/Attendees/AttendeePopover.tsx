@@ -23,6 +23,7 @@ export function AttendeePopover({
   const { t } = useI18n()
   const userEmail = useAppSelector(state => state.user.userData?.email)
   const [snackbarOpen, setSnackbarOpen] = useState(false)
+  const [popoverKey, setPopoverKey] = useState(0)
 
   const isSelf =
     !!userEmail &&
@@ -31,6 +32,7 @@ export function AttendeePopover({
   return (
     <>
       <ContactPopover
+        key={popoverKey}
         name={attendee.cn ?? ''}
         email={attendee.cal_address}
         openOnHover={openOnHover}
@@ -39,7 +41,10 @@ export function AttendeePopover({
       >
         {children}
         <ContactPopover.Actions>
-          <AttendeeActions attendee={attendee} />
+          <AttendeeActions
+            attendee={attendee}
+            onChatOpened={() => setPopoverKey(key => key + 1)}
+          />
         </ContactPopover.Actions>
       </ContactPopover>
       <SnackbarAlert

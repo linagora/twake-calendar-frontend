@@ -46,6 +46,16 @@ interface PageState {
   hasLoadFailed: boolean
 }
 
+const SUPPORTED_INTENT_CHECKS = [
+  isNewEventIntent,
+  isOpenEventIntent,
+  isPickEventIntent
+] as const
+
+function isSupportedIntent(action: string, type: string): boolean {
+  return SUPPORTED_INTENT_CHECKS.some(check => check(action, type))
+}
+
 // Why the intent the client sent cannot be served, null when it can
 function rejectionOf(
   service: IntentServiceAPI,
@@ -55,11 +65,7 @@ function rejectionOf(
   if (hasSessionEnded) {
     return { message: 'sessionExpired', error: 'The session has ended' }
   }
-  if (
-    !isNewEventIntent(action, type) &&
-    !isOpenEventIntent(action, type) &&
-    !isPickEventIntent(action, type)
-  ) {
+  if (!isSupportedIntent(action, type)) {
     return {
       message: 'unsupported',
       error: `Twake Calendar does not handle ${action} ${type}`

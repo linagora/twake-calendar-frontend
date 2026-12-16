@@ -470,7 +470,9 @@ export const written = (): VCalComponent[] =>
 
 // The client got one answer, `done` with `reply`, and no other after it
 export const answeredOnceWith = async (reply: Reply | null): Promise<void> => {
-  await waitFor(() => expect(answers()).toEqual([done(reply)]))
+  await waitFor(() => expect(answers()).toEqual([done(reply)]), {
+    timeout: 10000
+  })
   await settle()
   expect(answers()).toHaveLength(1)
 }

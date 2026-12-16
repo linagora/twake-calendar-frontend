@@ -1,4 +1,5 @@
 import { useAppSelector } from '@common/app/hooks'
+import { ChatDockOpen } from '@common/features/ChatIntent/ChatIntentProvider'
 import { canHoldUserEvents } from '@common/features/Calendars/utils/calendarPermissions'
 import { ConfirmDiscardChangesDialog } from '@common/components/Dialog/ConfirmDiscardChangesDialog'
 import { ResponsiveDialog } from '@common/components/Dialog'
@@ -14,7 +15,14 @@ import { makeDisplayName } from '@common/utils/makeDisplayName'
 import { CalendarApi, DateSelectInfo } from '@fullcalendar/react'
 import { Box, IconButton, Stack, Typography } from '@linagora/twake-mui'
 import CloseIcon from '@mui/icons-material/Close'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { useI18n } from 'twake-i18n'
 import { Calendar } from '@common/types/CalendarTypes'
 import { CalendarEvent } from '@common/types/EventsTypes'
@@ -65,6 +73,7 @@ const EventPopover: React.FC<{
   onSavingChange
 }) => {
   const { t } = useI18n()
+  const chatDockOpen = useContext(ChatDockOpen)
 
   const userId = useAppSelector(state => state.user.userData?.openpaasId) ?? ''
   const calList = useAppSelector(state => state.calendars.list)
@@ -206,6 +215,7 @@ const EventPopover: React.FC<{
       ) : (
         <ResponsiveDialog
           open={open}
+          disableEnforceFocus={chatDockOpen}
           onKeyDownCapture={onKeyDownCapture}
           anchorEl={anchorEl}
           dynamicPositioning={
