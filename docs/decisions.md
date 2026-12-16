@@ -472,9 +472,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the exchange (discovery, token, userinfo) needs twake-oidc only, which the entry holds; on a slow device its three round trips (about 650 ms) ran after the 700 kB of the app instead of during their download.
 - Scope: `apps/intents/src/index.tsx`, `apps/intents/src/features/callbackLogin.ts`, `IntentsApp`.
 
-## 2026-12-16, [Tech] The callback of the intents page preloads the app
+## 2026-12-16, [Tech] The callback of the intents page lists the app in its page
 
-- Decision: nginx serves `/intents/callback`, where the SSO comes back to, with a page of its own (`callback.html`): the same entry as `/intents` (`index.tsx`), plus a `<link rel="preload">` for each chunk of the app it imports (the chunk group `intents-app`, listed at build time by a plugin in `apps/intents/rsbuild.config.ts`). The browser downloads the app as it reads the page, while the entry exchanges the code of the SSO; `/intents` keeps no preload, since its frame leaves for the SSO at once.
+- Decision: nginx serves `/intents/callback`, where the SSO comes back to, with a page of its own (`callback.html`, entry `callback.tsx`): the whole app as `<script defer>` of the page, its first module starting the exchange of the code of the SSO. `/intents` keeps its small entry, which goes to the SSO at once; it still serves the callback for a server that does not route it (and exchanges the code there while the app downloads).
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, `--check` of this pull request: on a constrained device (slow 4G) the app (about 860 kB compressed) started to download only once the entry was downloaded and evaluated, and a frame opened again downloaded it in full (7.2 s and 8.1 s to usable instead of 4.6 s).
-- Why: the app is only needed back from the SSO; listing it in the page of the callback starts its download one round trip earlier, from the preload scanner, as the page of the calendar did before the intents page went to the SSO first, and leaves the exchange of the code in parallel.
-- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/index.tsx`, `nginx.conf`.
+- Why: listed in the page, the app downloads from the start of the page, as the page of the calendar did before the intents page went to the SSO first. Neither the chunks loaded by the entry (a dynamic import) nor their `<link rel="preload">` in the page of the callback were reused by the next opening on that device (the bench saw them downloaded again in full), when the scripts of a page are. The exchange of the code waits for the download, as before this pull request.
+- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/callback.tsx`, `nginx.conf`.
