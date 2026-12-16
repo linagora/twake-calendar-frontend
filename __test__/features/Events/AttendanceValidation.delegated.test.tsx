@@ -3,7 +3,8 @@ import { AttendanceValidation } from '@common/features/Events/AttendanceValidati
 import { ContextualizedEvent } from '@common/types/EventsTypes'
 import { userAttendee } from '@common/features/User/models/attendee'
 import { userData } from '@common/features/User/userDataTypes'
-import { render } from '@testing-library/react'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import { render as renderBare } from '@testing-library/react'
 
 vi.mock('twake-i18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
@@ -54,6 +55,10 @@ const makeContext = (
   }) as unknown as ContextualizedEvent
 
 const noopSetFunc = vi.fn()
+
+// The counter-proposal dialog of twake-mui reads the theme
+const render = (ui: React.ReactElement): ReturnType<typeof renderBare> =>
+  renderBare(ui, { wrapper: TwakeMuiThemeProvider })
 
 describe('AttendanceValidation - delegation', () => {
   describe('non-delegated calendar', () => {

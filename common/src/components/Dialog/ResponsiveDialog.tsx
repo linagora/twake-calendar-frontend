@@ -1,5 +1,6 @@
 import {
   Box,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogContentProps,
@@ -7,8 +8,6 @@ import {
   DialogTitle,
   DialogTitleProps,
   IconButton,
-  Paper,
-  PaperProps,
   Stack,
   SxProps,
   Theme,
@@ -16,19 +15,11 @@ import {
   useMediaQuery,
   useTheme
 } from '@linagora/twake-mui'
-import { Dialog } from '@common/ds/Dialog/Dialog'
 import Tooltip from '@common/components/Tooltip'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CloseIcon from '@mui/icons-material/Close'
 import OpenInFullIcon from '@mui/icons-material/OpenInFull'
-import React, {
-  ReactNode,
-  useContext,
-  useId,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import React, { ReactNode, useId, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { DialogFileDropProvider, useDialogFileDropArea } from './DialogFileDrop'
 import useDynamicPosition, {
@@ -116,6 +107,7 @@ interface ResponsiveDialogProps extends Omit<
   /** Justify content alignment for DialogActions */
   actionsJustifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between'
   expandText?: string
+  /** Moved by its title, on desktop and out of the expanded mode */
   draggable?: boolean
   /** Element to align the dialog next to (e.g. event chip) */
   anchorEl?: HTMLElement | null
@@ -126,95 +118,6 @@ interface ResponsiveDialogProps extends Omit<
   /** Optional action element rendered on the right side of header title bar next to header action icons */
   headerRightAction?: ReactNode
 }
-
-// Context is the only channel that works here: @linagora/twake-mui's Dialog
-// does not forward PaperProps to PaperComponent, and the linter forbids
-// writing/passing refs during render. Context is set by ResponsiveDialog and
-// read by DraggablePaper without any of those constraints.
-interface DragContextValue {
-  isDraggable: boolean
-  isExpanded: boolean
-}
-
-const DragContext = React.createContext<DragContextValue>({
-  isDraggable: false,
-  isExpanded: false
-})
-
-// Stable module-level component — never recreated, so MUI never unmounts the Paper.
-const DraggablePaper = React.forwardRef<HTMLDivElement, PaperProps>(
-  function DraggablePaper(props, forwardedRef) {
-    const { isDraggable, isExpanded } = useContext(DragContext)
-    const pos = React.useRef({ x: 0, y: 0 })
-    const origin = React.useRef<{ mx: number; my: number } | null>(null)
-    const el = React.useRef<HTMLDivElement>(null)
-
-    // Merge MUI's forwarded ref (needed for Dialog transitions) with local ref.
-    React.useImperativeHandle(forwardedRef, () => el.current as HTMLDivElement)
-
-    // Reset transform when entering expanded mode so the dialog re-centres.
-    // A closing dialog keeps its place while it fades out: the paper unmounts
-    // once closed, and opens again at its initial position.
-    React.useEffect(() => {
-      if (isExpanded) {
-        pos.current = { x: 0, y: 0 }
-        origin.current = null
-        if (el.current) el.current.style.transform = ''
-      }
-    }, [isExpanded])
-
-    const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
-      if (!isDraggable) return
-      const target = e.target as HTMLElement
-      // React events bubble through portals: a dialog opened from this one's
-      // subtree reaches this handler, but its title is not in this Paper.
-      const title = target.closest('.draggable-dialog-title')
-      if (!title || !el.current?.contains(title)) return
-      if (target.closest('button')) return
-
-      // Re-sync pos with reality if useDynamicPosition cleared the transform
-      if (!el.current?.style.transform) {
-        pos.current = { x: 0, y: 0 }
-      }
-
-      origin.current = {
-        mx: e.clientX - pos.current.x,
-        my: e.clientY - pos.current.y
-      }
-      el.current?.setPointerCapture(e.pointerId)
-    }
-
-    const onPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
-      if (!origin.current || !el.current) return
-      // No button pressed: the release was missed, never follow the cursor.
-      if (e.buttons === 0) {
-        origin.current = null
-        return
-      }
-      pos.current = {
-        x: e.clientX - origin.current.mx,
-        y: e.clientY - origin.current.my
-      }
-      el.current.style.transform = `translate(${pos.current.x}px, ${pos.current.y}px)`
-    }
-
-    const stopDragging = (): void => {
-      origin.current = null
-    }
-
-    return (
-      <Paper
-        {...props}
-        ref={el}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={stopDragging}
-        onPointerCancel={stopDragging}
-        onLostPointerCapture={stopDragging}
-      />
-    )
-  }
-)
 
 function ResponsiveDialog({
   open,
@@ -255,13 +158,6 @@ function ResponsiveDialog({
   // Names the dialog: the title only, without the header buttons
   const titleTextId = `${titleId}-text`
   const showsBackButton = isExpanded && !!onExpandToggle && !isMobile
-
-  const isDraggable = draggable && !isMobile && !isExpanded
-
-  const dragContextValue = useMemo<DragContextValue>(
-    () => ({ isDraggable, isExpanded }),
-    [isDraggable, isExpanded]
-  )
 
   const position = useDynamicPosition({
     open,
@@ -340,7 +236,9 @@ function ResponsiveDialog({
               }
             }
           : {}),
-        '& .MuiDialog-paper': {
+        // Doubled to beat the max width twake-mui gives its paper size
+        // (`.medium`, 544px)
+        '&& .MuiDialog-paper': {
           overflowY: 'visible',
           maxWidth: isExpanded ? '100%' : normalMaxWidth,
           width: '100%',
@@ -426,168 +324,166 @@ function ResponsiveDialog({
   const fileDrop = useDialogFileDropArea({ open, contentRef })
 
   return (
-    <DragContext.Provider value={dragContextValue}>
-      <DialogFileDropProvider value={fileDrop.register}>
-        <Dialog
-          open={open}
-          onClose={handleClose}
-          maxWidth={false}
-          fullScreen={isMobile}
-          fullWidth
-          transitionDuration={isPendingPosition || isExpanded ? 0 : 300}
-          {...otherDialogProps}
-          slotProps={{
-            ...otherDialogProps.slotProps,
-            // MUI hands aria-labelledby to the dialog element, not aria-label
-            ...(ariaLabel
-              ? {
-                  paper: {
-                    ...otherDialogProps.slotProps?.paper,
-                    'aria-label': ariaLabel
-                  }
+    <DialogFileDropProvider value={fileDrop.register}>
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        maxWidth={false}
+        fullScreen={isMobile}
+        fullWidth
+        transitionDuration={isPendingPosition || isExpanded ? 0 : 300}
+        {...otherDialogProps}
+        slotProps={{
+          ...otherDialogProps.slotProps,
+          // MUI hands aria-labelledby to the dialog element, not aria-label
+          ...(ariaLabel
+            ? {
+                paper: {
+                  ...otherDialogProps.slotProps?.paper,
+                  'aria-label': ariaLabel
                 }
-              : {}),
-            ...(isDynamic || isExpanded
-              ? {
-                  transition: {
-                    ...otherDialogProps.slotProps?.transition,
-                    timeout: 0
-                  }
+              }
+            : {}),
+          ...(isDynamic || isExpanded
+            ? {
+                transition: {
+                  ...otherDialogProps.slotProps?.transition,
+                  timeout: 0
                 }
-              : {})
-          }}
+              }
+            : {})
+        }}
+        sx={
+          [
+            ...(baseSx ? [baseSx] : []),
+            ...(Array.isArray(sx) ? (sx as SxProps<Theme>[]) : sx ? [sx] : [])
+          ] as SxProps<Theme>
+        }
+        style={isExpanded ? { zIndex: 1200 } : undefined}
+        // twake-mui moves it by its title, and puts it back in place once
+        // expanded
+        draggable={draggable && !isExpanded}
+        aria-labelledby={ariaLabel ? undefined : titleTextId}
+      >
+        {/* Only the title is the heading: the header buttons stay out of it */}
+        <DialogTitle
+          component="div"
+          {...dialogTitleProps}
+          id={titleId}
           sx={
             [
-              ...(baseSx ? [baseSx] : []),
-              ...(Array.isArray(sx) ? (sx as SxProps<Theme>[]) : sx ? [sx] : [])
+              // twake-mui pads titles with 24px, too loose for the header buttons
+              { py: 1.5 },
+              titleSx,
+              isMobile ? { px: 2 } : {}
             ] as SxProps<Theme>
           }
-          style={isExpanded ? { zIndex: 1200 } : undefined}
-          PaperComponent={DraggablePaper}
-          aria-labelledby={ariaLabel ? undefined : titleTextId}
         >
-          {/* Only the title is the heading: the header buttons stay out of it */}
-          <DialogTitle
-            component="div"
-            {...dialogTitleProps}
-            id={titleId}
-            className="draggable-dialog-title"
-            sx={
-              [
-                // twake-mui pads titles with 24px, too loose for the header buttons
-                { py: 1.5 },
-                titleSx,
-                isDraggable ? { cursor: 'move', userSelect: 'none' } : {},
-                isMobile ? { px: 2 } : {}
-              ] as SxProps<Theme>
-            }
-          >
-            <Box className="u-flex u-flex-justify-between u-flex-items-center u-w-100">
-              <Box className="u-flex u-flex-items-center">
-                {showsBackButton && (
-                  <IconButton
-                    onClick={onExpandToggle}
-                    aria-label={t('eventPreview.showLess')}
-                    size="xsmall"
-                    sx={{ marginLeft: '-8px' }}
-                  >
-                    <ArrowBackIcon sx={{ fontSize: 30 }} />
-                  </IconButton>
-                )}
-                {/* The back button replaces the title on screen, but the
+          <Box className="u-flex u-flex-justify-between u-flex-items-center u-w-100">
+            <Box className="u-flex u-flex-items-center">
+              {showsBackButton && (
+                <IconButton
+                  onClick={onExpandToggle}
+                  aria-label={t('eventPreview.showLess')}
+                  size="xsmall"
+                  sx={{ marginLeft: '-8px' }}
+                >
+                  <ArrowBackIcon sx={{ fontSize: 30 }} />
+                </IconButton>
+              )}
+              {/* The back button replaces the title on screen, but the
                   dialog keeps it as its name */}
-                {/* A text title is the dialog's heading; other titles (e.g.
+              {/* A text title is the dialog's heading; other titles (e.g.
                   tabs) are no heading */}
-                {title && (
-                  <Typography
-                    component={typeof title === 'string' ? 'h2' : 'span'}
-                    variant="inherit"
-                    id={titleTextId}
-                    sx={
-                      showsBackButton ? visuallyHidden : { display: 'contents' }
-                    }
-                  >
-                    {title}
-                  </Typography>
-                )}
-              </Box>
-              <Box className="u-flex u-flex-items-center">
-                {headerRightAction}
-                {showHeaderActions && !showsBackButton && (
-                  <>
-                    {onExpandToggle && !isMobile && (
-                      <Tooltip title={expandText}>
-                        <IconButton
-                          onClick={onExpandToggle}
-                          aria-label={t('tooltip.expand')}
-                          size="xsmall"
-                          sx={{ marginRight: 1 }}
-                        >
-                          <OpenInFullIcon sx={{ padding: '2px' }} />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                    <IconButton
-                      onClick={onClose}
-                      aria-label={t('actions.close')}
-                      size="xsmall"
-                    >
-                      <CloseIcon />
-                    </IconButton>
-                  </>
-                )}
-              </Box>
+              {title && (
+                <Typography
+                  component={typeof title === 'string' ? 'h2' : 'span'}
+                  variant="inherit"
+                  id={titleTextId}
+                  sx={
+                    showsBackButton ? visuallyHidden : { display: 'contents' }
+                  }
+                >
+                  {title}
+                </Typography>
+              )}
             </Box>
-          </DialogTitle>
-          <DialogContent
-            ref={contentRef}
-            {...fileDrop.contentHandlers}
-            dividers={dividers}
-            sx={
-              [
-                baseContentSx,
-                ...(Array.isArray(contentSx)
-                  ? (contentSx as SxProps<Theme>[])
-                  : contentSx
-                    ? [contentSx]
-                    : [])
-              ] as SxProps<Theme>
-            }
-            {...dialogContentProps}
-          >
-            {isExpanded ? (
-              <Stack spacing={currentSpacing} sx={contentWrapperSx}>
-                {children}
-              </Stack>
-            ) : (
-              <Stack spacing={currentSpacing}>{children}</Stack>
-            )}
-          </DialogContent>
-          {fileDrop.overlay}
-          {actions && (
-            <DialogActions
-              sx={{
-                borderTop: actionsBorderTop
-                  ? (theme: Theme): string =>
-                      `1px solid ${theme.vars.palette.divider}`
-                  : undefined,
-                justifyContent: actionsJustifyContent,
-                px: isMobile ? 2 : undefined,
-                // twake-mui spaces the actions with a margin, which leaves the
-                // border flush with the buttons: space them inside it instead
-                ...(actionsBorderTop && {
-                  m: 0,
-                  py: '22px',
-                  px: isMobile ? 2 : 4
-                })
-              }}
-            >
-              {actions}
-            </DialogActions>
+            <Box className="u-flex u-flex-items-center">
+              {headerRightAction}
+              {showHeaderActions && !showsBackButton && (
+                <>
+                  {onExpandToggle && !isMobile && (
+                    <Tooltip title={expandText}>
+                      <IconButton
+                        onClick={onExpandToggle}
+                        aria-label={t('tooltip.expand')}
+                        size="xsmall"
+                        sx={{ marginRight: 1 }}
+                      >
+                        <OpenInFullIcon sx={{ padding: '2px' }} />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                  <IconButton
+                    onClick={onClose}
+                    aria-label={t('actions.close')}
+                    size="xsmall"
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                </>
+              )}
+            </Box>
+          </Box>
+        </DialogTitle>
+        <DialogContent
+          ref={contentRef}
+          {...fileDrop.contentHandlers}
+          dividers={dividers}
+          sx={
+            [
+              baseContentSx,
+              ...(Array.isArray(contentSx)
+                ? (contentSx as SxProps<Theme>[])
+                : contentSx
+                  ? [contentSx]
+                  : [])
+            ] as SxProps<Theme>
+          }
+          {...dialogContentProps}
+        >
+          {isExpanded ? (
+            <Stack spacing={currentSpacing} sx={contentWrapperSx}>
+              {children}
+            </Stack>
+          ) : (
+            <Stack spacing={currentSpacing}>{children}</Stack>
           )}
-        </Dialog>
-      </DialogFileDropProvider>
-    </DragContext.Provider>
+        </DialogContent>
+        {fileDrop.overlay}
+        {actions && (
+          <DialogActions
+            sx={{
+              borderTop: actionsBorderTop
+                ? (theme: Theme): string =>
+                    `1px solid ${theme.vars.palette.divider}`
+                : undefined,
+              justifyContent: actionsJustifyContent,
+              px: isMobile ? 2 : undefined,
+              // twake-mui spaces the actions with a margin, which leaves the
+              // border flush with the buttons: space them inside it instead
+              ...(actionsBorderTop && {
+                m: 0,
+                py: '22px',
+                px: isMobile ? 2 : 4
+              })
+            }}
+          >
+            {actions}
+          </DialogActions>
+        )}
+      </Dialog>
+    </DialogFileDropProvider>
   )
 }
 
