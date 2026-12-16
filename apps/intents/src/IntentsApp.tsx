@@ -6,9 +6,11 @@ import {
   startLogin
 } from '@linagora/twake-oidc'
 import { useEffect, useRef, useState } from 'react'
+import { useStore } from 'react-redux'
+import type { Store } from '@reduxjs/toolkit'
 import { HistoryRouter as Router } from 'redux-first-history/rr6'
-import { useAppDispatch, useAppSelector } from '@common/app/hooks'
-import { history, type AppDispatch } from '@common/app/store'
+import { useAppSelector } from '@common/app/hooks'
+import { history, type AppDispatch, type RootState } from '@common/app/store'
 import {
   Loading,
   LoadingAnimationDelayContext
@@ -16,6 +18,11 @@ import {
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import { IntentMessageScreen } from '@/features/IntentFrame'
 import { IntentPage } from '@/features/IntentPage'
+import {
+  failIntent,
+  startIntentService,
+  type IntentServiceState
+} from '@/features/useIntentService'
 import { isIntentsCallbackPath, parseIntentPath } from '@/features/intentPath'
 import { ColorSchemeSync } from '@common/features/Settings/ColorSchemeSync'
 import {
@@ -66,17 +73,37 @@ function leaveCallback(intentId: string): void {
   window.history.replaceState(null, '', `/intents?intent=${intentId}`)
 }
 
+// A service the callback started for an intent the page will not show: its
+// client is told, or it would wait for an answer that never comes
+async function failStartedService(
+  service: Promise<IntentServiceState> | null
+): Promise<void> {
+  const state = await service
+  if (state?.status !== 'ready') return
+  failIntent(state.service, new Error('Twake Calendar failed to sign in'))
+}
+
 // The code exchanged, the user and their calendars loaded, as the callback
 // of the calendar does (CallbackResume): the form opens with them. A thunk
 // never rejects: a failed load, a 401 too (twake-oidc does not report it on
 // the redirect URI), is kept as the error of the user, which the page reads
-// once the service started, to tell the client (IntentPage)
-async function completeIntentLogin(dispatch: AppDispatch): Promise<Phase> {
+// once the service started, to tell the client (IntentPage).
+// The service of the intent (the token exchange with the stack, the read of
+// the intent, the handshake with the client) needs only the tokens and the
+// platform of the user: started at once, it runs while the user and their
+// calendars load
+async function completeIntentLogin(
+  store: Store<RootState>,
+  intentId: string
+): Promise<Phase> {
+  const dispatch = store.dispatch as AppDispatch
+  let service: Promise<IntentServiceState> | null = null
   try {
     const data = await completeLogin()
     if (data === null) return 'ready'
     dispatch(setUserData(data.userinfo))
     dispatch(setTokens(data.tokenSet))
+    service = startIntentService(store, intentId)
     // Unreadable domain settings leave the features shown: no error for them
     const domainSettings = dispatch(getDomainSettings())
     const loads = [
@@ -89,6 +116,7 @@ async function completeIntentLogin(dispatch: AppDispatch): Promise<Phase> {
     }
     return 'ready'
   } catch (error: unknown) {
+    void failStartedService(service)
     if (error instanceof LoginRequiredError) return 'login-required'
     console.error('[intents] Login callback failed', error)
     return 'failed'
@@ -105,18 +133,18 @@ function useCallbackExchange(
   intentId: string,
   setPhase: (phase: Phase) => void
 ): void {
-  const dispatch = useAppDispatch()
+  const store = useStore<RootState>()
   const hasRunRef = useRef(false)
   useEffect(() => {
     if (phase !== 'callback' || hasRunRef.current) return
     hasRunRef.current = true
     const exchange = async (): Promise<void> => {
-      const next = await completeIntentLogin(dispatch)
+      const next = await completeIntentLogin(store, intentId)
       leaveCallback(intentId)
       setPhase(next)
     }
     void exchange()
-  }, [phase, intentId, dispatch, setPhase])
+  }, [phase, intentId, store, setPhase])
 }
 
 /**

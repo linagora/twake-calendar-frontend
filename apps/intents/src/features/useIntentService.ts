@@ -1,10 +1,12 @@
 import { useAppSelector } from '@common/app/hooks'
 import { selectPlatformURL } from '@common/app/selectors/selectPlatformURL'
+import type { RootState } from '@common/app/store'
 import { makeIntentFetch } from '@common/features/Tdrive/hooks/useTdrivePicker'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
 import { SdkError, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type IntentServiceAPI } from 'cozy-interapp'
 import { useEffect, useRef, useState } from 'react'
+import { useStore } from 'react-redux'
 
 /**
  * Why the page cannot serve the intent, before the service exists (nothing
@@ -156,6 +158,45 @@ async function signInAndStart(
   return startService(intentId, sdk)
 }
 
+/** What the service is started with: the store of the page */
+interface StateSource {
+  getState: () => RootState
+}
+
+// The service started for each store (one per document, one per test): the
+// callback starts it as soon as the tokens are in, the page takes it over
+const startedServices = new WeakMap<
+  StateSource,
+  { intentId: string; state: Promise<IntentServiceState> }
+>()
+
+/**
+ * Starts the service of the intent, once per store: the callback of the
+ * sign-in calls it as soon as it has the tokens, so that the token exchange,
+ * the read of the intent and the handshake with the client run while the
+ * user and their calendars load; useIntentService takes the same one over.
+ *
+ * @returns null when the page cannot start (out of a frame, no platform for
+ * the user, no id token)
+ */
+export function startIntentService(
+  store: StateSource,
+  intentId: string
+): Promise<IntentServiceState> | null {
+  const state = store.getState()
+  const inputs = readStartInputs(
+    window.parent !== window,
+    selectPlatformURL(state),
+    state.user.tokens?.id_token
+  )
+  if (inputs === null) return null
+  const started = startedServices.get(store)
+  if (started?.intentId === intentId) return started.state
+  const service = signInAndStart(intentId, inputs)
+  startedServices.set(store, { intentId, state: service })
+  return service
+}
+
 /**
  * The cozy-interapp service of the intent the page is for: signs the client
  * of the user's platform (cozy-stack) in with their id token (sdkSession,
@@ -163,9 +204,12 @@ async function signInAndStart(
  * the client (the app that framed the page). Started once, in an Effect, as
  * it talks to the stack and to the page around: a second handshake would
  * answer the client twice (the ref keeps a later run of the Effect, on a
- * renewed id token for instance, from starting again). Used by IntentPage.
+ * renewed id token for instance, from starting again). The callback of the
+ * sign-in starts it earlier (startIntentService): the page then takes that
+ * one. Used by IntentPage.
  */
 export function useIntentService(intentId: string): IntentServiceState {
+  const store = useStore<RootState>()
   const platformURL = useAppSelector(selectPlatformURL)
   const idToken = useAppSelector(state => state.user.tokens?.id_token)
   const [state, setState] = useState<IntentServiceState>({ status: 'loading' })
@@ -173,11 +217,12 @@ export function useIntentService(intentId: string): IntentServiceState {
   const isFramed = window.parent !== window
 
   useEffect(() => {
-    const inputs = readStartInputs(isFramed, platformURL, idToken)
-    if (startedRef.current || inputs === null) return
+    if (startedRef.current) return
+    const service = startIntentService(store, intentId)
+    if (service === null) return
     startedRef.current = true
-    void signInAndStart(intentId, inputs).then(setState)
-  }, [intentId, isFramed, platformURL, idToken])
+    void service.then(setState)
+  }, [store, intentId, isFramed, platformURL, idToken])
 
   return readStartInputs(isFramed, platformURL, idToken)
     ? state
