@@ -11,7 +11,6 @@ const { evaluated } = vi.hoisted(() => {
   window.SSO_SCOPE = 'openid email profile'
   window.SSO_REDIRECT_URI = 'https://calendar.example.com/callback'
   window.SSO_POST_LOGOUT_REDIRECT = 'https://calendar.example.com/'
-  window.history.replaceState(null, '', '/intents?intent=intent-1')
   return { evaluated: [] as string[] }
 })
 
@@ -25,17 +24,45 @@ vi.mock('@intents/IntentsApp', () => {
 })
 vi.mock('@linagora/twake-oidc', async () => ({
   ...(await vi.importActual('@linagora/twake-oidc')),
-  configureAuth: vi.fn()
+  configureAuth: vi.fn(),
+  startLogin: vi.fn(() => Promise.resolve())
 }))
+
+// The page loaded at that address, as a new document
+const boot = async (path: string): Promise<void> => {
+  vi.resetModules()
+  evaluated.length = 0
+  window.history.replaceState(null, '', path)
+  document.body.innerHTML = '<div id="root"></div>'
+  // The app loads once the entry knows the frame stays
+  await (
+    await import('@intents/index')
+  ).started
+}
 
 describe('the intents entry', () => {
   it('shows the intents page and never loads the calendar app', async () => {
-    document.body.innerHTML = '<div id="root"></div>'
-    await import('@intents/index')
+    await boot('/intents/callback?code=c&state=s')
 
     expect(
       await screen.findByRole('main', { name: 'intents' })
     ).toBeInTheDocument()
     expect(evaluated).toEqual(['intents'])
+  })
+
+  // A new document is never signed in: the frame goes to the SSO before the
+  // app is evaluated, its callback boots it (issue 01 of frontperf,
+  // calendar-pick-event and calendar-new-event)
+  it('sends the frame of an intent to the SSO without loading the intents app', async () => {
+    const { startLogin } = await import('@linagora/twake-oidc')
+    vi.mocked(startLogin).mockClear()
+
+    await boot('/intents?intent=intent-1')
+
+    await vi.waitFor(() => expect(startLogin).toHaveBeenCalledTimes(1))
+    // The dynamic import of the app would have settled by then
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(evaluated).toEqual([])
+    expect(document.getElementById('root')).toBeEmptyDOMElement()
   })
 })

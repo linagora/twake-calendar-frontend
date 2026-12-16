@@ -75,7 +75,10 @@ const boot = async (path: string): Promise<void> => {
   window.history.replaceState(null, '', path)
   document.body.innerHTML = '<div id="root"></div>'
   if (/^\/intents([/?]|$)/.test(path)) {
-    await import('@intents/index')
+    // The app loads once the entry knows the frame stays
+    await (
+      await import('@intents/index')
+    ).started
   } else {
     await import('@private/index')
   }
@@ -145,6 +148,22 @@ describe('the intents page as the browser loads it', () => {
       expect(redirectTo).not.toHaveBeenCalled()
     }
   )
+
+  it('says it failed on /intents when the SSO cannot be reached', async () => {
+    ;(startLogin as Mock).mockRejectedValueOnce(new Error('offline'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    await boot('/intents?intent=intent-1')
+
+    const heading = await screen.findByRole(
+      'heading',
+      { level: 1, name: t('intents.failed.title') },
+      { timeout: 10000 }
+    )
+    expect(screen.getByRole('main')).toContainElement(heading)
+    expect(startLogin).toHaveBeenCalledTimes(1)
+    expect(redirectTo).not.toHaveBeenCalled()
+  })
 
   it('keeps the callback of the calendar for the calendar', async () => {
     await boot('/calendar')
