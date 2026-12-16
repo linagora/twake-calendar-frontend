@@ -1,9 +1,14 @@
-import { configureAuth, startLogin } from '@linagora/twake-oidc'
+import {
+  configureAuth,
+  getPendingReturnTo,
+  startLogin
+} from '@linagora/twake-oidc'
 import {
   intentsRedirectUri,
   isIntentsCallbackPath,
   parseIntentPath
 } from '@/features/intentPath'
+import { startCallbackLogin } from '@/features/callbackLogin'
 import { reportLoginRequired } from '@/features/loginRequired'
 import type { IntentsAppOptions } from './main'
 
@@ -63,6 +68,16 @@ const mustSignIn =
   intentsRedirect !== null &&
   !isIntentsCallbackPath(pathname) &&
   parseIntentPath(pathname + search) !== null
+
+// Back from the SSO for an intent: the code is exchanged at once, while the
+// app downloads (callbackLogin.ts). Another login (of the calendar, a reload)
+// is left to the app, which says the page serves no intent
+if (intentsRedirect !== null && isIntentsCallbackPath(pathname)) {
+  const returnTo = getPendingReturnTo()
+  if (returnTo !== null && parseIntentPath(returnTo) !== null) {
+    startCallbackLogin(returnTo)
+  }
+}
 
 async function signIn(): Promise<void> {
   try {
