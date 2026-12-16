@@ -3,6 +3,8 @@ import {
   getPendingReturnTo,
   type LoginResult
 } from '@linagora/twake-oidc'
+import { isIntentsCallbackPath, parseIntentPath } from './intentPath'
+import { intentsRedirect } from './intentsAuth'
 
 // The code of the SSO, exchanged by the entry (index.tsx) as soon as the
 // callback document starts: the sign-in needs twake-oidc only, so its
@@ -19,6 +21,20 @@ export function startCallbackLogin(returnTo: string): void {
   // The app awaits it; until then, no unhandled rejection
   login.catch(() => undefined)
   started = { returnTo, login }
+}
+
+/**
+ * Back from the SSO for an intent: starts the exchange of the code. Another
+ * login (of the calendar, a reload) is left to the app, which says the page
+ * serves no intent.
+ */
+export function startPendingCallbackLogin(): void {
+  if (intentsRedirect === null) return
+  if (!isIntentsCallbackPath(window.location.pathname)) return
+  const returnTo = getPendingReturnTo()
+  if (returnTo !== null && parseIntentPath(returnTo) !== null) {
+    startCallbackLogin(returnTo)
+  }
 }
 
 /** Where the pending login returns to, whether the entry exchanged it or not */
