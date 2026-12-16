@@ -8,6 +8,6 @@ export const AVAILABLE_LANGUAGES = [
   { code: 'vi', label: 'Tiếng Việt' }
 ] as const
 
-export const THEME_SETTINGS = ['light', 'dark', 'auto'] as const
+export const THEME_SETTINGS = ['light', 'dark', 'contrast', 'auto'] as const
 
 export type ThemeSetting = (typeof THEME_SETTINGS)[number]

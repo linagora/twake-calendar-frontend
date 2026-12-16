@@ -426,6 +426,7 @@
     "themes": {
       "light": "Hell",
       "dark": "Dunkel",
+      "contrast": "Hoher Kontrast",
       "auto": "System"
     },
     "timeZone": "Zeitzone",

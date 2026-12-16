@@ -429,3 +429,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-qa, [#2326](https://github.com/linagora/twake-calendar-frontend/issues/2326), 2026-12-15.
 - Why: the calendar is shown in the language of the account, which never reached `localStorage`: after a deployment, the page came up in English, or in a language picked earlier in this browser.
 - Scope: `common/src/app/AppI18n.tsx`, `public/index.html`.
+
+## 2026-12-15, [Product] The calendar shows the High contrast theme of the common settings
+
+- Decision: when `core.theme` is `"contrast"`, the value the Twake Workplace common settings now save for High contrast, `ColorSchemeSync` applies the light high-contrast scheme of twake-mui with `useApplyColorScheme`, and the calendar palette additions (the circle of today, the neutral buttons) also apply to that scheme. The Theme setting of the calendar offers High contrast next to Light, Dark and System and saves the same value. A value of `core.theme` the calendar does not know falls back to System. Under that scheme the circle of today is a darker orange (`#B45309`, 5:1 with its white text) instead of `#FB9E3A` (2.1:1).
+- Decided by: Camille Moussu, in a Claude Code session, 2026-12-15.
+- Why: the common settings and the calendar share `core.theme`; now that the common settings save `"contrast"`, the calendar must show that theme instead of falling back to System.
+- Scope: desktop and mobile, `ColorSchemeSync` and Settings > General > Theme (`common/src/features/Settings`), `calendarColorSchemes` (`common/src/theme/makeCalendarOverrides.tsx`).
