@@ -457,3 +457,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « downloads the 1.2 MB dotlottie-player.wasm again in every document », 2026-12-16 (option « show the animation only when the wait is long »).
 - Why: the runtime of the animation was 99.6% of the bytes of a callback document, downloaded again by each document of each opening (nginx serves it uncached under a fixed name), for a frame usable in 350 to 650 ms; on slow 4G it was still downloading, against the requests of the page, when the form showed.
 - Scope: `common/src/components/Loading/`, `IntentsApp`.
+
+## 2026-12-16, [Tech] The intents page starts the intent while the calendars load
+
+- Decision: on the callback of the sign-in, as soon as the tokens are in, the page starts the service of the intent (`startIntentService`: the token exchange with the stack, the read of the intent, the handshake with the client), once per store, while the user and their calendars load; `useIntentService` takes the same service over. The page still shows the intent only once the user and their calendars are loaded, and a failed load still fails the intent. The events of `PICK` are read as soon as the page shows, no longer after a handshake started then.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issues « waits for the user, their calendars and the calendar owner before it even starts the stack token exchange » and « reads the coming events only after the handshake », 2026-12-16.
+- Why: the token exchange and the read of the intent need only the id token and the platform of the user, known with the userinfo; they waited for three serial requests of the calendar server (60 to 70 ms, three round trips on a slow network), and the events of `PICK` waited for them in turn.
+- Scope: `apps/intents/src/features/useIntentService.ts`, `IntentsApp` (`completeIntentLogin`).
