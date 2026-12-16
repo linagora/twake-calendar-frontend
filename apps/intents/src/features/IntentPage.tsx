@@ -4,13 +4,7 @@ import { Loading } from '@common/components/Loading/Loading'
 import { onSessionEndedElsewhere } from '@linagora/twake-oidc'
 import type { IntentServiceAPI } from 'cozy-interapp'
 import type { JSX } from 'react'
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  useSyncExternalStore
-} from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { hasLoadFailed } from './calendarsState'
 import {
@@ -20,23 +14,29 @@ import {
 } from './IntentFrame'
 import { hasLoginRequired, subscribeLoginRequired } from './loginRequired'
 import { isNewEventIntent, parseNewEventData } from './newEventIntent'
-import { loadNewEventIntentPage, loadOpenEventIntentPage } from './intentPages'
+import {
+  newEventIntentPage,
+  openEventIntentPage,
+  usePageChunk
+} from './intentPages'
+import type { NewEventIntentPageProps } from './NewEventIntentPage'
+import type { OpenEventIntentPageProps } from './OpenEventIntentPage'
 import { isOpenEventIntent, parseOpenEventData } from './openEventIntent'
 import { isPickEventIntent } from './pickEventIntent'
 import { PickEventIntentPage } from './PickEventIntentPage'
 import { useIntentService } from './useIntentService'
 
-// The pages of CREATE and OPEN: their own chunks (intentPages.ts)
-const NewEventIntentPage = lazy(() =>
-  loadNewEventIntentPage().then(module => ({
-    default: module.NewEventIntentPage
-  }))
-)
-const OpenEventIntentPage = lazy(() =>
-  loadOpenEventIntentPage().then(module => ({
-    default: module.OpenEventIntentPage
-  }))
-)
+// The pages of CREATE and OPEN, their own chunks (intentPages.ts): the
+// loader until the chunk is there
+function NewEventIntentPage(props: NewEventIntentPageProps): JSX.Element {
+  const page = usePageChunk(newEventIntentPage)
+  return page ? <page.NewEventIntentPage {...props} /> : <Loading />
+}
+
+function OpenEventIntentPage(props: OpenEventIntentPageProps): JSX.Element {
+  const page = usePageChunk(openEventIntentPage)
+  return page ? <page.OpenEventIntentPage {...props} /> : <Loading />
+}
 
 /**
  * Whether the session ended: another tab of the calendar ended it, or the
@@ -124,14 +124,12 @@ function OpenEventIntent({
       }
       onError={reportCrash}
     >
-      <Suspense fallback={<Loading />}>
-        <OpenEventIntentPage
-          service={service}
-          uid={parsed.uid}
-          askedReply={parsed.reply}
-          expected={parsed.expected}
-        />
-      </Suspense>
+      <OpenEventIntentPage
+        service={service}
+        uid={parsed.uid}
+        askedReply={parsed.reply}
+        expected={parsed.expected}
+      />
     </ErrorBoundary>
   )
 }
@@ -202,15 +200,13 @@ export function IntentPage({ intentId }: { intentId: string }): JSX.Element {
       }
       onError={reportCrash}
     >
-      <Suspense fallback={<Loading />}>
-        <NewEventIntentPage
-          service={service}
-          initialAttendees={data.attendees}
-          hasSessionEnded={hasSessionEnded}
-          isSaving={isSaving}
-          onSavingChange={setIsSaving}
-        />
-      </Suspense>
+      <NewEventIntentPage
+        service={service}
+        initialAttendees={data.attendees}
+        hasSessionEnded={hasSessionEnded}
+        isSaving={isSaving}
+        onSavingChange={setIsSaving}
+      />
     </ErrorBoundary>
   )
 }
