@@ -1,15 +1,40 @@
-import React from 'react'
-import { DotLottieReact, setWasmUrl } from '@lottiefiles/dotlottie-react'
+import React, {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState
+} from 'react'
 import { Box } from '@linagora/twake-mui'
 import twakeLogo from '@common/static/twake-workplace.svg'
 
-// The player runtime is served by the application itself (copied at build
-// time, see rsbuild.config.ts): by default it is fetched from a public CDN,
-// which would disclose every loading screen to a third party and run code
-// nobody reviewed.
-setWasmUrl('/dotlottie-player.wasm')
+const LoadingAnimation = lazy(() => import('./LoadingAnimation'))
+
+/**
+ * How long after the start of the document the loader waits before it shows
+ * its animation: a page usable before then never loads the player nor its
+ * runtime. Counted from the start of the document, not from the mount of a
+ * loader, so that the loaders of the phases of one wait, mounted one after
+ * the other, do not each wait again. 0 (the default): the animation at once.
+ */
+export const LoadingAnimationDelayContext = createContext(0)
+
+// Whether the document is older than delayMs
+function useIsPastDelay(delayMs: number): boolean {
+  const remaining = (): number => delayMs - performance.now()
+  const [isPast, setIsPast] = useState(() => remaining() <= 0)
+  useEffect(() => {
+    if (isPast) return
+    const timer = window.setTimeout(() => setIsPast(true), remaining())
+    return (): void => window.clearTimeout(timer)
+  }, [isPast])
+  return isPast
+}
 
 export const Loading: React.FC = () => {
+  const delayMs = useContext(LoadingAnimationDelayContext)
+  const isAnimated = useIsPastDelay(delayMs)
   return (
     <Box
       data-testid="loading"
@@ -23,11 +48,11 @@ export const Loading: React.FC = () => {
         zIndex: 9999
       }}
     >
-      <DotLottieReact
-        src="/loadercalendar.lottie"
-        autoplay
-        style={{ width: '175px' }}
-      />
+      {isAnimated && (
+        <Suspense fallback={null}>
+          <LoadingAnimation />
+        </Suspense>
+      )}
       <Box
         component="img"
         src={twakeLogo}
