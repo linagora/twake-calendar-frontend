@@ -114,7 +114,9 @@ function useCallbackExchange(
 
 /**
  * Not signed in: goes to the SSO once, silently (the `framed` option of
- * twake-oidc, index.tsx), which comes back to /intents/callback.
+ * twake-oidc, index.tsx), which comes back to /intents/callback. The entry
+ * (index.tsx) already does it on a fresh load of an intent, before the app
+ * loads: this one is left for a callback that ends without tokens.
  */
 function useSilentLogin(
   phase: Phase,
@@ -144,13 +146,19 @@ function useSilentLogin(
  */
 function IntentsLogin({
   intentId,
-  isCallback
+  isCallback,
+  hasSignInFailed
 }: {
   intentId: string
   isCallback: boolean
+  /** The entry could not send the frame to the SSO (index.tsx) */
+  hasSignInFailed: boolean
 }): JSX.Element {
   const isSignedIn = useAppSelector(state => Boolean(state.user.tokens))
-  const [phase, setPhase] = useState<Phase>(isCallback ? 'callback' : 'ready')
+  const [phase, setPhase] = useState<Phase>(() => {
+    if (isCallback) return 'callback'
+    return hasSignInFailed ? 'failed' : 'ready'
+  })
   useCallbackExchange(phase, intentId, setPhase)
   useSilentLogin(phase, isSignedIn, setPhase)
 
@@ -170,16 +178,24 @@ function IntentsLogin({
 // Why the page cannot serve an intent, or its sign-in then the intent
 function IntentsPageContent({
   page,
-  canSignIn
+  canSignIn,
+  hasSignInFailed
 }: {
   page: IntentsPage
   canSignIn: boolean
+  hasSignInFailed: boolean
 }): JSX.Element {
   if (page.intentId === null) {
     return <IntentMessageScreen message="unavailable" />
   }
   if (!canSignIn) return <IntentMessageScreen message="failed" />
-  return <IntentsLogin intentId={page.intentId} isCallback={page.isCallback} />
+  return (
+    <IntentsLogin
+      intentId={page.intentId}
+      isCallback={page.isCallback}
+      hasSignInFailed={hasSignInFailed}
+    />
+  )
 }
 
 /**
@@ -187,20 +203,27 @@ function IntentsPageContent({
  * (Twake Chat): the calendar's theme and texts, no Twake bar, never the
  * calendar. Every path under `/intents` shows the intent or why it cannot be
  * served. Without a redirect URI to come back to from the SSO (`canSignIn`
- * false, index.tsx), it says it failed. Rendered by index.tsx,
- * the entry of the intents page, inside the store Provider.
+ * false, index.tsx), or when the entry could not send the frame to the SSO
+ * (`hasSignInFailed`), it says it failed. Rendered by main.tsx, which the
+ * entry of the intents page loads, inside the store Provider.
  */
 export function IntentsApp({
-  canSignIn = true
+  canSignIn = true,
+  hasSignInFailed = false
 }: {
   canSignIn?: boolean
+  hasSignInFailed?: boolean
 }): JSX.Element {
   const [page] = useState(readIntentsPage)
   return (
     <TwakeMuiThemeProvider palette={paletteData} themeOptions={themeOptions}>
       <ColorSchemeSync />
       <AppI18n>
-        <IntentsPageContent page={page} canSignIn={canSignIn} />
+        <IntentsPageContent
+          page={page}
+          canSignIn={canSignIn}
+          hasSignInFailed={hasSignInFailed}
+        />
       </AppI18n>
     </TwakeMuiThemeProvider>
   )

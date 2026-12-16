@@ -471,3 +471,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: [#2339](https://github.com/linagora/twake-calendar-frontend/issues/2339), 2026-12-23; the series case and the URL check by the CodeRabbit review of [#2343](https://github.com/linagora/twake-calendar-frontend/pull/2343).
 - Why: other mailers send their visio link only in `X-CONFERENCE`, which the calendar did not show.
 - Scope: `common/src/features/Events/utils/conferenceLink.ts`, `common/src/features/Events/transformers/makeSeriesJCal.ts`, `common/src/features/Events/utils/parseCalendarEvent.ts`, so every view reading `x_openpass_videoconference` (preview, event chips, form, intents); the search results, read from the search API, are left out.
+
+## 2026-12-16, [Tech] The intents page goes to the SSO before it loads its app
+
+- Decision: the entry of the intents page (`apps/intents/src/index.tsx`) holds only the configuration of twake-oidc and the parsing of the path. On `/intents?intent=<id>` with a redirect URI, a new document being never signed in, it calls `startLogin` at once, before any module of the app is evaluated; the app (`main.tsx`: Sentry, the store, React) is a dynamic import, prefetched, that boots on the callback, on a path that serves no intent, and when the SSO cannot be reached (the page then says `intents.failed`). `useSilentLogin` stays for a callback that ends without tokens.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « boots the intents app twice, the first time only to redirect the frame to the SSO », 2026-12-16.
+- Why: every opening of an intent loaded and evaluated the 4.9 MB of JavaScript of the app, rendered the theme and the loader, and only then, from an Effect, left for the SSO: at least 300 ms of the 660 ms of a cold opening, and most of the 9.4 s of a cold opening on a slow device, went to a document thrown away.
+- Scope: `apps/intents/src/index.tsx`, `apps/intents/src/main.tsx`, `IntentsApp` (`hasSignInFailed`).
