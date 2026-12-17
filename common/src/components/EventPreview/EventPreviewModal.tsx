@@ -6,6 +6,7 @@ import { EventPreviewActionMenu } from '@common/components/EventPreview/EventPre
 import { EventPreviewDetails } from '@common/components/EventPreview/EventPreviewDetails'
 import { EventPreviewHeader } from '@common/components/EventPreview/EventPreviewHeader'
 import { useEventPreviewState } from '@common/components/EventPreview/useEventPreviewState'
+import { CloseOnComposeMail } from '@common/features/MailComposer/CloseOnComposeMail'
 import { AttendanceValidation } from '@common/features/Events/AttendanceValidation/AttendanceValidation'
 import EventPopover from '@common/features/Events/EventModal'
 import EventSettingsUpdateModal from '@common/features/Events/EventSettingsUpdateModal'
@@ -109,16 +110,18 @@ const EventPreviewSecondaryModals: React.FC<
 
   return (
     <>
-      {/* Action menu (more vert) */}
-      <EventPreviewActionMenu
-        anchorEl={state.toggleActionMenu}
-        isEditable={state.canModify && hasMultipleAttendees}
-        event={event}
-        userEmail={userEmail}
-        onClose={() => state.setToggleActionMenu(null)}
-        onDuplicate={state.handleDuplicateClick}
-        onEdit={state.handleSettingsEditClick}
-      />
+      {/* Action menu (more vert): "Email attendees" closes the preview */}
+      <CloseOnComposeMail onClose={closeBackdrop}>
+        <EventPreviewActionMenu
+          anchorEl={state.toggleActionMenu}
+          isEditable={state.canModify && hasMultipleAttendees}
+          event={event}
+          userEmail={userEmail}
+          onClose={() => state.setToggleActionMenu(null)}
+          onDuplicate={state.handleDuplicateClick}
+          onEdit={state.handleSettingsEditClick}
+        />
+      </CloseOnComposeMail>
 
       {/* Recurring edit/delete mode picker */}
       <EditModeDialog
@@ -282,60 +285,63 @@ const EventPreviewModal: React.FC<{
 
   return (
     <>
-      <ResponsiveDialog
-        open={open && !state.hidePreview}
-        onClose={closeBackdrop}
-        showHeaderActions={false}
-        draggable
-        dynamicPositioning={!isListView(currentView) && Boolean(anchorEl)}
-        anchorEl={anchorEl}
-        actionsBorderTop={hasActionsBorderTop}
-        actionsJustifyContent="center"
-        style={{ overflow: 'auto' }}
-        contentSx={{
-          overflowX: 'hidden',
-          overflowY: 'auto',
-          pb: '20px',
-          '.MuiDialogTitle-root + &': { pt: '30px' }
-        }}
-        titleSx={{ backgroundColor: 'background.contrast', py: 1.25, pr: 2 }}
-        title=""
-        ariaLabel={formatEventChipTitle(event, t)}
-        headerRightAction={header}
-        actions={actions}
-      >
-        {/* Title & date row */}
-        <EventPreviewTitleRow
-          event={event}
-          isOwn={state.isOwn}
-          timezone={state.timezone}
-          t={t}
-        />
+      {/* The email action of an attendee card closes the preview */}
+      <CloseOnComposeMail onClose={closeBackdrop}>
+        <ResponsiveDialog
+          open={open && !state.hidePreview}
+          onClose={closeBackdrop}
+          showHeaderActions={false}
+          draggable
+          dynamicPositioning={!isListView(currentView) && Boolean(anchorEl)}
+          anchorEl={anchorEl}
+          actionsBorderTop={hasActionsBorderTop}
+          actionsJustifyContent="center"
+          style={{ overflow: 'auto' }}
+          contentSx={{
+            overflowX: 'hidden',
+            overflowY: 'auto',
+            pb: '20px',
+            '.MuiDialogTitle-root + &': { pt: '30px' }
+          }}
+          titleSx={{ backgroundColor: 'background.contrast', py: 1.25, pr: 2 }}
+          title=""
+          ariaLabel={formatEventChipTitle(event, t)}
+          headerRightAction={header}
+          actions={actions}
+        >
+          {/* Title & date row */}
+          <EventPreviewTitleRow
+            event={event}
+            isOwn={state.isOwn}
+            timezone={state.timezone}
+            t={t}
+          />
 
-        {/* Event details (attendees, location, description, etc.) */}
-        <EventPreviewDetails
-          event={event}
-          isOwn={state.isOwn}
-          isOrganizer={state.isOrganizer}
-          isNotPrivate={state.isNotPrivate}
-          isResourceEventPreview={calendar.owner?.resource}
-          isTeamCalendar={Boolean(organizingTeamName)}
-          teamName={organizingTeamName}
-          calendarName={calendar.name}
-          ownerEmail={calendar.owner.emails?.[0]}
-        />
+          {/* Event details (attendees, location, description, etc.) */}
+          <EventPreviewDetails
+            event={event}
+            isOwn={state.isOwn}
+            isOrganizer={state.isOrganizer}
+            isNotPrivate={state.isNotPrivate}
+            isResourceEventPreview={calendar.owner?.resource}
+            isTeamCalendar={Boolean(organizingTeamName)}
+            teamName={organizingTeamName}
+            calendarName={calendar.name}
+            ownerEmail={calendar.owner.emails?.[0]}
+          />
 
-        {/* Calendar label */}
-        <CalendarSelectField
-          calendarid={state.calendarid}
-          setCalendarid={state.handleCalendarMove}
-          userPersonalCalendars={
-            state.canMove ? state.userPersonalCalendars : [calendar]
-          }
-          showMore={false}
-          disabled={!state.canMove}
-        />
-      </ResponsiveDialog>
+          {/* Calendar label */}
+          <CalendarSelectField
+            calendarid={state.calendarid}
+            setCalendarid={state.handleCalendarMove}
+            userPersonalCalendars={
+              state.canMove ? state.userPersonalCalendars : [calendar]
+            }
+            showMore={false}
+            disabled={!state.canMove}
+          />
+        </ResponsiveDialog>
+      </CloseOnComposeMail>
 
       <EventPreviewSecondaryModals
         eventId={eventId}

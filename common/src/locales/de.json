@@ -116,7 +116,13 @@
     "unavailable": "Twake Mail konnte hier nicht geöffnet werden.",
     "openInNewTab": "Twake Mail in einem neuen Tab öffnen",
     "sent": "E-Mail gesendet",
-    "draft": "E-Mail in den Entwürfen gespeichert"
+    "draft": "E-Mail in den Entwürfen gespeichert",
+    "replace": {
+      "title": "Aktuelle E-Mail schließen?",
+      "body": "Um eine neue E-Mail zu schreiben, muss die aktuelle geschlossen werden. Ihre letzten Änderungen werden möglicherweise nicht in den Entwürfen gespeichert.",
+      "keep": "Weiterschreiben",
+      "confirm": "Schließen und neu schreiben"
+    }
   },
   "search": {
     "searchIn": "Suchen in",

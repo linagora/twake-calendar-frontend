@@ -116,7 +116,13 @@
     "unavailable": "Impossibile aprire Twake Mail qui.",
     "openInNewTab": "Apri Twake Mail in una nuova scheda",
     "sent": "Email inviata",
-    "draft": "Email salvata nelle bozze"
+    "draft": "Email salvata nelle bozze",
+    "replace": {
+      "title": "Chiudere l'email in corso?",
+      "body": "Per scrivere una nuova email, bisogna chiudere quella in corso. Le ultime modifiche potrebbero non essere salvate nelle bozze.",
+      "keep": "Continua a scrivere",
+      "confirm": "Chiudi e scrivi una nuova"
+    }
   },
   "search": {
     "searchIn": "Cerca in",

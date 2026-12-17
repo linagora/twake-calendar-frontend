@@ -116,7 +116,13 @@
     "unavailable": "No se ha podido abrir Twake Mail aquí.",
     "openInNewTab": "Abrir Twake Mail en una pestaña nueva",
     "sent": "Correo enviado",
-    "draft": "Correo guardado en borradores"
+    "draft": "Correo guardado en borradores",
+    "replace": {
+      "title": "¿Cerrar el correo en curso?",
+      "body": "Para escribir un correo nuevo, hay que cerrar el que está en curso. Es posible que los últimos cambios no se guarden en borradores.",
+      "keep": "Seguir escribiendo",
+      "confirm": "Cerrar y escribir otro"
+    }
   },
   "search": {
     "searchIn": "Buscar en",
