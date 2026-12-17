@@ -391,10 +391,6 @@ function ResponsiveDialog({
                   <ArrowBackIcon sx={{ fontSize: 30 }} />
                 </IconButton>
               )}
-              {/* The back button replaces the title on screen, but the
-                  dialog keeps it as its name */}
-              {/* A text title is the dialog's heading; other titles (e.g.
-                  tabs) are no heading */}
               {title && (
                 <Typography
                   component={typeof title === 'string' ? 'h2' : 'span'}
@@ -470,8 +466,6 @@ function ResponsiveDialog({
                 : undefined,
               justifyContent: actionsJustifyContent,
               px: isMobile ? 2 : undefined,
-              // twake-mui spaces the actions with a margin, which leaves the
-              // border flush with the buttons: space them inside it instead
               ...(actionsBorderTop && {
                 m: 0,
                 py: '22px',
