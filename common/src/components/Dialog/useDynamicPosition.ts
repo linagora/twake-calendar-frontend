@@ -254,7 +254,6 @@ const applyPositionToDOM = (pos: DynamicPosition, dialogId?: string): void => {
   const paperEl = getDialogPaperElement(dialogId)
   if (!paperEl) return
   if (pos.left !== undefined) paperEl.style.left = `${pos.left}px`
-  paperEl.style.transform = ''
 }
 
 const getInitialPosition = (
