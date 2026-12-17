@@ -436,3 +436,45 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in a Claude Code session, 2026-12-15.
 - Why: the common settings and the calendar share `core.theme`; now that the common settings save `"contrast"`, the calendar must show that theme instead of falling back to System.
 - Scope: desktop and mobile, `ColorSchemeSync` and Settings > General > Theme (`common/src/features/Settings`), `calendarColorSchemes` (`common/src/theme/makeCalendarOverrides.tsx`).
+
+## 2026-12-16, [Tech] The intents page goes to the SSO before it loads its app
+
+- Decision: the entry of the intents page (`apps/intents/src/index.tsx`) holds only the configuration of twake-oidc and the parsing of the path. On `/intents?intent=<id>` with a redirect URI, a new document being never signed in, it calls `startLogin` at once, before any module of the app is evaluated; the app (`main.tsx`: Sentry, the store, React) is a dynamic import that boots on the callback (not prefetched: the frame leaves at once, which cuts the downloads short, and the bench measured the callback downloading them again in full), on a path that serves no intent, and when the SSO cannot be reached (the page then says `intents.failed`). `useSilentLogin` stays for a callback that ends without tokens.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « boots the intents app twice, the first time only to redirect the frame to the SSO », 2026-12-16.
+- Why: every opening of an intent loaded and evaluated the 4.9 MB of JavaScript of the app, rendered the theme and the loader, and only then, from an Effect, left for the SSO: at least 300 ms of the 660 ms of a cold opening, and most of the 9.4 s of a cold opening on a slow device, went to a document thrown away.
+- Scope: `apps/intents/src/index.tsx`, `apps/intents/src/main.tsx`, `IntentsApp` (`hasSignInFailed`).
+
+## 2026-12-16, [Tech] The intents page loads the page of each action on demand
+
+- Decision: the pages of `CREATE` (the event form of the calendar) and `OPEN` (the preview) are chunks of their own (`intentPages.ts`), loaded as soon as the service has read the intent and knows its action, while the calendars of the user load: only the page of the action of the intent is downloaded and evaluated. No `React.lazy` and no `Suspense`: a lazy component suspends at its first render even when its chunk is there, and React then holds the content back behind the fallback (300 ms in React 19), which the bench measured as a CREATE form shown 800 ms late; the page renders the module once loaded, the loader until then. The page of `PICK`, a light list, stays in the page. The MUI theme `getCalendarsListAsync` computes the text colour of a calendar with is built at the first calendar with a colour, not when the module loads.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « each document evaluates the whole module graph of the three intent pages in one task », 2026-12-16.
+- Why: every document evaluated the three pages in the task of its boot, which the page around the frame shares (510 ms and 665 ms of blocking time per journey, budget 300 ms; the host page at 20 fps during an opening), although an opening serves one action.
+- Scope: `apps/intents/src/features/IntentPage.tsx`, `common/src/features/Calendars/services/getCalendarsListAsync.ts`.
+
+## 2026-12-16, [UI] The loaders of the intents page animate only on a long wait
+
+- Decision: the animation of `Loading` (its lottie player and the 1.2 MB WebAssembly runtime of the player) is a lazy import, in every app. In the intents page (`LoadingAnimationDelayContext`, 800 ms) a loader shows the background and the Twake Workplace logo, and starts the animation only once the document is 800 ms old: counted from the start of the document, not from the mount of each loader, so the loaders of the sign-in, of the intent and of the list, mounted one after the other, do not wait again. The calendar and the public app keep the animation at once.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issue « downloads the 1.2 MB dotlottie-player.wasm again in every document », 2026-12-16 (option « show the animation only when the wait is long »).
+- Why: the runtime of the animation was 99.6% of the bytes of a callback document, downloaded again by each document of each opening (nginx serves it uncached under a fixed name), for a frame usable in 350 to 650 ms; on slow 4G it was still downloading, against the requests of the page, when the form showed.
+- Scope: `common/src/components/Loading/`, `IntentsApp`.
+
+## 2026-12-16, [Tech] The intents page starts the intent while the calendars load
+
+- Decision: on the callback of the sign-in, as soon as the tokens are in, the page starts the service of the intent (`startIntentService`: the token exchange with the stack, the read of the intent, the handshake with the client), once per store, while the user and their calendars load; `useIntentService` takes the same service over. The page still shows the intent only once the user and their calendars are loaded, and a failed load still fails the intent. The events of `PICK` are read as soon as the page shows, no longer after a handshake started then.
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, issues « waits for the user, their calendars and the calendar owner before it even starts the stack token exchange » and « reads the coming events only after the handshake », 2026-12-16.
+- Why: the token exchange and the read of the intent need only the id token and the platform of the user, known with the userinfo; they waited for three serial requests of the calendar server (60 to 70 ms, three round trips on a slow network), and the events of `PICK` waited for them in turn.
+- Scope: `apps/intents/src/features/useIntentService.ts`, `IntentsApp` (`completeIntentLogin`).
+
+## 2026-12-16, [Tech] The intents callback exchanges the code of the SSO while the app downloads
+
+- Decision: on `/intents/callback`, when the pending login of twake-oidc returns to an intent, the entry (`index.tsx`) reads that return path and starts `completeLogin` at once (`callbackLogin.ts`), before it imports the app; `IntentsApp` takes over that exchange (and the return path, which `completeLogin` clears) instead of starting its own after its first render. A callback for another login is left to the app, which says the page serves no intent, as before.
+- Asked by: twake-frontperf, intent `calendar-pick-event`, issue « the callback exchanges the SSO code only after it has downloaded, evaluated and rendered the whole app », 2026-12-16, on this pull request.
+- Why: the exchange (discovery, token, userinfo) needs twake-oidc only, which the entry holds; on a slow device its three round trips (about 650 ms) ran after the 700 kB of the app instead of during their download.
+- Scope: `apps/intents/src/index.tsx`, `apps/intents/src/features/callbackLogin.ts`, `IntentsApp`.
+
+## 2026-12-16, [Tech] The callback of the intents page lists the app in its page
+
+- Decision: nginx serves `/intents/callback`, where the SSO comes back to, with a page of its own (`callback.html`, entry `callback.tsx`): the whole app as `<script defer>` of the page, its first module starting the exchange of the code of the SSO. `/intents` keeps its small entry, which goes to the SSO at once; it still serves the callback for a server that does not route it (and exchanges the code there while the app downloads).
+- Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, `--check` of this pull request: on a constrained device (slow 4G) the app (about 860 kB compressed) started to download only once the entry was downloaded and evaluated, and a frame opened again downloaded it in full (7.2 s and 8.1 s to usable instead of 4.6 s).
+- Why: listed in the page, the app downloads from the start of the page, as the page of the calendar did before the intents page went to the SSO first. Neither the chunks loaded by the entry (a dynamic import) nor their `<link rel="preload">` in the page of the callback were reused by the next opening on that device (the bench saw them downloaded again in full), when the scripts of a page are. The exchange of the code waits for the download, as before this pull request.
+- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/callback.tsx`, `nginx.conf`.

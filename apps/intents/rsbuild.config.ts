@@ -18,11 +18,15 @@ export default defineConfig(() => ({
   },
   server: {
     port: 5002,
-    // As nginx.conf: /intents and every path under it is the page. The dev
+    // As nginx.conf: /intents and every path under it is the page, its
+    // callback the page of the callback. The dev
     // server serves it at the root, with the runtime files of the calendar
     // (public/), which the build leaves to the calendar.
     historyApiFallback: {
-      rewrites: [{ from: /^\/intents(\/|$)/i, to: '/index.html' }]
+      rewrites: [
+        { from: /^\/intents\/callback\/?$/i, to: '/callback.html' },
+        { from: /^\/intents(\/|$)/i, to: '/index.html' }
+      ]
     },
     publicDir: [{ name: '../../public', copyOnBuild: false }]
   },
@@ -33,7 +37,10 @@ export default defineConfig(() => ({
   },
   source: {
     entry: {
-      index: './src/index.tsx'
+      index: './src/index.tsx',
+      // callback.html, the page of /intents/callback: the whole app in it,
+      // as scripts of the page (callback.tsx)
+      callback: './src/callback.tsx'
     }
   },
   output: {
