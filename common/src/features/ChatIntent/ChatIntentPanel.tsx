@@ -154,6 +154,11 @@ export function ChatIntentPanel({
       window.removeEventListener('message', onOverlayRegion)
       restoreAppendChild()
       started?.stop()
+      // The replacement starts from the skeleton, without the call overlay
+      // of the intent it replaces
+      setStatus('loading')
+      setOverlayUrl(null)
+      setRegion(null)
     }
   }, [
     container,

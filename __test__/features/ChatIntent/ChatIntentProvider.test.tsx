@@ -7,6 +7,7 @@ import { ensureSdkSignedIn } from '@common/utils/sdkSession'
 import type { Sdk } from '@linagora/twake-sdk'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useContext } from 'react'
+import { setTokens } from '@common/features/User/UserSlice'
 import { renderWithProviders } from '../../utils/Renderwithproviders'
 
 vi.mock('@common/utils/sdkSession')
@@ -52,6 +53,8 @@ function OpenChat(): React.ReactElement | null {
   ) : null
 }
 
+let chatStore: ReturnType<typeof renderWithProviders>['store']
+
 function renderChat(
   canSignIn = true,
   apps: unknown[] = chatApps
@@ -72,7 +75,7 @@ function renderChat(
     fetchJSON,
     getAllApps: vi.fn().mockResolvedValue(apps)
   } as unknown as Sdk)
-  renderWithProviders(
+  ;({ store: chatStore } = renderWithProviders(
     <ChatIntentProvider>
       <OpenChat />
     </ChatIntentProvider>,
@@ -83,7 +86,7 @@ function renderChat(
         ...(canSignIn ? { tokens: { id_token: 'id-token' } } : {})
       }
     }
-  )
+  ))
   return fetchJSON
 }
 
@@ -321,6 +324,35 @@ it('reveals the separate call overlay only for messages from the chat frame', as
   expect(screen.getByTitle('chatIntent.title')).toBe(frame)
   report(frame.contentWindow, [])
   expect(overlay).toHaveAttribute('aria-hidden', 'true')
+})
+
+it('starts a replaced intent from the skeleton, without the old call overlay', async () => {
+  const fetchJSON = renderChat()
+  const frame = await openFrame()
+  send(frame, 'ready')
+  send(frame, 'readyToUse')
+  act(() => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: frame.contentWindow,
+        origin: serviceOrigin,
+        data: { type: 'twake-embed:overlay-region', region: 'full' }
+      })
+    )
+  })
+  expect(screen.getByTitle('chatIntent.callSetup')).not.toHaveAttribute(
+    'aria-hidden'
+  )
+
+  act(() => {
+    chatStore.dispatch(setTokens({ id_token: 'renewed-token' }))
+  })
+  await waitFor(() => expect(fetchJSON).toHaveBeenCalledTimes(2))
+  expect(screen.getByTestId('chat-conversation-skeleton')).toBeVisible()
+  expect(screen.getByTitle('chatIntent.callSetup')).toHaveAttribute(
+    'aria-hidden',
+    'true'
+  )
 })
 
 it('offers the legacy chat link when the conversation cannot be opened', async () => {
