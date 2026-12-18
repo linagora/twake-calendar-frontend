@@ -30,6 +30,9 @@ export const ChatIntentContext = createContext<
 
 export const ChatDockOpen = createContext(false)
 
+/** The width the chat dock takes from the right edge of the window. */
+export const ChatDockInset = createContext(0)
+
 /** Owns the dialog when the attendee popover closes. */
 export function ChatIntentProvider({
   children
@@ -38,6 +41,7 @@ export function ChatIntentProvider({
 }): ReactElement {
   const isAvailable = useChatIntentAvailability()
   const [chats, setChats] = useState<DockedChat[]>([])
+  const [dockInset, setDockInset] = useState(0)
   const dockRef = useRef<HTMLDivElement>(null)
   const close = useCallback((email: string) => {
     setChats(current => current.filter(chat => chat.request.email !== email))
@@ -61,11 +65,14 @@ export function ChatIntentProvider({
   return (
     <ChatIntentContext.Provider value={isAvailable ? open : null}>
       <ChatDockOpen.Provider value={chats.length > 0}>
-        {children}
+        <ChatDockInset.Provider value={chats.length > 0 ? dockInset : 0}>
+          {children}
+        </ChatDockInset.Provider>
       </ChatDockOpen.Provider>
       <ChatDock
         chats={chats}
         dockRef={dockRef}
+        onInsetChange={setDockInset}
         setMinimized={setMinimized}
         close={close}
       />

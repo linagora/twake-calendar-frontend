@@ -1,4 +1,5 @@
 import {
+  ChatDockInset,
   ChatIntentContext,
   ChatIntentProvider
 } from '@common/features/ChatIntent/ChatIntentProvider'
@@ -28,8 +29,10 @@ beforeEach(() => {
 
 function OpenChat(): React.ReactElement | null {
   const openChat = useContext(ChatIntentContext)
+  const dockInset = useContext(ChatDockInset)
   return openChat ? (
     <>
+      <span data-testid="dock-inset">{dockInset}</span>
       <button type="button" onClick={() => openChat(email, fallbackUrl)}>
         chat
       </button>
@@ -154,6 +157,21 @@ it('opens the Chat service, passes the attendee email and closes with the room',
   expect(screen.queryByTestId('chat-conversation-skeleton')).toBeNull()
   send(frame, 'done')
   await waitFor(() => expect(screen.queryByRole('region')).toBeNull())
+})
+
+it('tells the width the dock takes, for the Mail composer to dock beside it', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(560)
+  renderChat()
+  expect(await screen.findByTestId('dock-inset')).toHaveTextContent('0')
+  const frame = await openFrame()
+  await waitFor(() =>
+    expect(screen.getByTestId('dock-inset')).toHaveTextContent('568')
+  )
+  send(frame, 'ready')
+  send(frame, 'done')
+  await waitFor(() =>
+    expect(screen.getByTestId('dock-inset')).toHaveTextContent('0')
+  )
 })
 
 it('docks at bottom right and minimizes to the avatar without replacing the frame', async () => {

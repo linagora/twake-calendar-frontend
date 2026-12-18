@@ -1,6 +1,7 @@
 import type { MailComposeEvents } from '@common/features/MailComposer/mailComposeIntent'
 import { startMailCompose } from '@common/features/MailComposer/mailComposeIntent'
 import { MailComposerProvider } from '@common/features/MailComposer/MailComposerProvider'
+import { ChatDockInset } from '@common/features/ChatIntent/ChatIntentProvider'
 import { useMailComposer } from '@common/features/MailComposer/useMailComposer'
 import { ensureSdkSignedIn } from '@common/utils/sdkSession'
 import type { App, Sdk } from '@linagora/twake-sdk'
@@ -70,14 +71,16 @@ interface Rendered {
   getAllApps: ReturnType<typeof vi.fn>
 }
 
-const renderProvider = (apps: App[]): Rendered => {
+const renderProvider = (apps: App[], chatDockInset = 0): Rendered => {
   const getAllApps = vi.fn().mockResolvedValue(apps)
   const sdk = { getAllApps } as unknown as Sdk
   vi.mocked(ensureSdkSignedIn).mockResolvedValue(sdk)
   renderWithProviders(
-    <MailComposerProvider>
-      <Compose />
-    </MailComposerProvider>,
+    <ChatDockInset.Provider value={chatDockInset}>
+      <MailComposerProvider>
+        <Compose />
+      </MailComposerProvider>
+    </ChatDockInset.Provider>,
     {
       user: {
         userData: { email: 'me@twake.app', workplaceFqdn: 'me.twake.app' },
@@ -188,6 +191,14 @@ describe('MailComposerProvider', () => {
     const dialog = screen.getByRole('dialog', { name: 'mailComposer.title' })
     expect(dialog.getAttribute('aria-modal')).toBe('false')
     expect(screen.getByRole('button', { name: 'compose' })).toBeInTheDocument()
+  })
+
+  it('docks the composer at the left of the open chats', async () => {
+    await waitForApps(renderProvider([mailApp], 600))
+    await openComposer()
+
+    const dialog = screen.getByRole('dialog', { name: 'mailComposer.title' })
+    expect(getComputedStyle(dialog).marginRight).toBe('600px')
   })
 
   it('asks before a reload drops the email being written', async () => {

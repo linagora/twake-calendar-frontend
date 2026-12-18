@@ -1,3 +1,4 @@
+import { ChatDockInset } from '@common/features/ChatIntent/ChatIntentProvider'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { visuallyHidden } from '@common/utils/visuallyHidden'
 import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
@@ -9,7 +10,7 @@ import {
   DockedDialog,
   Typography
 } from '@linagora/twake-mui'
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import type {
   MailComposeOutcome,
@@ -54,6 +55,9 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
   const titleId = useId()
   const isLoading = status === 'loading'
   const isFailed = status === 'failed'
+  const isFullScreen = isMobile && !isFailed
+  // Beside the open chats, at their left
+  const chatDockInset = useContext(ChatDockInset)
 
   const handleCancel = (): void => onClose('cancelled')
 
@@ -65,7 +69,12 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
       draggable
       aria-labelledby={titleId}
       size={isFailed ? 'medium' : 'large'}
-      fullScreen={isMobile && !isFailed}
+      fullScreen={isFullScreen}
+      sx={
+        chatDockInset > 0 && !isFullScreen
+          ? { marginRight: `${chatDockInset}px` }
+          : undefined
+      }
       // On desktop the composer is wider (800px) than tall (32rem)
       className={isFailed || isMobile ? undefined : 'u-h-6'}
     >

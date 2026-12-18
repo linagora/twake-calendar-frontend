@@ -1,5 +1,11 @@
 import { Box, Portal } from '@linagora/twake-mui'
-import type { ReactElement, RefObject } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 import { ChatIntentPanel } from './ChatIntentPanel'
 import { MinimizedChatsMenu } from './MinimizedChatsMenu'
 import {
@@ -12,11 +18,13 @@ import {
 export function ChatDock({
   chats,
   dockRef,
+  onInsetChange,
   setMinimized,
   close
 }: {
   chats: DockedChat[]
   dockRef: RefObject<HTMLDivElement | null>
+  onInsetChange: (inset: number) => void
   setMinimized: (email: string, minimized: boolean) => void
   close: (email: string) => void
 }): ReactElement {
@@ -26,13 +34,36 @@ export function ChatDock({
   const visibleAvatars = minimized.slice(0, VISIBLE_AVATARS)
   const overflow = minimized.slice(VISIBLE_AVATARS)
   const dockRight = minimized.length > 0 ? DOCK_EDGE + AVATAR_STEP : 8
+  // The portal mounts the dock after this component's own effects
+  const [dock, setDock] = useState<HTMLDivElement | null>(null)
+  const attachDock = useCallback(
+    (node: HTMLDivElement | null) => {
+      dockRef.current = node
+      setDock(node)
+    },
+    [dockRef]
+  )
+
+  // The Mail composer docks at the left of the chats, not over them
+  useLayoutEffect(() => {
+    if (!dock) {
+      onInsetChange(0)
+      return
+    }
+    const measure = (): void => onInsetChange(dockRight + dock.offsetWidth)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(dock)
+    return (): void => observer.disconnect()
+  }, [dock, dockRight, onInsetChange])
 
   return (
     <>
       {chats.length > 0 && (
         <Portal>
           <Box
-            ref={dockRef}
+            ref={attachDock}
             sx={theme => ({
               position: 'fixed',
               right: dockRight,

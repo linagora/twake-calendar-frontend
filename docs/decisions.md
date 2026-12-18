@@ -464,3 +464,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the user requesting the Calendar integration, 2026-12-14.
 - Why: Calendar can keep the event open while the user chats. It already has the attendee email, and Chat is responsible for resolving it to a Matrix account.
 - Scope: attendee popovers in both signed-in Calendar entry points. The deployment needs the updated Chat manifest, its `chatng.embedded-app-url` flag, and the Calendar origin configured as `TWAKE_CALENDAR_URL` in Chat.
+
+## 2026-12-18, [UX] The Chat dock opens only on the platform, beside the Mail composer
+
+- Decision: the attendee Chat action docks the conversation only when an app of the workplace serves `OPEN io.cozy.chat.conversations` (the SDK signs in and reads the installed apps, as the Mail composer does for `CREATE io.cozy.mails`). Elsewhere it stays the link to `CHAT_SPA_URL`. When chats are open, the Mail composer docks at their left instead of over them; on mobile it still fills the screen.
+- Decided by: Camille Moussu (front-end developer), 2026-12-18.
+- Why: off the platform no Chat serves the intent, so the dock could only fail; both docks sat at the bottom right and the composer hid the conversations.
+- Scope: `useChatIntentAvailability`, `ChatIntentProvider` (`ChatDockInset`), `ChatDock`, `AttendeeActions`, `MailComposerDialog`. Updates the two decisions above.
