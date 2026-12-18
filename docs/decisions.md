@@ -436,3 +436,18 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Camille Moussu, in a Claude Code session, 2026-12-15.
 - Why: the common settings and the calendar share `core.theme`; now that the common settings save `"contrast"`, the calendar must show that theme instead of falling back to System.
 - Scope: desktop and mobile, `ColorSchemeSync` and Settings > General > Theme (`common/src/features/Settings`), `calendarColorSchemes` (`common/src/theme/makeCalendarOverrides.tsx`).
+
+## 2026-12-10, [Product] Event registration links open on `/sharedEvents` and invite by email as pending
+
+- Decision: the private event preview copies `${PUBLIC_PAGE_BASE}/sharedEvents?eventToken=<token>` for owners and write-delegated owners (reusing an existing `ADD_ATTENDEE` token without expiration when present, or creating one), except that write-delegated owners cannot copy links for `PRIVATE` (or `CONFIDENTIAL`) events and resource calendars are excluded from the preview copy action. Excal serves `/sharedEvents?eventToken=<token>` with the `Attending?` selector (Yes/No/Maybe), revealing the email input and Cancel/Confirm actions only after one of the three buttons is clicked, and displaying a post-registration toast while refreshing the participants list.
+- Decided by: user choice during implementation of [#2288](https://github.com/linagora/twake-calendar-frontend/issues/2288), 2026-12-10; matching backend PR [linagora/twake-calendar-side-service#1659](https://github.com/linagora/twake-calendar-side-service/pull/1659) which adds unauthenticated attendees with `PARTSTAT=NEEDS-ACTION` and emails an invitation to confirm.
+- Why: reusing a single `ADD_ATTENDEE` token avoids creating duplicate tokens on repeated copies, and `/sharedEvents` matches the Figma registration UI while using the `addAttendee` backend contract.
+- Scope: desktop and mobile, `common` (event preview copy link) and `apps/public` (`/sharedEvents`).
+
+## 2026-12-14, [Product] Shared-event registration sends the selected RSVP
+
+- Decision: partially replaces the decision of 2026-12-10, “Event registration links open on `/sharedEvents` and invite by email as pending”. Only new attendees with addresses outside hosted domains receive the selected RSVP as `PARTSTAT` in place of `NEEDS-ACTION`. Confirming registration on `/sharedEvents` sends `participationStatus` alongside `mailAddress` to `POST /api/events/addAttendee`: Yes sends `ACCEPTED`, No sends `DECLINED`, and Maybe sends `TENTATIVE`.
+- Asked during implementation of [#2288](https://github.com/linagora/twake-calendar-frontend/issues/2288), 2026-12-14.
+- Why: the side service can record the selected RSVP as the attendee's `PARTSTAT`. For addresses on a hosted domain, the service keeps `NEEDS-ACTION` so the address owner can respond. The service emails an invitation in both cases. The refreshed event shows the service's stored status. [Side-service event link API](https://github.com/linagora/twake-calendar-side-service/blob/main/docs/apis/eventLink.md)
+- Scope: `apps/public` shared-event registration form and API request.
+

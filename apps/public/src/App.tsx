@@ -14,6 +14,7 @@ import { Loading } from '@common/components/Loading/Loading'
 import { useDocumentLanguage } from '@common/hooks/useDocumentLanguage'
 import { PublicLayout } from './components/PublicLayout'
 import { EventPreviewPage } from './features/EventPreview/EventPreviewPage'
+import { SharedEventPreviewPage } from './features/EventPreview/SharedEventPreviewPage'
 import { BookingPage } from './features/booking/BookingPage'
 import { BookedEventPreviewPage } from './components/EventPreview/BookedEventPreview'
 
@@ -105,6 +106,14 @@ export default function App(): JSX.Element {
                     element={
                       <PublicLayout>
                         <EventPreviewPage />
+                      </PublicLayout>
+                    }
+                  />
+                  <Route
+                    path="/sharedEvents"
+                    element={
+                      <PublicLayout>
+                        <SharedEventPreviewPage />
                       </PublicLayout>
                     }
                   />
