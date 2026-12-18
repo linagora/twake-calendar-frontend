@@ -4,5 +4,6 @@ declare module '@injected/components/Attendees/AttendeeActions' {
 
   export function AttendeeActions(props: {
     attendee: userAttendee
+    onChatOpened?: () => void
   }): React.ReactElement | null
 }

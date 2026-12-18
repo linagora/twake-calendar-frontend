@@ -3,7 +3,7 @@ import { searchPeople } from '@common/features/User/UserDao'
 
 export function useCheckInternalUser(
   email: string | undefined,
-  chatSpaUrl: string | null
+  canOpenChat: boolean
 ): { isInternalUser: boolean; loading: boolean } {
   const [isInternalUser, setIsInternalUser] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
@@ -11,7 +11,7 @@ export function useCheckInternalUser(
   useEffect(() => {
     let cancelled = false
     const checkUser = async (): Promise<void> => {
-      if (!email || !chatSpaUrl) {
+      if (!email || !canOpenChat) {
         setIsInternalUser(false)
         setLoading(false)
         return
@@ -36,7 +36,7 @@ export function useCheckInternalUser(
     return (): void => {
       cancelled = true
     }
-  }, [email, chatSpaUrl])
+  }, [email, canOpenChat])
 
   return { isInternalUser, loading }
 }

@@ -35,25 +35,34 @@ interface ManifestIntent {
 const isManifestIntent = (intent: unknown): intent is ManifestIntent =>
   typeof intent === 'object' && intent !== null
 
-const servesMailCompose = (intent: ManifestIntent): boolean => {
+const serves = (
+  intent: ManifestIntent,
+  action: string,
+  type: string
+): boolean => {
   const types = Array.isArray(intent.type) ? intent.type : [intent.type]
   // cozy-stack FindIntent: the action ignores case, the type is exact
   return (
     typeof intent.action === 'string' &&
-    intent.action.toUpperCase() === MAIL_COMPOSE_ACTION &&
-    types.includes(MAIL_COMPOSE_TYPE)
+    intent.action.toUpperCase() === action &&
+    types.includes(type)
+  )
+}
+
+/** An installed app declares the intent `action` of `type` in its manifest. */
+export function hasIntent(apps: App[], action: string, type: string): boolean {
+  return apps.some(
+    app =>
+      Array.isArray(app.intents) &&
+      app.intents.some(
+        intent => isManifestIntent(intent) && serves(intent, action, type)
+      )
   )
 }
 
 /** An installed app declares the composer intent in its manifest. */
 export function hasMailComposeIntent(apps: App[]): boolean {
-  return apps.some(
-    app =>
-      Array.isArray(app.intents) &&
-      app.intents.some(
-        intent => isManifestIntent(intent) && servesMailCompose(intent)
-      )
-  )
+  return hasIntent(apps, MAIL_COMPOSE_ACTION, MAIL_COMPOSE_TYPE)
 }
 
 /**

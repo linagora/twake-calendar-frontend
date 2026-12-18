@@ -10,6 +10,7 @@ import { HistoryRouter as Router } from 'redux-first-history/rr6'
 import { useAppDispatch, useAppSelector } from '@common/app/hooks'
 import { history, type AppDispatch } from '@common/app/store'
 import { Loading } from '@common/components/Loading/Loading'
+import { ChatIntentProvider } from '@common/features/ChatIntent/ChatIntentProvider'
 import { getCalendarsList } from '@common/features/Calendars/CalendarSlice'
 import { IntentMessageScreen } from '@/features/IntentFrame'
 import { IntentPage } from '@/features/IntentPage'
@@ -162,7 +163,9 @@ function IntentsLogin({
   // The form reads the location (its guard of unsaved changes)
   return (
     <Router history={history}>
-      <IntentPage intentId={intentId} />
+      <ChatIntentProvider>
+        <IntentPage intentId={intentId} />
+      </ChatIntentProvider>
     </Router>
   )
 }

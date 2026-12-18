@@ -1,10 +1,11 @@
 import type { MockedFunction } from 'vitest'
 import React from 'react'
-import { fireEvent, screen, act } from '@testing-library/react'
+import { fireEvent, screen, act, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../utils/Renderwithproviders'
 import { AttendeePopover } from '@common/components/Attendees/AttendeePopover'
 import { userAttendee } from '@common/features/User/models/attendee'
 import { searchPeople } from '@common/features/User/UserDao'
+import { ChatIntentContext } from '@common/features/ChatIntent/ChatIntentProvider'
 import { MailComposerContext } from '@common/features/MailComposer/useMailComposer'
 
 vi.mock('@common/features/User/UserDao')
@@ -80,7 +81,78 @@ describe('AttendeePopover (Private)', () => {
     expect(composeMail).toHaveBeenCalledWith({ to: ['john@example.com'] })
   })
 
-  it('names its close and chat buttons', async () => {
+  it('opens the attendee by email when the chat intent is available', async () => {
+    const openChat = vi.fn()
+    mockedSearchPeople.mockResolvedValue([{ email: 'john@example.com' }])
+    const attendee = new userAttendee({
+      cal_address: 'john@example.com',
+      cn: 'John Doe'
+    })
+    renderWithProviders(
+      <ChatIntentContext.Provider value={openChat}>
+        <AttendeePopover attendee={attendee}>
+          <span>Open Popover</span>
+        </AttendeePopover>
+      </ChatIntentContext.Provider>,
+      { user: { userData: { email: 'user@example.com' } } }
+    )
+
+    fireEvent.click(screen.getByText('Open Popover'))
+    const chat = await screen.findByRole('button', {
+      name: 'tooltip.openChat(attendee=John Doe)'
+    })
+    await waitFor(() => expect(chat).toBeEnabled())
+    fireEvent.click(chat)
+    expect(openChat).toHaveBeenCalledWith('john@example.com', null, 'john')
+  })
+
+  it('uses the configured URL only as the intent fallback', async () => {
+    const openChat = vi.fn()
+    window.CHAT_SPA_URL = 'https://chat.example.com'
+    mockedSearchPeople.mockResolvedValue([{ email: 'john@example.com' }])
+    try {
+      const attendee = new userAttendee({
+        cal_address: 'john@example.com',
+        cn: 'John Doe'
+      })
+
+      renderWithProviders(
+        <ChatIntentContext.Provider value={openChat}>
+          <AttendeePopover attendee={attendee}>
+            <span>Open Popover</span>
+          </AttendeePopover>
+        </ChatIntentContext.Provider>,
+        {
+          user: {
+            userData: {
+              email: 'user@example.com',
+              workplaceFqdn: 'example.com'
+            }
+          }
+        }
+      )
+      fireEvent.click(screen.getByText('Open Popover'))
+
+      expect(
+        screen.getByRole('button', { name: 'ContactPopover.closeButton' })
+      ).toBeInTheDocument()
+      const chat = await screen.findByRole('button', {
+        name: 'tooltip.openChat(attendee=John Doe)'
+      })
+      await waitFor(() => expect(chat).toBeEnabled())
+      expect(chat).not.toHaveAttribute('href')
+      fireEvent.click(chat)
+      expect(openChat).toHaveBeenCalledWith(
+        'john@example.com',
+        'https://chat.example.com',
+        'john'
+      )
+    } finally {
+      window.CHAT_SPA_URL = undefined
+    }
+  })
+
+  it('links to Twake Chat off the platform', async () => {
     window.CHAT_SPA_URL = 'https://chat.example.com'
     mockedSearchPeople.mockResolvedValue([{ email: 'john@example.com' }])
     try {
@@ -104,14 +176,10 @@ describe('AttendeePopover (Private)', () => {
       )
       fireEvent.click(screen.getByText('Open Popover'))
 
-      expect(
-        screen.getByRole('button', { name: 'ContactPopover.closeButton' })
-      ).toBeInTheDocument()
-      expect(
-        await screen.findByRole('link', {
-          name: 'tooltip.openChat(attendee=John Doe)'
-        })
-      ).not.toHaveAttribute('aria-disabled')
+      const chat = await screen.findByRole('link', {
+        name: 'tooltip.openChat(attendee=John Doe)'
+      })
+      expect(chat.getAttribute('href')).toMatch(/^https:\/\/chat\.example\.com/)
     } finally {
       window.CHAT_SPA_URL = undefined
     }

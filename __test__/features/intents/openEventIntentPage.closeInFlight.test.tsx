@@ -102,7 +102,10 @@ describe('a close of the event Twake Chat opens, while the reply the user clicke
     await waitFor(() => expect(written()).toHaveLength(1))
     await waitFor(() => expect(reloads.pending).toHaveLength(1))
     await user.click(closeButton())
-    act(() => reloads.pending[0]())
+    await act(async () => {
+      reloads.pending[0]()
+      await Promise.resolve()
+    })
 
     await answeredOnceWith('DECLINED')
   })
