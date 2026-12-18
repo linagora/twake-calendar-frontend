@@ -9,6 +9,7 @@ import {
 import { ChatDock } from './ChatDock'
 import { expandChat, minimizeChat, openChat } from './chatDockState'
 import type { DockedChat } from './types'
+import { useChatIntentAvailability } from './useChatIntentAvailability'
 
 function scrollToChat(container: HTMLDivElement | null, email: string): void {
   if (!container) return
@@ -35,6 +36,7 @@ export function ChatIntentProvider({
 }: {
   children: ReactNode
 }): ReactElement {
+  const isAvailable = useChatIntentAvailability()
   const [chats, setChats] = useState<DockedChat[]>([])
   const dockRef = useRef<HTMLDivElement>(null)
   const close = useCallback((email: string) => {
@@ -57,7 +59,7 @@ export function ChatIntentProvider({
   )
 
   return (
-    <ChatIntentContext.Provider value={open}>
+    <ChatIntentContext.Provider value={isAvailable ? open : null}>
       <ChatDockOpen.Provider value={chats.length > 0}>
         {children}
       </ChatDockOpen.Provider>

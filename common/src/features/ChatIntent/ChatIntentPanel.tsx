@@ -15,9 +15,8 @@ import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { useI18n } from 'twake-i18n'
 import { ChatPanelPlaceholder, chatPanelStyle } from './ChatPanelPlaceholder'
 import type { ChatRequest, ChatStatus } from './types'
+import { CHAT_ACTION, CHAT_TYPE } from './useChatIntentAvailability'
 
-const CHAT_ACTION = 'OPEN'
-const CHAT_TYPE = 'io.cozy.chat.conversations'
 const CHAT_READY_TIMEOUT_MS = 30_000
 
 function chatDockMinimized(result: unknown): boolean | undefined {

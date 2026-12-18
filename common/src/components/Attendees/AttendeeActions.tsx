@@ -41,7 +41,7 @@ export function AttendeeActions({
 
   const { isInternalUser, loading } = useCheckInternalUser(
     attendee.cal_address,
-    openChat !== null
+    openChat !== null || Boolean(chatSpaUrl)
   )
 
   return (
@@ -51,16 +51,21 @@ export function AttendeeActions({
           onClick={() => composeMail({ to: [attendee.cal_address] })}
         />
       )}
-      {openChat && (
+      {(openChat || chatSpaUrl) && (
         <ContactPopover.ChatAction
-          onClick={() => {
-            openChat(
-              attendee.cal_address,
-              chatSpaUrl,
-              getUserNameFromEmail(attendee.cal_address)
-            )
-            onChatOpened?.()
-          }}
+          url={openChat ? undefined : (chatSpaUrl ?? undefined)}
+          onClick={
+            openChat
+              ? () => {
+                  openChat(
+                    attendee.cal_address,
+                    chatSpaUrl,
+                    getUserNameFromEmail(attendee.cal_address)
+                  )
+                  onChatOpened?.()
+                }
+              : undefined
+          }
           label={
             !isInternalUser
               ? t('tooltip.cannotOpenChatExternalUser')

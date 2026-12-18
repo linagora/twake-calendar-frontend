@@ -18,6 +18,9 @@ const extraEmails = ['third', 'fourth', 'fifth', 'sixth'].map(
 const fallbackUrl = 'https://legacy-chat.example.com'
 const serviceOrigin = 'https://chat.example.com'
 const intentId = 'chat-1'
+const chatApps = [
+  { intents: [{ action: 'OPEN', type: ['io.cozy.chat.conversations'] }] }
+]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -46,7 +49,10 @@ function OpenChat(): React.ReactElement | null {
   ) : null
 }
 
-function renderChat(canSignIn = true): ReturnType<typeof vi.fn> {
+function renderChat(
+  canSignIn = true,
+  apps: unknown[] = chatApps
+): ReturnType<typeof vi.fn> {
   let sequence = 0
   const fetchJSON = vi.fn().mockImplementation(async () => {
     const id = `chat-${++sequence}`
@@ -60,7 +66,8 @@ function renderChat(canSignIn = true): ReturnType<typeof vi.fn> {
     }
   })
   vi.mocked(ensureSdkSignedIn).mockResolvedValue({
-    fetchJSON
+    fetchJSON,
+    getAllApps: vi.fn().mockResolvedValue(apps)
   } as unknown as Sdk)
   renderWithProviders(
     <ChatIntentProvider>
@@ -101,7 +108,6 @@ function send(
 
 it('opens the Chat service, passes the attendee email and closes with the room', async () => {
   const fetchJSON = renderChat()
-  expect(ensureSdkSignedIn).not.toHaveBeenCalled()
   const permissionsAtInsertion: string[] = []
   const appendChild = Node.prototype.appendChild
   const observeInsertion = vi
@@ -216,6 +222,7 @@ it('keeps two expanded chats, stacks three avatars, and restores an overflow cha
   const fetchJSON = renderChat()
   const labels = ['chat', 'second chat', ...extraEmails]
   const frames: HTMLIFrameElement[] = []
+  await screen.findByRole('button', { name: 'chat' })
   for (const label of labels) {
     fireEvent.click(screen.getByRole('button', { name: label }))
     await waitFor(() =>
@@ -308,22 +315,14 @@ it('offers the legacy chat link when the conversation cannot be opened', async (
   ).toHaveAttribute('href', fallbackUrl)
 })
 
-it('keeps the click in Calendar when the workplace session is unavailable', async () => {
+it('leaves the chat to its link without a workplace session', async () => {
   renderChat(false)
-  const openTab = vi.spyOn(window, 'open').mockReturnValue(null)
-  try {
-    fireEvent.click(await screen.findByRole('button', { name: 'chat' }))
-    expect(
-      await screen.findByRole('region', { name: /tooltip.openChat/ })
-    ).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'chatIntent.unavailable'
-    )
-    expect(openTab).not.toHaveBeenCalled()
-    expect(
-      screen.getByRole('link', { name: 'chatIntent.openInNewTab' })
-    ).toHaveAttribute('target', '_blank')
-  } finally {
-    openTab.mockRestore()
-  }
+  await waitFor(() => expect(ensureSdkSignedIn).not.toHaveBeenCalled())
+  expect(screen.queryByRole('button', { name: 'chat' })).toBeNull()
+})
+
+it('leaves the chat to its link when no app of the platform serves it', async () => {
+  renderChat(true, [])
+  await waitFor(() => expect(ensureSdkSignedIn).toHaveBeenCalled())
+  expect(screen.queryByRole('button', { name: 'chat' })).toBeNull()
 })

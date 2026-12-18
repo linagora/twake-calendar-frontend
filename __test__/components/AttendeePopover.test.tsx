@@ -152,6 +152,39 @@ describe('AttendeePopover (Private)', () => {
     }
   })
 
+  it('links to Twake Chat off the platform', async () => {
+    window.CHAT_SPA_URL = 'https://chat.example.com'
+    mockedSearchPeople.mockResolvedValue([{ email: 'john@example.com' }])
+    try {
+      const attendee = new userAttendee({
+        cal_address: 'john@example.com',
+        cn: 'John Doe'
+      })
+
+      renderWithProviders(
+        <AttendeePopover attendee={attendee}>
+          <span>Open Popover</span>
+        </AttendeePopover>,
+        {
+          user: {
+            userData: {
+              email: 'user@example.com',
+              workplaceFqdn: 'example.com'
+            }
+          }
+        }
+      )
+      fireEvent.click(screen.getByText('Open Popover'))
+
+      const chat = await screen.findByRole('link', {
+        name: 'tooltip.openChat(attendee=John Doe)'
+      })
+      expect(chat.getAttribute('href')).toMatch(/^https:\/\/chat\.example\.com/)
+    } finally {
+      window.CHAT_SPA_URL = undefined
+    }
+  })
+
   it('opens popover after pending hover delay on mouse enter and closes on mouse leave', () => {
     vi.useFakeTimers()
     const attendee = new userAttendee({
