@@ -150,17 +150,22 @@ describe('MailComposerProvider', () => {
     expect(window.open).not.toHaveBeenCalled()
     // A skeleton of the composer shows while Twake Mail loads, hidden
     expect(screen.queryByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByTestId('mail-composer-frame')).toHaveClass('u-hide')
-    expect(screen.getByTestId('mail-composer-frame')).toHaveAttribute(
-      'aria-busy',
-      'true'
-    )
+    // Laid out under the skeleton, at its width, out of reach of the keyboard
+    const frame = screen.getByTestId('mail-composer-frame')
+    expect(frame).not.toHaveClass('u-hide')
+    expect(frame).toHaveClass('u-pos-absolute')
+    expect(frame).toHaveAttribute('inert')
+    expect(frame).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('mailComposer.loading')
     const skeleton = screen.getByTestId('mail-composer-skeleton')
     expect(skeleton).toHaveTextContent('alice@example.com')
     // The subject the composer opens with, as its title and subject line
     expect(skeleton).toHaveTextContent('Weekly')
     expect(skeleton).not.toHaveTextContent('mailComposer.subject')
+    // The dialog moves by Mail's header, over the frame
+    expect(screen.getByRole('dialog')).toContainElement(
+      screen.getByTestId('mail-composer-drag-handle')
+    )
 
     act(() => {
       events.onReadyToUse()
@@ -176,13 +181,30 @@ describe('MailComposerProvider', () => {
     expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
   })
 
-  it('opens the composer at the bottom right on desktop', async () => {
+  it('leaves the calendar usable beside the composer', async () => {
     await waitForApps(renderProvider([mailApp]))
     await openComposer()
 
-    const container = screen.getByRole('dialog').parentElement as HTMLElement
-    expect(getComputedStyle(container).justifyContent).toBe('flex-end')
-    expect(getComputedStyle(container).alignItems).toBe('flex-end')
+    const dialog = screen.getByRole('dialog', { name: 'mailComposer.title' })
+    expect(dialog.getAttribute('aria-modal')).toBe('false')
+    expect(screen.getByRole('button', { name: 'compose' })).toBeInTheDocument()
+  })
+
+  it('asks before a reload drops the email being written', async () => {
+    const reload = (): Event => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event
+    }
+    await waitForApps(renderProvider([mailApp]))
+    expect(reload().defaultPrevented).toBe(false)
+
+    const { resolve } = await openComposer()
+    expect(reload().defaultPrevented).toBe(true)
+
+    resolve({ status: 'sent' })
+    await flush()
+    expect(reload().defaultPrevented).toBe(false)
   })
 
   it('tells the email was kept in the drafts', async () => {
@@ -247,15 +269,59 @@ describe('MailComposerProvider', () => {
     )
   })
 
-  it('stops the intent when the user closes the dialog', async () => {
+  it('keeps the email being written on Escape', async () => {
     await waitForApps(renderProvider([mailApp]))
     const { stop } = await openComposer()
-    // Escape or a click outside closes it too
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    await waitFor(() => expect(stop).toHaveBeenCalled())
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await flush()
+
+    expect(stop).not.toHaveBeenCalled()
+    expect(screen.getByTestId('mail-composer-frame')).toBeInTheDocument()
+  })
+
+  it('keeps the email being written when the user asks for another', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { stop } = await openComposer()
+
+    fireEvent.click(screen.getByRole('button', { name: 'compose' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'mailComposer.replace.keep' })
+    )
+    await flush()
+
+    expect(stop).not.toHaveBeenCalled()
+    expect(started).toHaveLength(1)
+  })
+
+  it('writes the other email in place of the one being written', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { stop } = await openComposer()
+
+    fireEvent.click(screen.getByRole('button', { name: 'compose' }))
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'mailComposer.replace.confirm'
+      })
+    )
+
+    await waitFor(() => expect(started).toHaveLength(2))
+    expect(stop).toHaveBeenCalled()
+  })
+
+  it('opens the other email when the one being written closes first', async () => {
+    await waitForApps(renderProvider([mailApp]))
+    const { resolve } = await openComposer()
+    fireEvent.click(screen.getByRole('button', { name: 'compose' }))
+    await screen.findByRole('button', { name: 'mailComposer.replace.keep' })
+
+    resolve({ status: 'sent' })
+
+    await waitFor(() => expect(started).toHaveLength(2))
     await waitFor(() =>
-      expect(screen.queryByTestId('mail-composer-frame')).toBe(null)
+      expect(
+        screen.queryByRole('button', { name: 'mailComposer.replace.keep' })
+      ).toBe(null)
     )
   })
 })

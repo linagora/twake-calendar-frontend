@@ -31,7 +31,8 @@ function useAnchorPath(
   return anchorRef
 }
 
-function useBeforeUnloadWarning(isEnabled: boolean): void {
+/** The browser asks before a reload or a closed tab drops the page. */
+export function useBeforeUnloadWarning(isEnabled: boolean): void {
   useEffect(() => {
     if (!isEnabled) return
     const handler = (e: BeforeUnloadEvent): string => {

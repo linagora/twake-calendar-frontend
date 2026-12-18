@@ -116,7 +116,13 @@
     "unavailable": "Twake Mail could not be opened here.",
     "openInNewTab": "Open Twake Mail in a new tab",
     "sent": "Email sent",
-    "draft": "Email saved in drafts"
+    "draft": "Email saved in drafts",
+    "replace": {
+      "title": "Close the email you are writing?",
+      "body": "To write a new email, the one being written has to be closed. Your latest changes may not be saved in drafts.",
+      "keep": "Keep writing",
+      "confirm": "Close and write a new one"
+    }
   },
   "search": {
     "searchIn": "Search in",

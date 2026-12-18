@@ -116,7 +116,13 @@
     "unavailable": "Twake Mail n'a pas pu s'ouvrir ici.",
     "openInNewTab": "Ouvrir Twake Mail dans un nouvel onglet",
     "sent": "Mail envoyé",
-    "draft": "Mail enregistré dans les brouillons"
+    "draft": "Mail enregistré dans les brouillons",
+    "replace": {
+      "title": "Fermer le mail en cours ?",
+      "body": "Pour écrire un nouveau mail, il faut fermer celui en cours. Vos dernières modifications peuvent ne pas être enregistrées dans les brouillons.",
+      "keep": "Continuer à écrire",
+      "confirm": "Fermer et écrire un nouveau"
+    }
   },
   "search": {
     "searchIn": "Rechercher dans",
