@@ -457,3 +457,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the PO, through Camille Moussu (front-end developer), 2026-12-14 (under the modals, the second email) and 2026-12-17 (dock it in Calendar and Contacts)
 - Why: an email about an event is written while looking at the calendar; the modal of #2302 hid it. Mail lays itself out for the width of its frame when it starts, so a hidden frame would draw its phone layout under the drag handle.
 - Scope: desktop and mobile, `MailComposerDialog`, `MailComposerProvider`, `ReplaceMailDialog` and `CloseOnComposeMail` of `common/src/features/MailComposer`, `EventPreviewModal`, the 7 locales.
+
+## 2026-12-19, [Infra] The event registration token is masked in the logs like the other URL credentials
+
+- Decision: the access log of the nginx of both images masks `eventToken=` like `jwt=` and `bookingConfirmationToken=`; the Sentry scrubber masks `eventToken=` and the path segment after `/eventTokens/`, so the `api/eventTokens/<token>` request of the public `/sharedEvents` page leaves no token in a fetch breadcrumb. The access log masks four sensitive parameters per URL (one `map` pass each); a URL that still holds an unmasked one after them is logged with its whole query string replaced by `?[Filtered]` (fail closed, asked by CodeRabbit on [#2336](https://github.com/linagora/twake-calendar-frontend/pull/2336)).
+- Asked by: the security review of twake-qa, 2026-12-19, [#2335](https://github.com/linagora/twake-calendar-frontend/issues/2335).
+- Why: the registration link `/sharedEvents?eventToken=<token>` grants reading the event and its attendees and inviting people on the organizer's behalf, and its token does not expire; it is a bearer credential like those the masking of 2026-09-25 and of 2026-12-04 already covers. The authenticated list `…/eventTokens` has no segment after it and stays readable.
+- Scope: `nginx.conf`, `common/src/utils/scrubSensitiveData.ts`, the e2e `SecurityTest`.
