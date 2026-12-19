@@ -317,6 +317,8 @@ class SecurityTest extends TwakeCalendarE2ETest {
             .isEqualTo(404);
         page.navigate("http://public/sharedEvents?eventToken=" + token);
         page.waitForLoadState(LoadState.NETWORKIDLE);
+        page.navigate("http://public/sharedEvents?eventToken=" + token + "&code=1&state=2&jwt=3&email=4");
+        page.waitForLoadState(LoadState.NETWORKIDLE);
         page.navigate("http://public/booking/confirmed/" + token);
         page.waitForLoadState(LoadState.NETWORKIDLE);
 
@@ -324,6 +326,8 @@ class SecurityTest extends TwakeCalendarE2ETest {
             assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
                 .as("the access log records the last pages, masked")
                 .contains("GET /sharedEvents?eventToken=[Filtered]")
+                .as("more sensitive parameters than masking passes: the whole query string is dropped")
+                .contains("GET /sharedEvents?[Filtered]")
                 .contains("GET /booking/confirmed/[Filtered]"));
         assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
             .as("the container logs reach the operator, the log collector and its index")
