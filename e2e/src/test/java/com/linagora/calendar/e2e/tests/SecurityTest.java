@@ -315,12 +315,15 @@ class SecurityTest extends TwakeCalendarE2ETest {
         assertThat(requestAMissingChunk(stack, invitation))
             .as("a chunk of a previous build, requested after a redeploy")
             .isEqualTo(404);
+        page.navigate("http://public/sharedEvents?eventToken=" + token);
+        page.waitForLoadState(LoadState.NETWORKIDLE);
         page.navigate("http://public/booking/confirmed/" + token);
         page.waitForLoadState(LoadState.NETWORKIDLE);
 
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
             assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
-                .as("the access log records the last page, masked")
+                .as("the access log records the last pages, masked")
+                .contains("GET /sharedEvents?eventToken=[Filtered]")
                 .contains("GET /booking/confirmed/[Filtered]"));
         assertThat(stack.logsOf(TwakeCalendarStack.Service.PUBLIC))
             .as("the container logs reach the operator, the log collector and its index")
