@@ -71,5 +71,8 @@ declare global {
     HIDE_THEME_SELECTOR: boolean
 
     PUBLIC_PAGE_BASE: string | undefined
+
+    // Twake Harness, for the search of a meeting slot. Unset: no search.
+    HARNESS_BASE_URL: string | undefined
   }
 }
