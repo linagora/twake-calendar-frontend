@@ -169,6 +169,7 @@ let calls: Call[]
 let directory: Person[]
 let respond: Respond
 let reportStatus = 200
+let extraPeople: Person[] = []
 let extra: Record<string, unknown> = {}
 let stateOver: unknown = null
 let setRange: (range: any) => void = vi.fn()
@@ -202,8 +203,28 @@ async function route(call: Call): Promise<Response> {
         }))
     )
   }
+  const entity = url.pathname.match(/^\/api\/entity\/([^/]+)$/)
+  if (method === 'GET' && entity) {
+    const found = [SELF, ...directory].find(p => p.id === entity[1])
+    if (!found) return jsonResponse({}, 404)
+    const [firstname, ...rest] = found.name.split(' ')
+    return jsonResponse({
+      user: {
+        id: found.id,
+        firstname,
+        lastname: rest.join(' '),
+        preferredEmail: found.email,
+        emails: [found.email]
+      }
+    })
+  }
+  if (method === 'PUT' && url.pathname.startsWith('/dav/calendars/')) {
+    return jsonResponse({}, 201)
+  }
   if (method === 'GET' && url.pathname === '/api/users') {
-    const found = directory.find(p => p.email === url.searchParams.get('email'))
+    const found = directory.find(
+      p => p.email === url.searchParams.get('email')?.replace(/^mailto:/i, '')
+    )
     return jsonResponse(found?.id ? [{ _id: found.id }] : [])
   }
   const home = url.pathname.match(/^\/dav\/calendars\/([^/]+)\.json$/)
@@ -379,7 +400,7 @@ async function setup(
   people: Person[] = [NADIA],
   range: DateSelectInfo = defaultRange
 ): Promise<ReturnType<typeof userEvent.setup>> {
-  directory = [...people, NADIA, KARIM, PAUL, CLAIRE].filter(
+  directory = [...people, ...extraPeople, NADIA, KARIM, PAUL, CLAIRE].filter(
     (p, i, all) => all.findIndex(q => q.email === p.email) === i
   )
   const user = renderModal(range)
@@ -414,6 +435,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-21T09:00:00.000Z'))
   calls = []
+  extraPeople = []
   reportStatus = 200
   extra = {}
   stateOver = null
@@ -437,6 +459,7 @@ afterEach(() => {
   delete (window as any).HARNESS_BASE_URL
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('Trouver un créneau: the button', () => {
@@ -1072,8 +1095,8 @@ describe('Trouver un créneau: what the search can say', () => {
     await openFinder([NADIA, KARIM])
 
     expect(
-      await screen.findByText(/à confirmer avec .*Karim/, {}, LONG)
-    ).toBeVisible()
+      (await screen.findAllByText(/à confirmer avec .*Karim/, {}, LONG)).length
+    ).toBeGreaterThan(0)
     expect(screen.getAllByText('Agenda non visible').length).toBeGreaterThan(0)
     expect(
       screen.getByRole('button', { name: 'Utiliser ce créneau' })
@@ -1777,6 +1800,244 @@ describe('Trouver un créneau: the typed sentence stays until understood (A7)', 
   })
 })
 
+describe('Trouver un créneau: a weekly all-day series moved to another day (R1)', () => {
+  it('saves the event on the day of the slot, and repeats the series on that weekday', async () => {
+    extra = {
+      event: {
+        uid: 'evt-1',
+        calId: CAL_ID,
+        title: 'Rituel',
+        start: '2027-01-04T00:00:00Z',
+        end: '2027-01-05T00:00:00Z',
+        timezone: 'Europe/Paris',
+        allday: true,
+        repetition: { freq: 'weekly', interval: 1, byday: ['MO'] },
+        attendee: [
+          {
+            cn: 'Paul Lemaire',
+            cal_address: 'paul@example.com',
+            cutype: 'INDIVIDUAL'
+          }
+        ]
+      }
+    }
+    directory = [NADIA, PAUL]
+    const user = renderModal(null as any)
+    await openFinderIn(user)
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: /Jeudi 7 janvier.*14:00 à 15:00/ },
+        LONG
+      )
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Utiliser ce créneau' })
+    )
+    await screen.findByRole('button', { name: 'Changer de créneau' }, LONG)
+
+    const saved = await save()
+
+    expect(saved.allday).toBe(false)
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-07T14:00:00+01:00')
+    )
+    expect(Date.parse(saved.end)).toBe(Date.parse('2027-01-07T15:00:00+01:00'))
+    expect(saved.repetition.freq).toBe('weekly')
+    expect(saved.repetition.byday).toEqual(['TH'])
+  })
+})
+
+describe('Trouver un créneau: a sentence that failed and was changed (R2)', () => {
+  const field = (): HTMLElement =>
+    screen.getByRole('textbox', { name: 'Préciser la demande' })
+
+  async function failOn(
+    user: ReturnType<typeof userEvent.setup>
+  ): Promise<void> {
+    await screen.findByRole('button', { name: FIRST }, LONG)
+    respond = body =>
+      body.message
+        ? jsonResponse({ error: 'model unavailable' }, 503)
+        : answer(body)
+    await user.type(field(), 'pas vendredi{Enter}')
+    await screen.findByRole('alert', {}, LONG)
+  }
+
+  it('is not sent again once the user emptied the field', async () => {
+    const user = await openFinder([NADIA])
+    await failOn(user)
+    await user.clear(field())
+    await user.click(screen.getByRole('button', { name: '30 min' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().message).toBeNull()
+    expect(lastBody().rules.durationMinutes).toBe(30)
+  })
+
+  it('is sent again when it is still, as it was, in the field', async () => {
+    const user = await openFinder([NADIA])
+    await failOn(user)
+    await user.click(screen.getByRole('button', { name: '30 min' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().message).toBe('pas vendredi')
+  })
+
+  it('is not sent again once the user edited it without asking', async () => {
+    const user = await openFinder([NADIA])
+    await failOn(user)
+    await user.type(field(), ' et le matin')
+    await user.click(screen.getByRole('button', { name: '30 min' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().message).toBeNull()
+  })
+
+  it('lets the user search again without the sentence, the model being down', async () => {
+    const user = await openFinder([NADIA])
+    await failOn(user)
+    await user.clear(field())
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().message).toBeNull()
+    expect(
+      await screen.findByRole('button', { name: FIRST }, LONG)
+    ).toBeVisible()
+  })
+})
+
+describe('Trouver un créneau: the organizer of a team calendar (R3)', () => {
+  const TEAM = 'u-team'
+  const teamState = {
+    ...state,
+    calendars: {
+      pending: false,
+      list: {
+        ...state.calendars.list,
+        [`${TEAM}/cal`]: {
+          id: `${TEAM}/cal`,
+          name: 'Equipe produit',
+          color: '#0a0',
+          delegated: true,
+          access: { write: true },
+          invite: [],
+          owner: {
+            firstname: 'Equipe',
+            lastname: 'Produit',
+            emails: ['team@example.com'],
+            teamCalendar: true,
+            id: TEAM
+          }
+        }
+      }
+    }
+  }
+
+  const savedOrganizer = (): string => {
+    const put = calls.find(
+      c => c.method === 'PUT' && c.url.pathname.startsWith('/dav/calendars/')
+    )
+    return (put?.text.match(/"organizer".{0,120}/i) ?? [''])[0]
+  }
+
+  it('searches the organizer of a team event being edited, and saves the same one', async () => {
+    const event = editedEvent({
+      uid: 'evt-team',
+      calId: `${TEAM}/cal`,
+      organizer: new userOrganiser({
+        cn: 'Nadia Ferrand',
+        cal_address: 'nadia@example.com'
+      }),
+      attendee: [
+        new userAttendee({
+          cn: 'Nadia Ferrand',
+          cal_address: 'nadia@example.com'
+        }),
+        new userAttendee({
+          cn: 'Paul Lemaire',
+          cal_address: 'paul@example.com'
+        })
+      ],
+      URL: `/calendars/${TEAM}/cal/evt-team.ics`
+    })
+    const user = renderEdit(
+      event,
+      undefined,
+      teamState.calendars.list[`${TEAM}/cal`]
+    )
+    await openFinderIn(user)
+    const self = lastBody().people.find((p: Json) => p.self)
+
+    expect(self.name).toBe('Nadia Ferrand')
+    expect(usersAsked()).toContain('u-nadia')
+    expect(usersAsked()).not.toContain(SELF_ID)
+    expect(lastBody().people).toHaveLength(2)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Revenir au formulaire' })
+    )
+    await user.click(screen.getByRole('button', { name: fr.actions.save }))
+    await waitFor(() => expect(savedOrganizer()).not.toBe(''), LONG)
+    expect(savedOrganizer()).toContain('nadia@example.com')
+    expect(savedOrganizer()).not.toContain('test@test.com')
+  })
+
+  it('searches the member picked in the menu of organizers, and saves the same one', async () => {
+    const nadiaCalendar = {
+      ...teamState.calendars.list[`${TEAM}/cal`],
+      invite: [{ principal: 'principals/users/u-nadia', access: 5 }]
+    }
+    stateOver = {
+      ...teamState,
+      calendars: {
+        ...teamState.calendars,
+        list: { ...teamState.calendars.list, [`${TEAM}/cal`]: nadiaCalendar }
+      }
+    }
+    const user = await setup([PAUL])
+    await user.click(
+      screen.getByRole('button', { name: fr.common.moreOptions })
+    )
+    fireEvent.mouseDown(screen.getByLabelText(fr.event.form.calendar))
+    await user.click(await screen.findByText('Equipe produit', {}, LONG))
+    fireEvent.mouseDown(
+      await screen.findByRole('combobox', { name: fr.event.organizer }, LONG)
+    )
+    await user.click(
+      await screen.findByRole('option', { name: /Nadia Ferrand/ }, LONG)
+    )
+    await openFinderIn(user)
+
+    const self = lastBody().people.find((p: Json) => p.self)
+    expect(self.name).toBe('Nadia Ferrand')
+    expect(usersAsked()).toContain('u-nadia')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Revenir au formulaire' })
+    )
+    const saved = await save()
+    expect(saved.organizer.cal_address).toContain('nadia@example.com')
+  })
+
+  it('searches the default organizer when nobody was chosen', async () => {
+    stateOver = teamState
+    directory = [PAUL]
+    const user = await setup([PAUL])
+    await user.click(
+      screen.getByRole('button', { name: fr.common.moreOptions })
+    )
+    fireEvent.mouseDown(screen.getByLabelText(fr.event.form.calendar))
+    await user.click(await screen.findByText('Equipe produit', {}, LONG))
+    await openFinderIn(user)
+    const self = lastBody().people.find((p: Json) => p.self)
+
+    expect(self.name).toBe('test')
+    expect(usersAsked()).toContain(SELF_ID)
+  })
+})
+
 describe('Trouver un créneau: an all-day event', () => {
   const allDayRange = {
     startStr: '2027-01-06',
@@ -1911,13 +2172,15 @@ function editedEvent(over: Json = {}): Json {
 
 function renderEdit(
   event: Json,
-  typeOfAction?: 'solo' | 'all'
+  typeOfAction?: 'solo' | 'all',
+  calendar: Json = state.calendars.list[CAL_ID]
 ): ReturnType<typeof userEvent.setup> {
   directory = [NADIA, KARIM, PAUL, CLAIRE]
   const user = userEvent.setup()
   const list = {
-    [CAL_ID]: {
-      ...state.calendars.list[CAL_ID],
+    ...state.calendars.list,
+    [calendar.id]: {
+      ...calendar,
       events: { [event.uid]: event }
     }
   }
@@ -1932,7 +2195,7 @@ function renderEdit(
       <EventUpdateModal
         open={true}
         onClose={vi.fn()}
-        calId={CAL_ID}
+        calId={calendar.id}
         eventId={event.uid}
         eventData={event as any}
         typeOfAction={typeOfAction}
@@ -2033,9 +2296,14 @@ describe('Trouver un créneau: the organizer of the search (C2)', () => {
     }
   }
 
+  beforeEach(() => {
+    extraPeople = [BOSS]
+  })
+
   async function createIn(
     calendar: Json,
-    people: Person[]
+    people: Person[],
+    open = true
   ): Promise<ReturnType<typeof userEvent.setup>> {
     stateOver = {
       ...state,
@@ -2053,12 +2321,12 @@ describe('Trouver un créneau: the organizer of the search (C2)', () => {
     expect(
       screen.getByRole('combobox', { name: /Calendrier/i })
     ).toHaveTextContent(calendar.name)
-    await openFinderIn(user)
+    if (open) await openFinderIn(user)
     return user
   }
 
   it('searches the owner of a delegated calendar, with their busy ranges', async () => {
-    directory = [BOSS]
+    extraPeople = [BOSS]
     await createIn(delegated, [PAUL])
     const self = lastBody().people.find((p: Json) => p.self)
 
@@ -2117,11 +2385,13 @@ describe('Trouver un créneau: the organizer of the search (C2)', () => {
   })
 
   it('fails with an error when the calendar of the owner cannot be read', async () => {
-    directory = [{ ...BOSS, hidden: true }]
-    await createIn(delegated, [PAUL])
+    extraPeople = [{ ...BOSS, hidden: true }]
+    const user = await createIn(delegated, [PAUL], false)
+    await user.click(finderButton())
 
     expect(await screen.findByRole('alert', {}, LONG)).toBeVisible()
     expect(screen.queryByRole('button', { name: /Utiliser/ })).toBeNull()
+    expect(harnessCalls()).toHaveLength(0)
   })
 
   it('makes the signed-in user organise a team calendar', async () => {
@@ -2294,6 +2564,48 @@ describe('Trouver un créneau: a slot with a calendar not visible (C5)', () => {
     expect(within(button).getByText(/à confirmer avec .*Karim/)).toBeVisible()
     expect(button).not.toHaveTextContent(/marge/)
     expect(button).not.toHaveTextContent(/pour tous/)
+  })
+})
+
+describe('Trouver un créneau: absent and not visible on the same slot (C5)', () => {
+  const slotLine = async (): Promise<HTMLElement> =>
+    screen.findByRole('button', { name: FIRST }, LONG)
+
+  it('names the absent and the calendar not visible on the line of the slot', async () => {
+    respond = body =>
+      answer(body, {
+        exact: false,
+        slots: [
+          slot('2027-01-07T14:00:00+01:00', '2027-01-07T15:00:00+01:00', {
+            missing: [idOf(body, /Nadia/)],
+            unknown: [idOf(body, /Claire/)]
+          })
+        ]
+      })
+    await openFinder([NADIA, CLAIRE])
+    const line = await slotLine()
+
+    expect(within(line).getByText(/Pas disponible : .*Nadia/)).toBeVisible()
+    expect(within(line).getByText(/à confirmer avec .*Claire/)).toBeVisible()
+  })
+
+  it('names the optional absent and the calendar not visible on the line of the slot', async () => {
+    respond = body =>
+      answer(body, {
+        slots: [
+          slot('2027-01-07T14:00:00+01:00', '2027-01-07T15:00:00+01:00', {
+            optionalMissing: [idOf(body, /Paul/)],
+            unknown: [idOf(body, /Claire/)]
+          })
+        ]
+      })
+    await openFinder([NADIA, PAUL, CLAIRE])
+    const line = await slotLine()
+
+    expect(
+      within(line).getByText(/Sans Paul, présence facultative/)
+    ).toBeVisible()
+    expect(within(line).getByText(/à confirmer avec .*Claire/)).toBeVisible()
   })
 })
 
