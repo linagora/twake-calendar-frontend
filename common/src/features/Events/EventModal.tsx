@@ -323,12 +323,20 @@ function EmbeddedForm({
       spacing={2}
       sx={{ p: 3, position: 'relative' }}
       onKeyDownCapture={onKeyDownCapture}
+      onKeyDown={e => {
+        // Escape goes back to the form, not out of the page
+        if (onBack && e.key === 'Escape') {
+          e.stopPropagation()
+          onBack()
+        }
+      }}
       {...FILE_DROP_FRAME}
     >
       <Box className="u-flex u-flex-items-center u-flex-justify-between">
         <Box className="u-flex u-flex-items-center">
           {onBack && (
             <IconButton
+              autoFocus
               onClick={onBack}
               aria-label={t('findSlot.back')}
               size="xsmall"

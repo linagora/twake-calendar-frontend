@@ -166,6 +166,12 @@ function ResponsiveDialog({
   // The arrow of onBack wins over the one that leaves the expanded mode
   const showsBackButton = !onBack && isExpanded && !!onExpandToggle && !isMobile
   const hasBackArrow = showsBackButton || !!onBack
+  // Tab then follows the order of the screen, from the arrow to the content
+  const backArrowRef = useRef<HTMLButtonElement>(null)
+  const goesBack = !!onBack
+  React.useEffect(() => {
+    if (goesBack) backArrowRef.current?.focus()
+  }, [goesBack])
 
   const position = useDynamicPosition({
     open,
@@ -317,6 +323,11 @@ function ResponsiveDialog({
   ): void => {
     // Expanded, or without a backdrop (framed, the form is the whole page),
     // a click beside the dialog is no request to close it
+    // Escape goes back to what the dialog showed before, never out of it
+    if (onBack && reason === 'escapeKeyDown') {
+      onBack()
+      return
+    }
     const hasNoBackdrop = isExpanded || otherDialogProps.hideBackdrop
     if (hasNoBackdrop && reason === 'backdropClick') {
       return
@@ -391,6 +402,7 @@ function ResponsiveDialog({
             <Box className="u-flex u-flex-items-center">
               {hasBackArrow && (
                 <IconButton
+                  ref={backArrowRef}
                   onClick={onBack ?? onExpandToggle}
                   aria-label={onBack ? backLabel : t('eventPreview.showLess')}
                   size="xsmall"
