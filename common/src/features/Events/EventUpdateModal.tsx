@@ -6,6 +6,7 @@ import EventFormFields from '@common/components/Event/EventFormFields'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useI18n } from 'twake-i18n'
+import { FinderActionsHost } from '@common/components/Event/meetingSlots/FindMeetingSlot'
 import { EventActions } from './EventActions'
 import { useEventUpdateModal } from './useEventUpdateModal'
 import { useEditableInitialValues } from './hooks/useEditableInitialValues'
@@ -51,6 +52,7 @@ const EventUpdateModalInternal: React.FC<
   const [isFormDirty, setIsFormDirty] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [isFinding, setIsFinding] = useState(false)
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null)
   const guard = useUnsavedChangesGuard(open && isFormDirty)
   const handleClose = useCallback(() => {
     guard.requestClose(() => {
@@ -87,7 +89,9 @@ const EventUpdateModalInternal: React.FC<
         draggable={!showMore}
         anchorEl={props.anchorEl}
         dynamicPositioning={!isListView(currentView) && Boolean(props.anchorEl)}
-        actions={isFinding ? undefined : actions}
+        actions={
+          isFinding ? <FinderActionsHost hostRef={setActionsHost} /> : actions
+        }
         expandText={t('tooltip.moreEventOptions')}
       >
         {typeOfAction === 'all' && hasOverrides && (
@@ -126,6 +130,7 @@ const EventUpdateModalInternal: React.FC<
             onUploadingChange={setIsUploading}
             finderOpen={isFinding}
             onFinderOpenChange={setIsFinding}
+            finderActionsHost={actionsHost}
           />
         )}
       </ResponsiveDialog>

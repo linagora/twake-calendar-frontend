@@ -134,6 +134,8 @@ export interface EventFormFieldsProps {
   // and its title while the search is open
   finderOpen?: boolean
   onFinderOpenChange?: (open: boolean) => void
+  // Where the search draws its buttons: the actions slot of the dialog
+  finderActionsHost?: HTMLElement | null
 }
 
 export interface UseEventFormValuesReturn {

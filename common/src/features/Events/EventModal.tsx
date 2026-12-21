@@ -20,6 +20,7 @@ import { useI18n } from 'twake-i18n'
 import { Calendar } from '@common/types/CalendarTypes'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import { useCalendarPreviewSync } from '@common/components/Event/hooks/useCalendarPreviewSync'
+import { FinderActionsHost } from '@common/components/Event/meetingSlots/FindMeetingSlot'
 import { EventActions } from './EventActions'
 import { useBuildInitialValues } from '@common/components/Event/hooks/useBuildInitialValues'
 import { useSubmitCreateEvent } from '@common/features/Events/hooks/useSubmitCreateEvent'
@@ -77,6 +78,7 @@ const EventPopover: React.FC<{
   const [isFormDirty, setIsFormDirty] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [isFinding, setIsFinding] = useState(false)
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null)
   const formRef = useRef<EventFormHandle>(null)
 
   const guard = useUnsavedChangesGuard(open && isFormDirty)
@@ -196,11 +198,16 @@ const EventPopover: React.FC<{
       onUploadingChange={setIsUploading}
       finderOpen={isFinding}
       onFinderOpenChange={setIsFinding}
+      finderActionsHost={actionsHost}
     />
   )
   const backToForm = (): void => setIsFinding(false)
   const visibleTitle = isFinding ? t('findSlot.title') : modalTitle
-  const visibleActions = isFinding ? undefined : actions
+  const visibleActions = isFinding ? (
+    <FinderActionsHost hostRef={setActionsHost} />
+  ) : (
+    actions
+  )
 
   return (
     <>

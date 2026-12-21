@@ -66,7 +66,8 @@ export function useMeetingSlotFinder({
   onOpenChange,
   setStart,
   setEnd,
-  setAllDay
+  setAllDay,
+  actionsHost
 }: {
   values: EventFormValues
   eventUid?: string | null
@@ -75,6 +76,7 @@ export function useMeetingSlotFinder({
   setStart: (start: string) => void
   setEnd: (end: string) => void
   setAllDay: (allday: boolean) => void
+  actionsHost: HTMLElement | null
 }): {
   enabled: boolean
   view: React.ReactNode
@@ -122,6 +124,7 @@ export function useMeetingSlotFinder({
       <FindMeetingSlot
         input={finderInput(values, self, eventUid)}
         returnFocusRef={buttonRef}
+        actionsHost={actionsHost}
         onBack={() => setOpen(false)}
         onUse={apply}
       />

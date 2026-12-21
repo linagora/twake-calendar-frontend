@@ -2,6 +2,7 @@ import {
   FieldWithLabel,
   useFieldLabelId
 } from '@common/components/Event/components/FieldWithLabel'
+import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { useResponsiveInputSize } from '@common/hooks/useResponsiveInputSize'
 import {
   Alert,
@@ -14,9 +15,12 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
-  Typography
+  Typography,
+  type Theme
 } from '@linagora/twake-mui'
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
+import { createPortal } from 'react-dom'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import {
@@ -53,6 +57,8 @@ export interface FindMeetingSlotProps {
   onBack: () => void
   /** Takes the focus back when the view closes */
   returnFocusRef: React.RefObject<HTMLElement | null>
+  /** The actions slot of the dialog, where Cancel and Use are drawn */
+  actionsHost: HTMLElement | null
 }
 
 /**
@@ -66,7 +72,8 @@ export const FindMeetingSlot: React.FC<FindMeetingSlotProps> = ({
   input,
   onUse,
   onBack,
-  returnFocusRef
+  returnFocusRef,
+  actionsHost
 }) => {
   const search = useMeetingSlots(input)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -122,14 +129,41 @@ export const FindMeetingSlot: React.FC<FindMeetingSlotProps> = ({
           onNextWeek={() => search.setWeek(1)}
         />
       )}
-      <Actions
-        exact={Boolean(search.answer?.exact)}
-        chosen={failed ? undefined : chosen}
-        loading={loading}
-        onBack={onBack}
-        onUse={onUse}
-      />
+      {actionsHost &&
+        createPortal(
+          <Actions
+            exact={Boolean(search.answer?.exact)}
+            chosen={failed ? undefined : chosen}
+            loading={loading}
+            onBack={onBack}
+            onUse={onUse}
+          />,
+          actionsHost
+        )}
     </Stack>
+  )
+}
+
+/**
+ * The place of the actions of the search in the actions slot of the dialog
+ * (or of the intent page): the view draws its buttons there.
+ * Used by EventModal, EventUpdateModal.
+ */
+export const FinderActionsHost: React.FC<{
+  hostRef: React.Ref<HTMLDivElement>
+}> = ({ hostRef }) => {
+  const { isTooSmall: isMobile } = useScreenSizeDetection()
+  return (
+    <Box
+      ref={hostRef}
+      sx={{
+        display: 'flex',
+        justifyContent: 'flex-end',
+        gap: 1,
+        width: '100%',
+        px: isMobile ? 0 : 2
+      }}
+    />
   )
 }
 
@@ -224,14 +258,7 @@ const Actions: React.FC<{
 }> = ({ exact, chosen, loading, onBack, onUse }) => {
   const { t } = useI18n()
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'flex-end',
-        gap: 1
-      }}
-    >
+    <>
       <Button variant="outlined" color="secondary" onClick={onBack}>
         {t('common.cancel')}
       </Button>
@@ -244,8 +271,17 @@ const Actions: React.FC<{
           {exact ? t('findSlot.useSlot') : t('findSlot.useAnyway')}
         </Button>
       )}
-    </Box>
+    </>
   )
+}
+
+// What marks the chosen value besides its colour: a bold label and a ring
+const chosenSx = {
+  '&.Mui-selected': {
+    fontWeight: 600,
+    boxShadow: (theme: Theme): string =>
+      `inset 0 0 0 2px ${theme.vars.palette.primary.main}`
+  }
 }
 
 const DurationField: React.FC<{
@@ -265,7 +301,11 @@ const DurationField: React.FC<{
       }}
     >
       {durationChoices(value).map(minutes => (
-        <ToggleButton key={minutes} value={minutes}>
+        <ToggleButton
+          key={minutes}
+          value={minutes}
+          sx={{ px: 1, whiteSpace: 'nowrap', ...chosenSx }}
+        >
           {durationLabel(minutes, t)}
         </ToggleButton>
       ))}
@@ -612,10 +652,18 @@ const SlotCard: React.FC<{
         justifyContent: 'space-between',
         textAlign: 'left',
         textTransform: 'none',
-        gap: 1.5
+        gap: 1.5,
+        '&.Mui-selected': {
+          borderColor: 'primary.main',
+          boxShadow: (theme: Theme): string =>
+            `inset 0 0 0 1px ${theme.vars.palette.primary.main}`,
+          backgroundColor: (theme: Theme): string =>
+            theme.alpha(theme.vars.palette.primary.main, 0.08)
+        }
       }}
     >
-      <Box>
+      {selected && <CheckCircleIcon color="primary" fontSize="small" />}
+      <Box sx={{ flex: 1 }}>
         <Typography
           variant="subtitle1"
           component="div"
@@ -686,11 +734,24 @@ const DayStrip: React.FC<{
       spacing={0.5}
       sx={{ p: 1.5, borderRadius: 1, bgcolor: 'action.hover' }}
     >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          columnGap: 1
+        }}
+      >
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+        >
           {dayLabel(slot.start, lang, timeZone)}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography
+          variant="body2"
+          sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}
+        >
           {t('findSlot.dayStrip')}
         </Typography>
       </Box>

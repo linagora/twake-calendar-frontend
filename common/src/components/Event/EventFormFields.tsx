@@ -143,7 +143,8 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onDirtyChange,
       onUploadingChange,
       finderOpen = false,
-      onFinderOpenChange
+      onFinderOpenChange,
+      finderActionsHost = null
     } = props
 
     const { t } = useI18n()
@@ -267,7 +268,8 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onOpenChange: onFinderOpenChange,
       setStart,
       setEnd,
-      setAllDay
+      setAllDay,
+      actionsHost: finderActionsHost
     })
 
     const v = formValues

@@ -64,7 +64,9 @@ export const MeetingSlotEntry: React.FC<{
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 1
+        gap: 1,
+        // Padding, not margin: the field around zeroes the margin of what follows
+        pt: 2
       }}
     >
       <Typography
