@@ -73,4 +73,15 @@ describe('Trouver un créneau: locales', () => {
       expect(missing, `${lang} lacks`).toEqual([])
     }
   })
+
+  it('says « Frei für 1 Teilnehmenden » in the singular in German', () => {
+    const key = Object.keys(flat.fr).find(k =>
+      flat.fr[k].startsWith('Libre pour %{smart_count} participant')
+    )
+    expect(key).toBeDefined()
+    const forms = flat.de[key as string].split('||||').map(f => f.trim())
+
+    expect(forms).toHaveLength(2)
+    expect(forms[0]).toBe('Frei für %{smart_count} Teilnehmenden.')
+  })
 })

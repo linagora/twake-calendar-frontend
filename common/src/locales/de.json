@@ -336,8 +336,8 @@
     "title": "Zeitfenster finden",
     "change": "Zeitfenster ändern",
     "back": "Zurück zum Formular",
-    "useSlot": "Dieses Zeitfenster verwenden",
-    "useAnyway": "Trotzdem verwenden",
+    "useSlot": "Übernehmen",
+    "useAnyway": "Trotzdem übernehmen",
     "refineLabel": "Anfrage präzisieren",
     "refine": "Präzisieren",
     "refinePlaceholder": "Lieber vormittags…",
@@ -346,7 +346,7 @@
     "everyoneFree": "Alle sind frei.",
     "status": {
       "busy": "Zu dieser Zeit nicht verfügbar: %{names}.",
-      "freeFor": "Frei für %{smart_count} Teilnehmende.",
+      "freeFor": "Frei für %{smart_count} Teilnehmenden. |||| Frei für %{smart_count} Teilnehmende.",
       "hidden": "Kalender von %{names} nicht sichtbar."
     },
     "duration": "Dauer",

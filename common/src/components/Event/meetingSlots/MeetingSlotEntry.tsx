@@ -11,6 +11,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 
 const HIDDEN: FreeBusyStatus[] = ['unknown', 'contact']
 
+const namesOf = (users: User[], lang: string): string =>
+  joinNames(shortNames(users.map(u => u.displayName || u.email)), lang)
+
 /**
  * What the form can say of the availability of the participants at the chosen
  * time, or null while it is still being read.
@@ -23,20 +26,21 @@ function availability(
 ): string | null {
   const states = users.map(u => statuses[u.email])
   if (states.some(s => s === undefined || s === 'loading')) return null
-  const names = (wanted: (s: FreeBusyStatus) => boolean): string => {
-    const picked = users.filter((_, i) => wanted(states[i]))
-    return joinNames(
-      shortNames(picked.map(u => u.displayName || u.email)),
+  const names = (wanted: (s: FreeBusyStatus) => boolean): string =>
+    namesOf(
+      users.filter((_, i) => wanted(states[i])),
       lang
     )
-  }
   const busy = states.filter(s => s === 'busy').length
   const hidden = states.filter(s => HIDDEN.includes(s)).length
+  const readable = users.length - hidden
   const sentences = [
     busy > 0 && t('findSlot.status.busy', { names: names(s => s === 'busy') }),
-    hidden > 0 &&
-      busy === 0 &&
-      t('findSlot.status.freeFor', { smart_count: users.length - hidden }),
+    // Nobody readable: no « free for 0 », only that the calendars are hidden
+    busy === 0 &&
+      hidden > 0 &&
+      readable > 0 &&
+      t('findSlot.status.freeFor', { smart_count: readable }),
     hidden > 0 &&
       t('findSlot.status.hidden', { names: names(s => HIDDEN.includes(s)) })
   ].filter(Boolean)
