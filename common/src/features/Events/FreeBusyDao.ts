@@ -34,7 +34,8 @@ export interface FreeBusyPostQuery {
   userIds: string[]
   start: string
   end: string
-  eventUid: string
+  // Left out to read every busy range, the edited event included
+  eventUid?: string
 }
 /**
  * POSTs to the freebusy endpoint and returns the raw response payload.
@@ -51,7 +52,7 @@ export async function fetchFreeBusyPost(
       start: query.start,
       end: query.end,
       users: query.userIds,
-      uids: [query.eventUid]
+      uids: query.eventUid ? [query.eventUid] : undefined
     })
   })
   if (!r.ok) throw new Error(`HTTP ${r.status}`)

@@ -4,7 +4,7 @@ import { ResponsiveDialog } from '@common/components/Dialog'
 import { Alert, Box, CircularProgress } from '@linagora/twake-mui'
 import EventFormFields from '@common/components/Event/EventFormFields'
 import { CalendarEvent } from '@common/types/EventsTypes'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { EventActions } from './EventActions'
 import { useEventUpdateModal } from './useEventUpdateModal'
@@ -50,6 +50,7 @@ const EventUpdateModalInternal: React.FC<
 
   const [isFormDirty, setIsFormDirty] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isFinding, setIsFinding] = useState(false)
   const guard = useUnsavedChangesGuard(open && isFormDirty)
   const handleClose = useCallback(() => {
     guard.requestClose(() => {
@@ -57,6 +58,11 @@ const EventUpdateModalInternal: React.FC<
       performClose()
     })
   }, [guard, performClose])
+
+  // The search of a slot goes with the dialog it was opened in
+  useEffect(() => {
+    if (!open) setIsFinding(false)
+  }, [open])
 
   const actions = (
     <EventActions
@@ -73,13 +79,15 @@ const EventUpdateModalInternal: React.FC<
       <ResponsiveDialog
         open={open}
         onClose={handleClose}
-        title={t('event.updateEvent')}
+        title={isFinding ? t('findSlot.title') : t('event.updateEvent')}
         isExpanded={showMore}
         onExpandToggle={handleExpandToggle}
+        onBack={isFinding ? (): void => setIsFinding(false) : undefined}
+        backLabel={t('findSlot.back')}
         draggable={!showMore}
         anchorEl={props.anchorEl}
         dynamicPositioning={!isListView(currentView) && Boolean(props.anchorEl)}
-        actions={actions}
+        actions={isFinding ? undefined : actions}
         expandText={t('tooltip.moreEventOptions')}
       >
         {typeOfAction === 'all' && hasOverrides && (
@@ -116,6 +124,8 @@ const EventUpdateModalInternal: React.FC<
             tempStorageContext={tempContext}
             onDirtyChange={setIsFormDirty}
             onUploadingChange={setIsUploading}
+            finderOpen={isFinding}
+            onFinderOpenChange={setIsFinding}
           />
         )}
       </ResponsiveDialog>

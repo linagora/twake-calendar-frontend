@@ -129,6 +129,11 @@ export interface EventFormFieldsProps {
 
   // Attachments uploading to the Drive: the form cannot be saved meanwhile
   onUploadingChange?: (isUploading: boolean) => void
+
+  // The search of a meeting slot, owned by the modal: it swaps its actions
+  // and its title while the search is open
+  finderOpen?: boolean
+  onFinderOpenChange?: (open: boolean) => void
 }
 
 export interface UseEventFormValuesReturn {

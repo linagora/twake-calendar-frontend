@@ -30,7 +30,9 @@ async function resolveUserId(attendee: Attendee): Promise<string | null> {
     .catch(() => null)
 }
 
-async function resolveAll(attendees: Attendee[]): Promise<ResolvedAttendee[]> {
+export async function resolveAll(
+  attendees: Attendee[]
+): Promise<ResolvedAttendee[]> {
   const results = await Promise.all(
     attendees.map(async a => {
       const userId = await resolveUserId(a)

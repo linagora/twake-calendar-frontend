@@ -3,6 +3,10 @@ import { extractCalendarHrefs } from '@common/utils/extractCalendarHrefs'
 import { extractEventBaseUuid } from '@common/utils/extractEventBaseUuid'
 import { fetchCalendars } from '@common/features/Calendars/CalendarDAO'
 import {
+  BusyRange,
+  parseFreeBusy
+} from '@common/components/Event/meetingSlots/meetingSlots'
+import {
   fetchFreeBusyPost,
   fetchFreeBusyReports,
   FreeBusyPostQuery
@@ -66,4 +70,23 @@ export async function getFreeBusyForEventAttendees(
       return [u.id, isBusy]
     })
   )
+}
+
+/**
+ * The busy ranges of each user over a window, in one request, with neither
+ * uid nor title. A user whose calendar cannot be read has no entry.
+ */
+export async function getBusyRanges(
+  userIds: string[],
+  start: string,
+  end: string,
+  eventUid?: string | null
+): Promise<Record<string, BusyRange[]>> {
+  const payload = await fetchFreeBusyPost({
+    userIds,
+    start,
+    end,
+    eventUid: eventUid ? extractEventBaseUuid(eventUid) : undefined
+  })
+  return parseFreeBusy(payload)
 }

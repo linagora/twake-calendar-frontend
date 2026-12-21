@@ -16,7 +16,7 @@ import {
   resolveTimezone
 } from '@common/utils/timezone'
 import { TIMEZONES } from '@common/utils/timezone-data'
-import { TextField, useMediaQuery } from '@linagora/twake-mui'
+import { Stack, TextField, useMediaQuery } from '@linagora/twake-mui'
 import React, {
   forwardRef,
   useEffect,
@@ -46,6 +46,7 @@ import {
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { EventFormAttachments } from './fields/EventFormAttachments'
 import { useEventFormValues } from './hooks/useEventFormValues'
+import { useMeetingSlotFinder } from './meetingSlots/useMeetingSlotFinder'
 
 const showInputLabel = (showMore: boolean, label: string): string =>
   showMore ? label : ''
@@ -140,7 +141,9 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCalendarChange,
       onValidationChange,
       onDirtyChange,
-      onUploadingChange
+      onUploadingChange,
+      finderOpen = false,
+      onFinderOpenChange
     } = props
 
     const { t } = useI18n()
@@ -257,11 +260,21 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCancel
     })
 
+    const finder = useMeetingSlotFinder({
+      values: formValues,
+      eventUid: eventId,
+      finderOpen,
+      onOpenChange: onFinderOpenChange,
+      setStart,
+      setEnd,
+      setAllDay
+    })
+
     const v = formValues
     const isExpanded = showMore && !isMobile
 
-    return (
-      <ResponsiveInputSizeContext.Provider value={inputSize}>
+    const fields = (
+      <>
         <TitleField
           value={v.title}
           onChange={setTitle}
@@ -308,6 +321,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
             end={v.end}
             placeholder={t('event.form.addGuestsPlaceholder')}
             inputSlot={params => <TextField {...params} size={inputSize} />}
+            footer={finder.entry}
           />
         </FieldWithLabel>
 
@@ -378,6 +392,20 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
           timezone={v.timezone}
           eventUid={eventId}
         />
+      </>
+    )
+
+    return (
+      <ResponsiveInputSizeContext.Provider value={inputSize}>
+        {finder.view}
+        {finder.enabled ? (
+          // Hidden, not unmounted: coming back loses nothing
+          <Stack spacing={2} sx={{ display: finderOpen ? 'none' : undefined }}>
+            {fields}
+          </Stack>
+        ) : (
+          fields
+        )}
       </ResponsiveInputSizeContext.Provider>
     )
   }

@@ -13,6 +13,7 @@ import { clearEventFormTempData } from '@common/utils/eventFormTempStorage'
 import { makeDisplayName } from '@common/utils/makeDisplayName'
 import { CalendarApi, DateSelectInfo } from '@fullcalendar/react'
 import { Box, IconButton, Stack, Typography } from '@linagora/twake-mui'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CloseIcon from '@mui/icons-material/Close'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
@@ -75,6 +76,7 @@ const EventPopover: React.FC<{
   >(undefined)
   const [isFormDirty, setIsFormDirty] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isFinding, setIsFinding] = useState(false)
   const formRef = useRef<EventFormHandle>(null)
 
   const guard = useUnsavedChangesGuard(open && isFormDirty)
@@ -112,7 +114,10 @@ const EventPopover: React.FC<{
 
   useEffect(() => {
     const resetShowMore = (): void => {
-      if (!open) setShowMore(false)
+      if (!open) {
+        setShowMore(false)
+        setIsFinding(false)
+      }
     }
     resetShowMore()
   }, [open])
@@ -154,8 +159,10 @@ const EventPopover: React.FC<{
     [setDraftCalendarId]
   )
 
-  const onKeyDownCapture = (e: React.KeyboardEvent): void =>
-    submitOnEnter(e, !showMore, formRef)
+  // No save from the search of a slot: its actions are not the form's
+  const onKeyDownCapture = (e: React.KeyboardEvent): void => {
+    if (!isFinding) submitOnEnter(e, !showMore, formRef)
+  }
 
   const actions = (
     <EventActions
@@ -187,18 +194,24 @@ const EventPopover: React.FC<{
       onAllDayChange={handleAllDayChange}
       onDirtyChange={setIsFormDirty}
       onUploadingChange={setIsUploading}
+      finderOpen={isFinding}
+      onFinderOpenChange={setIsFinding}
     />
   )
+  const backToForm = (): void => setIsFinding(false)
+  const visibleTitle = isFinding ? t('findSlot.title') : modalTitle
+  const visibleActions = isFinding ? undefined : actions
 
   return (
     <>
       {embedded ? (
         open && (
           <EmbeddedForm
-            title={modalTitle}
+            title={visibleTitle}
             onKeyDownCapture={onKeyDownCapture}
             onClose={handleClose}
-            actions={actions}
+            onBack={isFinding ? backToForm : undefined}
+            actions={visibleActions}
           >
             {fields}
           </EmbeddedForm>
@@ -214,11 +227,13 @@ const EventPopover: React.FC<{
             anchorEl !== document.body
           }
           onClose={handleClose}
-          title={modalTitle}
+          title={visibleTitle}
           isExpanded={showMore}
           onExpandToggle={(): void => setShowMore(s => !s)}
+          onBack={isFinding ? backToForm : undefined}
+          backLabel={t('findSlot.back')}
           draggable={!showMore}
-          actions={actions}
+          actions={visibleActions}
           expandText={t('tooltip.moreEventOptions')}
         >
           {fields}
@@ -282,12 +297,14 @@ function EmbeddedForm({
   title,
   onKeyDownCapture,
   onClose,
+  onBack,
   actions,
   children
 }: {
   title: string
   onKeyDownCapture: (e: React.KeyboardEvent) => void
   onClose: () => void
+  onBack?: () => void
   actions: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
@@ -302,9 +319,21 @@ function EmbeddedForm({
       {...FILE_DROP_FRAME}
     >
       <Box className="u-flex u-flex-items-center u-flex-justify-between">
-        <Typography variant="h3" component="h2">
-          {title}
-        </Typography>
+        <Box className="u-flex u-flex-items-center">
+          {onBack && (
+            <IconButton
+              onClick={onBack}
+              aria-label={t('findSlot.back')}
+              size="xsmall"
+              sx={{ mr: 1 }}
+            >
+              <ArrowBackIcon />
+            </IconButton>
+          )}
+          <Typography variant="h3" component="h2">
+            {title}
+          </Typography>
+        </Box>
         <IconButton
           onClick={onClose}
           aria-label={t('actions.close')}
