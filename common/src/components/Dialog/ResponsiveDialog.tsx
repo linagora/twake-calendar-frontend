@@ -117,6 +117,10 @@ interface ResponsiveDialogProps extends Omit<
   dynamicPositioning?: boolean
   /** Optional action element rendered on the right side of header title bar next to header action icons */
   headerRightAction?: ReactNode
+  /** An arrow before the title that goes back to what the dialog showed before */
+  onBack?: () => void
+  /** Names the arrow of onBack */
+  backLabel?: string
 }
 
 function ResponsiveDialog({
@@ -146,6 +150,8 @@ function ResponsiveDialog({
   anchorEl,
   dynamicPositioning = false,
   headerRightAction,
+  onBack,
+  backLabel,
   ariaLabel,
   ...otherDialogProps
 }: ResponsiveDialogProps): React.JSX.Element {
@@ -157,7 +163,9 @@ function ResponsiveDialog({
   const titleId = `responsive-dialog-title-${uid}`
   // Names the dialog: the title only, without the header buttons
   const titleTextId = `${titleId}-text`
-  const showsBackButton = isExpanded && !!onExpandToggle && !isMobile
+  // The arrow of onBack wins over the one that leaves the expanded mode
+  const showsBackButton = !onBack && isExpanded && !!onExpandToggle && !isMobile
+  const hasBackArrow = showsBackButton || !!onBack
 
   const position = useDynamicPosition({
     open,
@@ -381,10 +389,10 @@ function ResponsiveDialog({
         >
           <Box className="u-flex u-flex-justify-between u-flex-items-center u-w-100">
             <Box className="u-flex u-flex-items-center">
-              {showsBackButton && (
+              {hasBackArrow && (
                 <IconButton
-                  onClick={onExpandToggle}
-                  aria-label={t('eventPreview.showLess')}
+                  onClick={onBack ?? onExpandToggle}
+                  aria-label={onBack ? backLabel : t('eventPreview.showLess')}
                   size="xsmall"
                   sx={{ marginLeft: '-8px' }}
                 >
@@ -408,7 +416,7 @@ function ResponsiveDialog({
               {headerRightAction}
               {showHeaderActions && !showsBackButton && (
                 <>
-                  {onExpandToggle && !isMobile && (
+                  {onExpandToggle && !isMobile && !onBack && (
                     <Tooltip title={expandText}>
                       <IconButton
                         onClick={onExpandToggle}
