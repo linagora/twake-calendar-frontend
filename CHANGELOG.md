@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 - #2269 The PICK `io.cozy.calendar.events` intent lets another app (Twake Chat) list the coming events with a search and pick one, one-off or recurring, to share it. Nothing is written
 - A section in Settings links to the user's application accounts
 - #2302 "Email attendees" in the event preview and the email action of an attendee's card open the Twake Mail composer in a dialog of the calendar, through the CREATE `io.cozy.mails` intent, instead of a new tab
+- #2288 The owner of an event, or a delegate, can copy its registration link from the event preview. The link opens a public `/sharedEvents` page where a participant can register and give their participation status
+- #2329 The High contrast theme saved by the Twake Workplace common settings (`core.theme` set to `contrast`) is applied by the calendar instead of falling back to System
 
 ### Changed
 
@@ -36,6 +38,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 - #2273 The visibility setting of a calendar reads "Who can see this calendar: Everyone / Only you", as it applies to the whole calendar and not only to new events
 - #2271 A recurring event opened by its `/events/<uid>` link keeps its recurrence instead of losing it once the week loads
 - #2279 A search result whose UID is an inherited name such as `__proto__` or `constructor` no longer crashes the application
+- #2315 #2322 #2324 #2333 The Twake Mail composer opens docked at the bottom right, and the calendar stays usable beside it. While Mail loads, a skeleton of the composer with the recipients and the subject is shown, and it can be closed before Mail appears
+- #2326 After a deployment, the page shown while the calendar updates comes up in the language of the user's account instead of English or a language picked earlier in the browser
 
 ### Security
 
@@ -45,6 +49,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 - #2282 The page tokens (participation JWT, booking confirmation token, OIDC code and state) no longer reach the nginx error log: pages are served with `Referrer-Policy: no-referrer`
 - #2278 The code of a locally generated video-conference room now comes from the Web Crypto API instead of `Math.random`
 - #2303 #2307 The undo of an event deletion no longer keeps the whole event (title, description, location, attendees, organizer, video link) in the browser with no expiry: only the identifiers needed to resend the deletion are kept, entries older than 24 hours are dropped at start, and earlier entries are rewritten to this minimal form
+- #2335 #2336 The event registration token of the public `/sharedEvents?eventToken=` link, a non-expiring credential, is masked in the nginx access log and in Sentry reports
 
 ## [1.4.5] - 2026-12-10
 
