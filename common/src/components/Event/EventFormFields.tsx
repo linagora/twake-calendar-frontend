@@ -56,7 +56,7 @@ function useEventFormImperativeHandle(
   {
     formValues,
     organizer,
-    isTeamCalendar,
+    savedOrganizer,
     isFormValid,
     isUploading,
     isSpecific,
@@ -68,7 +68,8 @@ function useEventFormImperativeHandle(
   }: {
     formValues: EventFormValues
     organizer: userOrganiser
-    isTeamCalendar: boolean
+    // The organizer the event is saved with, also the one the search uses
+    savedOrganizer: userOrganiser
     isFormValid: boolean
     isUploading: boolean
     isSpecific: boolean
@@ -82,12 +83,10 @@ function useEventFormImperativeHandle(
     onCancel: () => void
   }
 ): void {
-  const organizerRef = useRef(organizer)
+  const organizerRef = useRef(savedOrganizer)
   useEffect(() => {
-    organizerRef.current = isTeamCalendar
-      ? formValues.organizer || organizer
-      : organizer
-  }, [isTeamCalendar, organizer, formValues.organizer])
+    organizerRef.current = savedOrganizer
+  }, [savedOrganizer])
 
   const latestValuesRef = useRef(formValues)
   useEffect(() => {
@@ -248,10 +247,15 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCalendarChange?.(formValues.calendarid)
     }, [formValues.calendarid, onCalendarChange])
 
+    // A team calendar has no mailbox: the organizer chosen in the form is saved
+    const savedOrganizer = isTeamCalendar
+      ? formValues.organizer || organizer
+      : organizer
+
     useEventFormImperativeHandle(ref, {
       formValues,
       organizer,
-      isTeamCalendar,
+      savedOrganizer,
       isFormValid,
       isUploading,
       isSpecific,
@@ -264,7 +268,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
 
     const finder = useMeetingSlotFinder({
       values: formValues,
-      organizer,
+      organizer: savedOrganizer,
       eventUid: finderEventUid,
       finderOpen,
       onOpenChange: onFinderOpenChange,

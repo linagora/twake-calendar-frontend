@@ -220,7 +220,11 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
     return (): void => current.current?.abort()
   }, [launch, initial])
 
-  const go = (next: Query): void => {
+  const go = (asked: Query): void => {
+    // An unread sentence goes again only while it is still in the field,
+    // unchanged: erased, it must not block the later searches
+    const sent = asked.message === sentence.trim() ? asked.message : null
+    const next = { ...asked, message: sent }
     setQuery(next)
     setResult(prev => ({ ...prev, status: 'loading' }))
     launch(next)

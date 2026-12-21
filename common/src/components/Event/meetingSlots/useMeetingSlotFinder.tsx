@@ -96,12 +96,10 @@ export function useMeetingSlotFinder({
   const apply = (start: string, end: string): void => {
     const from = inZone(start, values.timezone)
     const to = inZone(end, values.timezone)
-    if (values.allday) {
-      setAllDay(false, from, to)
-    } else {
-      setStart(from)
-      setEnd(to)
-    }
+    // The same setters as a manual edit: the weekday of a repetition follows
+    setStart(from)
+    setEnd(to)
+    if (values.allday) setAllDay(false, from, to)
     setSlotChosen(true)
     setOpen(false)
   }
