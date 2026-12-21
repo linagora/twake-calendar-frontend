@@ -144,7 +144,8 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onUploadingChange,
       finderOpen = false,
       onFinderOpenChange,
-      finderActionsHost = null
+      finderActionsHost = null,
+      finderEventUid = null
     } = props
 
     const { t } = useI18n()
@@ -263,12 +264,13 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
 
     const finder = useMeetingSlotFinder({
       values: formValues,
-      eventUid: eventId,
+      organizer,
+      eventUid: finderEventUid,
       finderOpen,
       onOpenChange: onFinderOpenChange,
       setStart,
       setEnd,
-      setAllDay,
+      setAllDay: handleAllDayChange,
       actionsHost: finderActionsHost
     })
 

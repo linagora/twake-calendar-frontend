@@ -2,11 +2,12 @@ import { useAppSelector } from '@common/app/hooks'
 import type { User } from '@common/components/Attendees/types'
 import type { FreeBusyStatus } from '@common/components/Attendees/useFreeBusy'
 import { DATETIME_FORMAT_WITHOUT_SECONDS } from '@common/components/Event/utils/dateTimeHelpers'
+import type { userOrganiser } from '@common/features/User/userDataTypes'
 import moment from 'moment-timezone'
 import React, { useRef, useState } from 'react'
 import type { EventFormValues } from '../EventFormFields.types'
 import { FindMeetingSlot } from './FindMeetingSlot'
-import { MAX_PEOPLE } from './meetingSlots'
+import { MAX_PEOPLE, sameAddress } from './meetingSlots'
 import { MeetingSlotEntry } from './MeetingSlotEntry'
 import type { MeetingSlotsInput } from './useMeetingSlots'
 
@@ -19,35 +20,31 @@ import type { MeetingSlotsInput } from './useMeetingSlots'
  * Used by EventFormFields.
  */
 // The people to search with: one other than the organizer, within the contract
-function searchable(users: User[], selfEmail: string): User[] {
-  const others = users.filter(
-    u => u.email.toLowerCase() !== selfEmail.toLowerCase()
-  )
+function searchable(users: User[], organizerEmail: string): User[] {
+  const others = users.filter(u => !sameAddress(u.email, organizerEmail))
   return others.length >= 1 && others.length < MAX_PEOPLE ? others : []
 }
 
-type Self = { id: string | undefined; name: string | undefined; email: string }
+type Me = { id: string | undefined; email: string }
 
 const noop = (): void => undefined
 
-function useSelf(): Self {
+function useMe(): Me {
   const id = useAppSelector(state => state.user.userData?.openpaasId)
-  const organizer = useAppSelector(state => state.user.organiserData)
-  return { id, name: organizer?.cn, email: organizer?.cal_address ?? '' }
+  const email = useAppSelector(state => state.user.organiserData?.cal_address)
+  return { id, email: email ?? '' }
 }
 
 function finderInput(
   values: EventFormValues,
-  self: Self,
+  organizer: userOrganiser,
+  me: Me,
   eventUid: string | null | undefined
 ): MeetingSlotsInput {
   return {
     attendees: values.attendees,
-    self: {
-      id: self.id ?? '',
-      name: self.name || self.email,
-      email: self.email
-    },
+    organizer: { name: organizer.cn, email: organizer.cal_address },
+    me: { id: me.id ?? '', email: me.email },
     start: values.start,
     end: values.end,
     allday: values.allday,
@@ -61,6 +58,7 @@ const inZone = (iso: string, timeZone: string): string =>
 
 export function useMeetingSlotFinder({
   values,
+  organizer,
   eventUid,
   finderOpen,
   onOpenChange,
@@ -70,12 +68,16 @@ export function useMeetingSlotFinder({
   actionsHost
 }: {
   values: EventFormValues
+  /** The organizer of the event: the owner of the calendar chosen */
+  organizer: userOrganiser
+  /** The event to leave out of the busy ranges, when all of it moves */
   eventUid?: string | null
   finderOpen: boolean
   onOpenChange?: (open: boolean) => void
   setStart: (start: string) => void
   setEnd: (end: string) => void
-  setAllDay: (allday: boolean) => void
+  /** Leaves all-day with the hours given, the grid preview included */
+  setAllDay: (allday: boolean, start: string, end: string) => void
   actionsHost: HTMLElement | null
 }): {
   enabled: boolean
@@ -85,16 +87,21 @@ export function useMeetingSlotFinder({
     statuses: Record<string, FreeBusyStatus>
   }) => React.ReactNode
 } {
-  const self = useSelf()
+  const me = useMe()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [slotChosen, setSlotChosen] = useState(false)
   const setOpen = onOpenChange ?? noop
-  const enabled = Boolean(window.HARNESS_BASE_URL && onOpenChange && self.id)
+  const enabled = Boolean(window.HARNESS_BASE_URL && onOpenChange && me.id)
 
   const apply = (start: string, end: string): void => {
-    if (values.allday) setAllDay(false)
-    setStart(inZone(start, values.timezone))
-    setEnd(inZone(end, values.timezone))
+    const from = inZone(start, values.timezone)
+    const to = inZone(end, values.timezone)
+    if (values.allday) {
+      setAllDay(false, from, to)
+    } else {
+      setStart(from)
+      setEnd(to)
+    }
     setSlotChosen(true)
     setOpen(false)
   }
@@ -106,7 +113,7 @@ export function useMeetingSlotFinder({
     users: User[]
     statuses: Record<string, FreeBusyStatus>
   }): React.ReactNode => {
-    const others = enabled ? searchable(users, self.email) : []
+    const others = enabled ? searchable(users, organizer.cal_address) : []
     if (others.length === 0) return null
     return (
       <MeetingSlotEntry
@@ -122,7 +129,7 @@ export function useMeetingSlotFinder({
   const view =
     enabled && finderOpen ? (
       <FindMeetingSlot
-        input={finderInput(values, self, eventUid)}
+        input={finderInput(values, organizer, me, eventUid)}
         returnFocusRef={buttonRef}
         actionsHost={actionsHost}
         onBack={() => setOpen(false)}

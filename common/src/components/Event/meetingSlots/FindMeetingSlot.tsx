@@ -19,9 +19,11 @@ import {
   type Theme
 } from '@linagora/twake-mui'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import CloseIcon from '@mui/icons-material/Close'
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
+import moment from 'moment-timezone'
 import { createPortal } from 'react-dom'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import {
   durationChoices,
@@ -30,6 +32,7 @@ import {
   weekIndexOf,
   shortNames,
   isWholeWeek,
+  sameAddress,
   type MeetingSlotsAnswer,
   type Period,
   type Person,
@@ -76,23 +79,19 @@ export const FindMeetingSlot: React.FC<FindMeetingSlotProps> = ({
   actionsHost
 }) => {
   const search = useMeetingSlots(input)
-  const rootRef = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<string | null>(null)
-  useFocusHandoff(rootRef, returnFocusRef)
-  const nameOf = useNameOf(search.people)
+  useFocusHandoff(returnFocusRef)
+  const nameOf = useNameOf(
+    search.people,
+    sameAddress(input.organizer.email, input.me.email)
+  )
 
   const chosen = pickedSlot(search.answer, picked)
   const failed = search.status === 'failed' || search.status === 'rateLimited'
   const loading = search.status === 'loading'
 
   return (
-    <Stack
-      ref={rootRef}
-      tabIndex={-1}
-      spacing={2}
-      onKeyDown={escapeTo(onBack)}
-      sx={{ outline: 'none' }}
-    >
+    <Stack spacing={2}>
       <DurationAndWeek
         duration={search.rules.durationMinutes}
         weekIndex={search.weekIndex}
@@ -100,7 +99,11 @@ export const FindMeetingSlot: React.FC<FindMeetingSlotProps> = ({
         onDuration={search.setDuration}
         onWeek={search.setWeek}
       />
-      <RefineField onAsk={search.ask} />
+      <RefineField
+        value={search.sentence}
+        onChange={search.setSentence}
+        onAsk={search.ask}
+      />
       <NotUnderstood answer={search.answer} loading={loading} />
       <RuleTags
         rules={search.rules}
@@ -175,41 +178,35 @@ function pickedSlot(
   return slots.find(s => s.start === picked) ?? slots[0]
 }
 
-// Escape goes back to the form, not out of the dialog
-const escapeTo =
-  (onBack: () => void) =>
-  (e: React.KeyboardEvent): void => {
-    if (e.key !== 'Escape') return
-    e.stopPropagation()
-    onBack()
-  }
-
+// The dialog puts the focus on its back arrow as the view opens; the view
+// gives it back to the button that opened it as it closes
 function useFocusHandoff(
-  rootRef: React.RefObject<HTMLElement | null>,
   returnFocusRef: React.RefObject<HTMLElement | null>
 ): void {
   useEffect(() => {
-    rootRef.current?.focus()
     const target = returnFocusRef.current
     return (): void => target?.focus()
-  }, [rootRef, returnFocusRef])
+  }, [returnFocusRef])
 }
 
 // The short names of the people, « you » for the organizer, as a sentence list
-function useNameOf(people: Person[] | null): NameOf {
+function useNameOf(people: Person[] | null, organizerIsMe: boolean): NameOf {
   const { t, lang } = useI18n()
   return useMemo(() => {
     const all = people ?? []
     const short = shortNames(all.map(p => p.name))
     const byId = new Map(
-      all.map((p, i) => [p.id, p.self ? t('findSlot.you') : short[i]])
+      all.map((p, i) => [
+        p.id,
+        p.self && organizerIsMe ? t('findSlot.you') : short[i]
+      ])
     )
     return (ids: string[]): string =>
       joinNames(
         ids.map(id => byId.get(id) ?? ''),
         lang
       )
-  }, [people, t, lang])
+  }, [people, organizerIsMe, t, lang])
 }
 
 const DurationAndWeek: React.FC<{
@@ -342,26 +339,24 @@ const WeekField: React.FC<{
   )
 }
 
-const RefineField: React.FC<{ onAsk: (message: string) => void }> = ({
-  onAsk
-}) => {
+const RefineField: React.FC<{
+  value: string
+  onChange: (value: string) => void
+  onAsk: () => void
+}> = ({ value, onChange, onAsk }) => {
   const { t } = useI18n()
   const size = useResponsiveInputSize()
-  const [draft, setDraft] = useState('')
   const submit = (e: React.FormEvent): void => {
     e.preventDefault()
-    const message = draft.trim()
-    if (!message) return
-    onAsk(message)
-    setDraft('')
+    onAsk()
   }
   return (
     <Box component="form" onSubmit={submit}>
       <TextField
         fullWidth
         size={size}
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
+        value={value}
+        onChange={e => onChange(e.target.value)}
         placeholder={t('findSlot.refinePlaceholder')}
         slotProps={{
           htmlInput: {
@@ -415,6 +410,8 @@ function periodTag(
   ]
 }
 
+const isoWeekdayOf = (day: string): number => moment(day).isoWeekday()
+
 function ruleTags(
   rules: Rules,
   people: Person[],
@@ -431,13 +428,22 @@ function ruleTags(
         }
       ]
     : []
-  const days = rules.excludedDays.map(day => ({
-    key: day,
-    label: t('findSlot.rule.noDay', { day: weekdayName(day, lang) }),
+  // One tag per weekday: « pas vendredi » holds the Fridays of both weeks
+  const weekdays = [...new Set(rules.excludedDays.map(isoWeekdayOf))]
+  const days = weekdays.map(weekday => ({
+    key: `day${weekday}`,
+    label: t('findSlot.rule.noDay', {
+      day: weekdayName(
+        rules.excludedDays.find(d => isoWeekdayOf(d) === weekday) ?? '',
+        lang
+      )
+    }),
     without: {
       rules: {
         ...rules,
-        excludedDays: rules.excludedDays.filter(d => d !== day)
+        excludedDays: rules.excludedDays.filter(
+          d => isoWeekdayOf(d) !== weekday
+        )
       }
     }
   }))
@@ -473,12 +479,21 @@ const RuleTags: React.FC<{
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
       {tags.map(tag => (
+        // One control: a click or Enter removes it. A delete icon would be a
+        // second button inside the first, and a second stop of Tab.
         <Chip
           key={tag.key}
-          label={tag.label}
           aria-label={t('findSlot.remove', { rule: tag.label })}
           onClick={() => onChange(tag.without)}
-          onDelete={() => onChange(tag.without)}
+          label={
+            <Box
+              component="span"
+              sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+            >
+              {tag.label}
+              <CloseIcon aria-hidden fontSize="inherit" />
+            </Box>
+          }
         />
       ))}
     </Box>
@@ -553,6 +568,9 @@ function slotWhy(
     return t('findSlot.slot.withoutOptional', {
       names: nameOf(slot.optionalMissing)
     })
+  }
+  if (slot.unknown.length > 0) {
+    return t('findSlot.toConfirm', { names: nameOf(slot.unknown) })
   }
   if (slot.chained.length === 0) return t('findSlot.slot.margin')
   return t('findSlot.slot.noBreak', {
@@ -652,6 +670,7 @@ const SlotCard: React.FC<{
         justifyContent: 'space-between',
         textAlign: 'left',
         textTransform: 'none',
+        position: 'relative',
         gap: 1.5,
         '&.Mui-selected': {
           borderColor: 'primary.main',
@@ -662,7 +681,20 @@ const SlotCard: React.FC<{
         }
       }}
     >
-      {selected && <CheckCircleIcon color="primary" fontSize="small" />}
+      {selected && (
+        // On the corner, so that the text keeps the same left edge
+        <CheckCircleIcon
+          color="primary"
+          fontSize="small"
+          sx={{
+            position: 'absolute',
+            top: -10,
+            right: -10,
+            borderRadius: '50%',
+            bgcolor: 'background.paper'
+          }}
+        />
+      )}
       <Box sx={{ flex: 1 }}>
         <Typography
           variant="subtitle1"
@@ -684,8 +716,7 @@ const SlotCard: React.FC<{
       </Box>
       <Typography
         sx={{
-          fontWeight: 600,
-          color: slot.missing.length > 0 ? 'warning.dark' : 'success.dark'
+          fontWeight: 600
         }}
       >
         {t('findSlot.slot.count', { available: total - absent, total })}

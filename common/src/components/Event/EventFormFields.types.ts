@@ -136,6 +136,8 @@ export interface EventFormFieldsProps {
   onFinderOpenChange?: (open: boolean) => void
   // Where the search draws its buttons: the actions slot of the dialog
   finderActionsHost?: HTMLElement | null
+  // The event the search leaves out of the busy ranges: set when all of it moves
+  finderEventUid?: string | null
 }
 
 export interface UseEventFormValuesReturn {

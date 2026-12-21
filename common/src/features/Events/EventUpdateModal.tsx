@@ -131,6 +131,7 @@ const EventUpdateModalInternal: React.FC<
             finderOpen={isFinding}
             onFinderOpenChange={setIsFinding}
             finderActionsHost={actionsHost}
+            finderEventUid={typeOfAction === 'solo' ? null : event.uid}
           />
         )}
       </ResponsiveDialog>

@@ -1,3 +1,4 @@
+import { normalizeIdentity } from '@common/utils/normalizeIdentity'
 import moment from 'moment-timezone'
 
 export type BusyRange = { start: string; end: string }
@@ -43,6 +44,7 @@ export type MeetingSlotsAnswer = {
 /** The limits of the contract of POST /v1/meeting-slots */
 export const MAX_PEOPLE = 20
 export const MESSAGE_MAX_LENGTH = 500
+const MAX_NAME_LENGTH = 100
 const MIN_DURATION = 15
 const MAX_DURATION = 480
 const DEFAULT_DURATION = 60
@@ -66,11 +68,14 @@ function toRange(raw: unknown): BusyRange | null {
   return start && end ? { start, end } : null
 }
 
-// A range we cannot read makes the calendar unknown, not freer than it is
+// A calendar whose busy is no list, or a range we cannot read, makes the
+// person unknown, not freer than they are
 function toRanges(calendars: unknown[]): BusyRange[] | null {
-  const raw = calendars.flatMap((c): unknown[] =>
-    isRecord(c) && Array.isArray(c.busy) ? (c.busy as unknown[]) : []
-  )
+  const raw: unknown[] = []
+  for (const calendar of calendars) {
+    if (!isRecord(calendar) || !Array.isArray(calendar.busy)) return null
+    raw.push(...(calendar.busy as unknown[]))
+  }
   const ranges = raw.map(toRange)
   return ranges.every(r => r !== null) ? ranges : null
 }
@@ -94,20 +99,27 @@ export function parseFreeBusy(payload: unknown): Record<string, BusyRange[]> {
 }
 
 /**
- * The two weeks from the Monday of the week of `start`, in the zone of the
+ * The two weeks from the Monday of the later of the start of the event and
+ * today (the next Monday from a Saturday or a Sunday), in the zone of the
  * event: the horizon of the request, the period of each week, and the same
- * window to read, as instants.
+ * window to read, as instants. `today` is given, so that this stays pure.
  */
 export function meetingWindow(
   start: string,
-  timeZone: string
+  timeZone: string,
+  today: Date
 ): {
   horizon: Period
   weeks: [Period, Period]
   from: string
   to: string
 } {
-  const monday = moment.tz(start, timeZone).startOf('isoWeek')
+  const later = moment.max(
+    moment.tz(start, timeZone),
+    moment.tz(today, timeZone)
+  )
+  const weekday = later.clone().add(later.isoWeekday() > 5 ? 1 : 0, 'week')
+  const monday = weekday.startOf('isoWeek')
   const day = (offset: number): string =>
     monday.clone().add(offset, 'days').format('YYYY-MM-DD')
   const utc = (offset: number): string =>
@@ -121,6 +133,25 @@ export function meetingWindow(
     from: utc(0),
     to: utc(14)
   }
+}
+
+/** Whether two addresses are the same one, as the calendar server sees it */
+export const sameAddress = (a?: string, b?: string): boolean =>
+  normalizeIdentity(a) === normalizeIdentity(b)
+
+/**
+ * The people as the harness gets them: no address, so a name that holds an «
+ * @ » (or none) becomes a neutral one, distinct for each person, and no name
+ * is longer than the contract allows. The screen keeps the real names.
+ */
+export function sendable(people: Person[]): Person[] {
+  return people.map((person, i) => ({
+    ...person,
+    name:
+      person.name.trim() === '' || person.name.includes('@')
+        ? `Guest ${i + 1}`
+        : person.name.slice(0, MAX_NAME_LENGTH)
+  }))
 }
 
 /** The first name, or the whole name for two people sharing a first name */
@@ -169,13 +200,4 @@ export function weekIndexOf(period: Period, weeks: [Period, Period]): 0 | 1 {
 export function isWholeWeek(period: Period, weeks: [Period, Period]): boolean {
   const week = weeks[weekIndexOf(period, weeks)]
   return period.start === week.start && period.end === week.end
-}
-
-export function buildRequest(
-  input: Omit<MeetingSlotsRequest, 'horizon'> & {
-    window: ReturnType<typeof meetingWindow>
-  }
-): MeetingSlotsRequest {
-  const { window, ...rest } = input
-  return { ...rest, horizon: window.horizon }
 }
