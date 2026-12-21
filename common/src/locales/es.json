@@ -361,7 +361,9 @@
       "morning": "Por la mañana",
       "afternoon": "Por la tarde",
       "noDay": "No el %{day}",
-      "optional": "Presencia de %{name} opcional"
+      "optional": "Presencia de %{name} opcional",
+      "period": "Del %{from} al %{to}",
+      "oneDay": "El %{day}"
     },
     "best": "Una sola franja posible |||| Las %{smart_count} mejores franjas",
     "toConfirm": "por confirmar con %{names}",

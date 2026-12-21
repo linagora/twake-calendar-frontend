@@ -361,7 +361,9 @@
       "morning": "Утром",
       "afternoon": "Днём",
       "noDay": "Кроме: %{day}",
-      "optional": "Участие %{name} по желанию"
+      "optional": "Участие %{name} по желанию",
+      "period": "С %{from} по %{to}",
+      "oneDay": "Только %{day}"
     },
     "best": "Лучшие варианты: %{smart_count}",
     "toConfirm": "уточнить у: %{names}",

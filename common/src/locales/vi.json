@@ -361,7 +361,9 @@
       "morning": "Buổi sáng",
       "afternoon": "Buổi chiều",
       "noDay": "Không %{day}",
-      "optional": "%{name} không bắt buộc"
+      "optional": "%{name} không bắt buộc",
+      "period": "Từ %{from} đến %{to}",
+      "oneDay": "Chỉ %{day}"
     },
     "best": "%{smart_count} khung giờ tốt nhất",
     "toConfirm": "cần xác nhận với %{names}",

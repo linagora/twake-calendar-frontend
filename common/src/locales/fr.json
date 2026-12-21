@@ -361,7 +361,9 @@
       "morning": "Le matin",
       "afternoon": "L'après-midi",
       "noDay": "Pas %{day}",
-      "optional": "Présence de %{name} facultative"
+      "optional": "Présence de %{name} facultative",
+      "period": "Du %{from} au %{to}",
+      "oneDay": "Le %{day}"
     },
     "best": "Un seul créneau possible |||| Les %{smart_count} meilleurs créneaux",
     "toConfirm": "à confirmer avec %{names}",

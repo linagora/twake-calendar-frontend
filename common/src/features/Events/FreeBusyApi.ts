@@ -80,13 +80,15 @@ export async function getBusyRanges(
   userIds: string[],
   start: string,
   end: string,
-  eventUid?: string | null
+  eventUid?: string | null,
+  timezone?: string
 ): Promise<Record<string, BusyRange[]>> {
   const payload = await fetchFreeBusyPost({
     userIds,
     start,
     end,
-    eventUid: eventUid ? extractEventBaseUuid(eventUid) : undefined
+    eventUid: eventUid ? extractEventBaseUuid(eventUid) : undefined,
+    timezone
   })
   return parseFreeBusy(payload)
 }

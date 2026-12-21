@@ -36,6 +36,8 @@ export interface FreeBusyPostQuery {
   end: string
   // Left out to read every busy range, the edited event included
   eventUid?: string
+  // The zone of the event: the server reads all-day events in it, not in UTC
+  timezone?: string
 }
 /**
  * POSTs to the freebusy endpoint and returns the raw response payload.
@@ -52,6 +54,7 @@ export async function fetchFreeBusyPost(
       start: query.start,
       end: query.end,
       users: query.userIds,
+      timezone: query.timezone,
       uids: query.eventUid ? [query.eventUid] : undefined
     })
   })

@@ -161,12 +161,21 @@ export function shorterDuration(minutes: number): number | null {
   return minutes > 30 ? Math.max(MIN_DURATION, minutes - 30) : null
 }
 
+/** The week of the window the period starts in: 0, or 1 from the second Monday */
+export function weekIndexOf(period: Period, weeks: [Period, Period]): 0 | 1 {
+  return period.start >= weeks[1].start ? 1 : 0
+}
+
+export function isWholeWeek(period: Period, weeks: [Period, Period]): boolean {
+  const week = weeks[weekIndexOf(period, weeks)]
+  return period.start === week.start && period.end === week.end
+}
+
 export function buildRequest(
-  input: Omit<MeetingSlotsRequest, 'horizon' | 'period'> & {
+  input: Omit<MeetingSlotsRequest, 'horizon'> & {
     window: ReturnType<typeof meetingWindow>
-    weekIndex: 0 | 1
   }
 ): MeetingSlotsRequest {
-  const { window, weekIndex, ...rest } = input
-  return { ...rest, horizon: window.horizon, period: window.weeks[weekIndex] }
+  const { window, ...rest } = input
+  return { ...rest, horizon: window.horizon }
 }

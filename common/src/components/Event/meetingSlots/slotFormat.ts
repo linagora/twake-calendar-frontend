@@ -81,3 +81,15 @@ export function stripBlock(
   const width = percent(range.end) - left
   return width > 0 ? { left, width } : null
 }
+
+const dayOf = (day: string): Date => moment.utc(day).toDate()
+
+/** « mardi 5 janvier », or « mardi 5 » when the month is said after */
+export function periodDay(day: string, lang: string, withMonth = true): string {
+  return new Intl.DateTimeFormat(lang, {
+    weekday: 'long',
+    day: 'numeric',
+    ...(withMonth ? { month: 'long' as const } : {}),
+    timeZone: 'UTC'
+  }).format(dayOf(day))
+}

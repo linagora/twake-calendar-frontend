@@ -361,7 +361,9 @@
       "morning": "Al mattino",
       "afternoon": "Al pomeriggio",
       "noDay": "Non %{day}",
-      "optional": "Presenza di %{name} facoltativa"
+      "optional": "Presenza di %{name} facoltativa",
+      "period": "Da %{from} a %{to}",
+      "oneDay": "Il %{day}"
     },
     "best": "Una sola fascia possibile |||| Le %{smart_count} fasce migliori",
     "toConfirm": "da confermare con %{names}",

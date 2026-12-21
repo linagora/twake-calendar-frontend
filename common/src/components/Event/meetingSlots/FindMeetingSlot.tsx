@@ -23,8 +23,11 @@ import {
   durationChoices,
   MESSAGE_MAX_LENGTH,
   shorterDuration,
+  weekIndexOf,
   shortNames,
+  isWholeWeek,
   type MeetingSlotsAnswer,
+  type Period,
   type Person,
   type Rules,
   type Slot
@@ -33,6 +36,7 @@ import {
   dayLabel,
   durationLabel,
   joinNames,
+  periodDay,
   stripBlock,
   timeRange,
   weekdayName,
@@ -93,8 +97,10 @@ export const FindMeetingSlot: React.FC<FindMeetingSlotProps> = ({
       <NotUnderstood answer={search.answer} loading={loading} />
       <RuleTags
         rules={search.rules}
+        period={search.period}
+        weeks={search.weeks}
         people={search.people ?? []}
-        onChange={search.setRules}
+        onChange={search.change}
       />
       {failed ? (
         <Failure
@@ -342,19 +348,46 @@ const RefineField: React.FC<{ onAsk: (message: string) => void }> = ({
   )
 }
 
+type Patch = { rules?: Rules; period?: Period }
+type Tag = { key: string; label: string; without: Patch }
+
+// A period that is not a whole week is a rule: removing it restores the week
+function periodTag(
+  period: Period,
+  weeks: [Period, Period],
+  t: Translate,
+  lang: string
+): Tag[] {
+  if (isWholeWeek(period, weeks)) return []
+  const label =
+    period.start === period.end
+      ? t('findSlot.rule.oneDay', { day: periodDay(period.start, lang) })
+      : t('findSlot.rule.period', {
+          from: periodDay(period.start, lang, false),
+          to: periodDay(period.end, lang)
+        })
+  return [
+    {
+      key: 'period',
+      label,
+      without: { period: weeks[weekIndexOf(period, weeks)] }
+    }
+  ]
+}
+
 function ruleTags(
   rules: Rules,
   people: Person[],
   t: Translate,
   lang: string
-): { key: string; label: string; without: Rules }[] {
+): Tag[] {
   const short = shortNames(people.map(p => p.name))
   const part = rules.dayPart
     ? [
         {
           key: 'dayPart',
           label: t(`findSlot.rule.${rules.dayPart}`),
-          without: { ...rules, dayPart: null }
+          without: { rules: { ...rules, dayPart: null } }
         }
       ]
     : []
@@ -362,8 +395,10 @@ function ruleTags(
     key: day,
     label: t('findSlot.rule.noDay', { day: weekdayName(day, lang) }),
     without: {
-      ...rules,
-      excludedDays: rules.excludedDays.filter(d => d !== day)
+      rules: {
+        ...rules,
+        excludedDays: rules.excludedDays.filter(d => d !== day)
+      }
     }
   }))
   const optional = rules.optional.flatMap(id => {
@@ -373,7 +408,9 @@ function ruleTags(
       {
         key: id,
         label: t('findSlot.rule.optional', { name: short[index] }),
-        without: { ...rules, optional: rules.optional.filter(o => o !== id) }
+        without: {
+          rules: { ...rules, optional: rules.optional.filter(o => o !== id) }
+        }
       }
     ]
   })
@@ -382,11 +419,16 @@ function ruleTags(
 
 const RuleTags: React.FC<{
   rules: Rules
+  period: Period
+  weeks: [Period, Period]
   people: Person[]
-  onChange: (rules: Rules) => void
-}> = ({ rules, people, onChange }) => {
+  onChange: (patch: Patch) => void
+}> = ({ rules, period, weeks, people, onChange }) => {
   const { t, lang } = useI18n()
-  const tags = ruleTags(rules, people, t, lang)
+  const tags = [
+    ...periodTag(period, weeks, t, lang),
+    ...ruleTags(rules, people, t, lang)
+  ]
   if (tags.length === 0) return null
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>

@@ -361,7 +361,9 @@
       "morning": "Morning",
       "afternoon": "Afternoon",
       "noDay": "Not %{day}",
-      "optional": "%{name} is optional"
+      "optional": "%{name} is optional",
+      "period": "From %{from} to %{to}",
+      "oneDay": "On %{day}"
     },
     "best": "Only one slot possible |||| The %{smart_count} best slots",
     "toConfirm": "to confirm with %{names}",

@@ -361,7 +361,9 @@
       "morning": "Vormittags",
       "afternoon": "Nachmittags",
       "noDay": "Nicht %{day}",
-      "optional": "%{name} ist optional"
+      "optional": "%{name} ist optional",
+      "period": "Von %{from} bis %{to}",
+      "oneDay": "Am %{day}"
     },
     "best": "Nur ein Zeitfenster möglich |||| Die %{smart_count} besten Zeitfenster",
     "toConfirm": "mit %{names} zu klären",

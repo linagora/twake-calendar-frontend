@@ -7,7 +7,9 @@ import {
   defaultDuration,
   meetingWindow,
   type MeetingSlotsAnswer,
+  type Period,
   type Person,
+  weekIndexOf,
   type Rules
 } from './meetingSlots'
 import { MeetingSlotsError, requestMeetingSlots } from './meetingSlotsApi'
@@ -22,7 +24,7 @@ export interface MeetingSlotsInput {
   eventUid?: string | null
 }
 
-type Query = { weekIndex: 0 | 1; rules: Rules; message: string | null }
+type Query = { period: Period; rules: Rules; message: string | null }
 type Status = 'loading' | 'ready' | 'failed' | 'rateLimited'
 type Result = {
   status: Status
@@ -48,7 +50,8 @@ async function loadPeople(
     [input.self.id, ...userIds.values()],
     span.from,
     span.to,
-    input.eventUid
+    input.eventUid,
+    input.timezone
   ).catch(() => {
     throw new MeetingSlotsError('failed')
   })
@@ -77,12 +80,13 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
   answer: MeetingSlotsAnswer | null
   people: Person[] | null
   rules: Rules
+  period: Period
   weekIndex: 0 | 1
   weeks: ReturnType<typeof meetingWindow>['weeks']
   setDuration: (minutes: number) => void
   setWeek: (index: 0 | 1) => void
   ask: (message: string) => void
-  setRules: (rules: Rules) => void
+  change: (patch: { rules?: Rules; period?: Period }) => void
   retry: () => void
 } {
   // The form is hidden while the finder is open: what it saw is what it uses
@@ -92,7 +96,7 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
     [input]
   )
   const [initial] = useState<Query>(() => ({
-    weekIndex: 0,
+    period: span.weeks[0],
     message: null,
     rules: {
       durationMinutes: defaultDuration(
@@ -134,7 +138,7 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
             message: next.message,
             timeZone: input.timezone,
             window: span,
-            weekIndex: next.weekIndex,
+            period: next.period,
             rules: next.rules,
             people
           }),
@@ -145,7 +149,12 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
       search()
         .then(done => {
           if (mine.signal.aborted) return done
-          setQuery({ ...next, message: null, rules: done.answer.rules })
+          setQuery({
+            // Only a sentence can change the period: the harness reads it there
+            period: next.message ? done.answer.period : next.period,
+            message: null,
+            rules: done.answer.rules
+          })
           setResult({ status: 'ready', ...done })
           return done
         })
@@ -174,7 +183,8 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
   return {
     ...result,
     rules: query.rules,
-    weekIndex: query.weekIndex,
+    period: query.period,
+    weekIndex: weekIndexOf(query.period, span.weeks),
     weeks: span.weeks,
     setDuration: durationMinutes =>
       go({
@@ -182,9 +192,10 @@ export function useMeetingSlots(options: MeetingSlotsInput): {
         message: null,
         rules: { ...query.rules, durationMinutes }
       }),
-    setWeek: weekIndex => go({ ...query, message: null, weekIndex }),
+    setWeek: index =>
+      go({ ...query, message: null, period: span.weeks[index] }),
     ask: message => go({ ...query, message }),
-    setRules: rules => go({ ...query, message: null, rules }),
+    change: patch => go({ ...query, ...patch, message: null }),
     retry: () => go(query)
   }
 }

@@ -130,7 +130,9 @@ const idOf = (body: Json, name: RegExp): string =>
 const slot = (
   start: string,
   end: string,
-  extra: Partial<Record<'missing' | 'optionalMissing' | 'unknown' | 'chained', string[]>> = {}
+  extra: Partial<
+    Record<'missing' | 'optionalMissing' | 'unknown' | 'chained', string[]>
+  > = {}
 ): Json => ({
   start,
   end,
@@ -259,7 +261,8 @@ function installNetwork(): void {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = input instanceof Request ? input : new Request(input, init)
+      const request =
+        input instanceof Request ? input : new Request(input, init)
       const text = await request.clone().text()
       let json: Json | null = null
       try {
@@ -315,7 +318,9 @@ const state = {
 
 const onClose = vi.fn()
 
-function renderModal(): ReturnType<typeof userEvent.setup> {
+function renderModal(
+  range: DateSelectInfo = defaultRange
+): ReturnType<typeof userEvent.setup> {
   const user = userEvent.setup()
   renderWithProviders(
     <I18n
@@ -328,7 +333,7 @@ function renderModal(): ReturnType<typeof userEvent.setup> {
       <EventPopover
         open={true}
         onClose={onClose}
-        selectedRange={defaultRange}
+        selectedRange={range}
         setSelectedRange={vi.fn()}
         calendarRef={{ current: { select: vi.fn() } } as any}
       />
@@ -355,18 +360,20 @@ const finderButton = (): HTMLElement =>
   screen.getByRole('button', { name: 'Trouver un créneau' })
 
 async function setup(
-  people: Person[] = [NADIA]
+  people: Person[] = [NADIA],
+  range: DateSelectInfo = defaultRange
 ): Promise<ReturnType<typeof userEvent.setup>> {
   directory = [NADIA, KARIM, PAUL, CLAIRE]
-  const user = renderModal()
+  const user = renderModal(range)
   for (const p of people) await addParticipant(user, p)
   return user
 }
 
 async function openFinder(
-  people: Person[] = [NADIA]
+  people: Person[] = [NADIA],
+  range: DateSelectInfo = defaultRange
 ): Promise<ReturnType<typeof userEvent.setup>> {
-  const user = await setup(people)
+  const user = await setup(people, range)
   await user.click(finderButton())
   await screen.findByRole('heading', { name: 'Trouver un créneau' }, LONG)
   await waitFor(() => expect(harnessCalls().length).toBeGreaterThan(0), LONG)
@@ -377,12 +384,12 @@ const slotButton = (re: RegExp): HTMLElement =>
   screen.getByRole('button', { name: re })
 
 const instants = (list: { start: string; end: string }[]): number[][] =>
-  list.map(b => [Date.parse(b.start), Date.parse(b.end)]).sort((a, b) => a[0] - b[0])
+  list
+    .map(b => [Date.parse(b.start), Date.parse(b.end)])
+    .sort((a, b) => a[0] - b[0])
 
 const asInstants = (list: { start: string; end: string }[]): number[][] =>
-  list
-    .map(b => [toMs(b.start), toMs(b.end)])
-    .sort((a, b) => a[0] - b[0])
+  list.map(b => [toMs(b.start), toMs(b.end)]).sort((a, b) => a[0] - b[0])
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -435,16 +442,24 @@ describe('Trouver un créneau: the button', () => {
     await setup([PAUL])
 
     expect(finderButton()).toBeInTheDocument()
-    expect(await screen.findByText('Tout le monde est libre.', {}, LONG)).toBeVisible()
+    expect(
+      await screen.findByText('Tout le monde est libre.', {}, LONG)
+    ).toBeVisible()
   })
 
   it('says who is not available at the chosen time', async () => {
     await setup([NADIA])
 
     expect(
-      await screen.findByText(/Pas disponible à cette heure : .*Nadia/, {}, LONG)
+      await screen.findByText(
+        /Pas disponible à cette heure : .*Nadia/,
+        {},
+        LONG
+      )
     ).toBeVisible()
-    expect(screen.queryByText('Tout le monde est libre.')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Tout le monde est libre.')
+    ).not.toBeInTheDocument()
   })
 
   it('does not call the harness before the user opens the finder', async () => {
@@ -475,7 +490,7 @@ describe('Trouver un créneau: the request to the harness', () => {
     expect(body.timeZone).toBe('Europe/Paris')
     expect(body.horizon).toEqual({ start: '2027-01-04', end: '2027-01-17' })
     expect(body.period.start).toBe('2027-01-04')
-    expect(['2027-01-08', '2027-01-10']).toContain(body.period.end)
+    expect(body.period.end).toBe('2027-01-10')
     expect(body.rules).toEqual({
       durationMinutes: 60,
       dayPart: null,
@@ -564,7 +579,12 @@ describe('Trouver un créneau: the request to the harness', () => {
     await waitFor(() => expect(harnessCalls()).toHaveLength(1), LONG)
 
     const text = harnessCalls()[0].text
-    for (const secret of [SECRET_TITLE, SECRET_UID, OWN_TITLE, OWN_DESCRIPTION]) {
+    for (const secret of [
+      SECRET_TITLE,
+      SECRET_UID,
+      OWN_TITLE,
+      OWN_DESCRIPTION
+    ]) {
       expect(text).not.toContain(secret)
     }
   })
@@ -575,7 +595,11 @@ describe('Trouver un créneau: choosing a slot', () => {
     await openFinder([NADIA])
 
     expect(
-      await screen.findByRole('button', { name: /Jeudi 7 janvier.*14:00 à 15:00/ }, LONG)
+      await screen.findByRole(
+        'button',
+        { name: /Jeudi 7 janvier.*14:00 à 15:00/ },
+        LONG
+      )
     ).toBeVisible()
     expect(
       screen.getByRole('button', { name: /Vendredi 8 janvier.*10:00 à 11:00/ })
@@ -598,9 +622,15 @@ describe('Trouver un créneau: choosing a slot', () => {
     )
     await user.click(finderButton())
     await user.click(
-      await screen.findByRole('button', { name: /Vendredi 8 janvier.*10:00 à 11:00/ }, LONG)
+      await screen.findByRole(
+        'button',
+        { name: /Vendredi 8 janvier.*10:00 à 11:00/ },
+        LONG
+      )
     )
-    await user.click(screen.getByRole('button', { name: 'Utiliser ce créneau' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Utiliser ce créneau' })
+    )
 
     expect(
       await screen.findByRole('button', { name: 'Changer de créneau' }, LONG)
@@ -615,7 +645,9 @@ describe('Trouver un créneau: choosing a slot', () => {
     expect(saved.title).toBe(OWN_TITLE)
     expect(saved.description).toBe(OWN_DESCRIPTION)
     expect(saved.timezone).toBe('Europe/Paris')
-    expect(Date.parse(saved.start)).toBe(Date.parse('2027-01-08T10:00:00+01:00'))
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-08T10:00:00+01:00')
+    )
     expect(Date.parse(saved.end)).toBe(Date.parse('2027-01-08T11:00:00+01:00'))
     expect(saved.attendee.map((a: Json) => a.cal_address)).toContain(
       'nadia@example.com'
@@ -625,20 +657,31 @@ describe('Trouver un créneau: choosing a slot', () => {
   it('uses the first slot when the user confirms without choosing', async () => {
     const user = await openFinder([NADIA])
     await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
-    await user.click(screen.getByRole('button', { name: 'Utiliser ce créneau' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Utiliser ce créneau' })
+    )
 
     const saved = await save()
-    expect(Date.parse(saved.start)).toBe(Date.parse('2027-01-07T14:00:00+01:00'))
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-07T14:00:00+01:00')
+    )
     expect(Date.parse(saved.end)).toBe(Date.parse('2027-01-07T15:00:00+01:00'))
   })
 
   it('marks the chosen slot as pressed, one at a time', async () => {
     const user = await openFinder([NADIA])
-    const second = await screen.findByRole('button', { name: /Vendredi 8 janvier/ }, LONG)
+    const second = await screen.findByRole(
+      'button',
+      { name: /Vendredi 8 janvier/ },
+      LONG
+    )
     await user.click(second)
 
     expect(second).toHaveAttribute('aria-pressed', 'true')
-    expect(slotButton(/Jeudi 7 janvier/)).toHaveAttribute('aria-pressed', 'false')
+    expect(slotButton(/Jeudi 7 janvier/)).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
   })
 
   it('shows the day of the chosen slot with the calendars of everybody', async () => {
@@ -663,12 +706,16 @@ describe('Trouver un créneau: going back', () => {
     expect(
       await screen.findByRole('button', { name: 'Trouver un créneau' }, LONG)
     ).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Changer de créneau' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Changer de créneau' })
+    ).toBeNull()
     expect(screen.getByText('Nadia Ferrand')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
 
     const saved = await save()
-    expect(Date.parse(saved.start)).toBe(Date.parse('2027-01-06T10:00:00+01:00'))
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-06T10:00:00+01:00')
+    )
     expect(Date.parse(saved.end)).toBe(Date.parse('2027-01-06T11:00:00+01:00'))
   })
 
@@ -689,12 +736,18 @@ describe('Trouver un créneau: refining the search', () => {
     const user = await openFinder([NADIA])
     await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
 
-    expect(screen.getByRole('button', { name: '1 h' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '1 h' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
     await user.click(screen.getByRole('button', { name: '1 h 30' }))
 
     await waitFor(() => expect(harnessCalls()).toHaveLength(2), LONG)
     expect(lastBody().rules.durationMinutes).toBe(90)
-    expect(screen.getByRole('button', { name: '1 h 30' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '1 h 30' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
     expect(lastBody().message).toBeNull()
 
     await user.click(screen.getByRole('button', { name: '30 min' }))
@@ -706,11 +759,17 @@ describe('Trouver un créneau: refining the search', () => {
     const user = await openFinder([NADIA])
     await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Semaine' }), '1')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Semaine' }),
+      '1'
+    )
 
     await waitFor(() => expect(harnessCalls()).toHaveLength(2), LONG)
     expect(lastBody().period.start).toBe('2027-01-11')
-    expect(lastBody().horizon).toEqual({ start: '2027-01-04', end: '2027-01-17' })
+    expect(lastBody().horizon).toEqual({
+      start: '2027-01-04',
+      end: '2027-01-17'
+    })
   })
 
   it('sends the typed sentence as the message', async () => {
@@ -783,9 +842,13 @@ describe('Trouver un créneau: refining the search', () => {
       const user = await openFinder([NADIA, PAUL])
       await sentence(user)
 
-      expect(screen.getByRole('button', { name: 'Retirer : Pas vendredi' })).toBeVisible()
       expect(
-        screen.getByRole('button', { name: /^Retirer : Présence de Paul.* facultative$/ })
+        screen.getByRole('button', { name: 'Retirer : Pas vendredi' })
+      ).toBeVisible()
+      expect(
+        screen.getByRole('button', {
+          name: /^Retirer : Présence de Paul.* facultative$/
+        })
       ).toBeVisible()
     })
 
@@ -807,7 +870,9 @@ describe('Trouver un créneau: refining the search', () => {
     it('searches again without the rule the user removes', async () => {
       const user = await openFinder([NADIA, PAUL])
       await sentence(user)
-      await user.click(screen.getByRole('button', { name: 'Retirer : Pas vendredi' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Retirer : Pas vendredi' })
+      )
 
       await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
       expect(lastBody().message).toBeNull()
@@ -823,7 +888,9 @@ describe('Trouver un créneau: refining the search', () => {
     it('removes the day part with its own tag', async () => {
       const user = await openFinder([NADIA, PAUL])
       await sentence(user)
-      await user.click(screen.getByRole('button', { name: 'Retirer : Le matin' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Retirer : Le matin' })
+      )
 
       await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
       expect(lastBody().rules.dayPart).toBeNull()
@@ -835,14 +902,21 @@ describe('Trouver un créneau: refining the search', () => {
     const pending: Array<(r: Response) => void> = []
     respond = body =>
       new Promise<Response>(resolve => {
-        pending.push(() => resolve(
-          answer(body, {
-            slots:
-              body.rules.durationMinutes === 90
-                ? [slot('2027-01-07T16:00:00+01:00', '2027-01-07T17:30:00+01:00')]
-                : THREE_SLOTS
-          })
-        ))
+        pending.push(() =>
+          resolve(
+            answer(body, {
+              slots:
+                body.rules.durationMinutes === 90
+                  ? [
+                      slot(
+                        '2027-01-07T16:00:00+01:00',
+                        '2027-01-07T17:30:00+01:00'
+                      )
+                    ]
+                  : THREE_SLOTS
+            })
+          )
+        )
       })
     const user = await openFinder([NADIA])
     await user.click(screen.getByRole('button', { name: '1 h 30' }))
@@ -867,11 +941,10 @@ describe('Trouver un créneau: refining the search', () => {
       })
     await openFinder([NADIA])
 
+    expect(screen.queryByRole('button', { name: /14:00 à 15:00/ })).toBeNull()
     expect(
-      screen.queryByRole('button', { name: /14:00 à 15:00/ })
-    ).toBeNull()
-    expect(
-      screen.getByRole('progressbar') ?? screen.getByText(/recherche|chargement/i)
+      screen.getByRole('progressbar') ??
+        screen.getByText(/recherche|chargement/i)
     ).toBeVisible()
     release()
     expect(
@@ -894,17 +967,27 @@ describe('Trouver un créneau: what the search can say', () => {
     const user = await openFinder([NADIA])
 
     expect(
-      await screen.findByText(/Aucun créneau d'1 h pour tous\. Les plus proches/, {}, LONG)
+      await screen.findByText(
+        /Aucun créneau d'1 h pour tous\. Les plus proches/,
+        {},
+        LONG
+      )
     ).toBeVisible()
     expect(screen.getByText(/Pas disponible : .*Nadia/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Passer à 30 min' })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Passer à 30 min' })
+    ).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Chercher la semaine suivante' })
     ).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: 'Utiliser quand même' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Utiliser quand même' })
+    )
     const saved = await save()
-    expect(Date.parse(saved.start)).toBe(Date.parse('2027-01-07T14:00:00+01:00'))
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-07T14:00:00+01:00')
+    )
   })
 
   it('searches again with a shorter duration from the exit', async () => {
@@ -920,7 +1003,9 @@ describe('Trouver un créneau: what the search can say', () => {
           })
         : answer(body)
     const user = await openFinder([NADIA])
-    await user.click(await screen.findByRole('button', { name: 'Passer à 30 min' }, LONG))
+    await user.click(
+      await screen.findByRole('button', { name: 'Passer à 30 min' }, LONG)
+    )
 
     await waitFor(() => expect(harnessCalls()).toHaveLength(2), LONG)
     expect(lastBody().rules.durationMinutes).toBe(30)
@@ -928,12 +1013,14 @@ describe('Trouver un créneau: what the search can say', () => {
 
   it('searches the next week from the exit', async () => {
     respond = (body, nth) =>
-      nth === 0
-        ? answer(body, { exact: false, slots: [] })
-        : answer(body)
+      nth === 0 ? answer(body, { exact: false, slots: [] }) : answer(body)
     const user = await openFinder([NADIA])
     await user.click(
-      await screen.findByRole('button', { name: 'Chercher la semaine suivante' }, LONG)
+      await screen.findByRole(
+        'button',
+        { name: 'Chercher la semaine suivante' },
+        LONG
+      )
     )
 
     await waitFor(() => expect(harnessCalls()).toHaveLength(2), LONG)
@@ -945,7 +1032,11 @@ describe('Trouver un créneau: what the search can say', () => {
     await openFinder([NADIA])
 
     expect(
-      await screen.findByText('Aucun créneau avec ces précisions. Retirez-en une.', {}, LONG)
+      await screen.findByText(
+        'Aucun créneau avec ces précisions. Retirez-en une.',
+        {},
+        LONG
+      )
     ).toBeVisible()
     expect(screen.queryByRole('button', { name: /Utiliser/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeVisible()
@@ -958,9 +1049,13 @@ describe('Trouver un créneau: what the search can say', () => {
       })
     await openFinder([NADIA, KARIM])
 
-    expect(await screen.findByText(/à confirmer avec .*Karim/, {}, LONG)).toBeVisible()
+    expect(
+      await screen.findByText(/à confirmer avec .*Karim/, {}, LONG)
+    ).toBeVisible()
     expect(screen.getAllByText('Agenda non visible').length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Utiliser ce créneau' })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Utiliser ce créneau' })
+    ).toBeVisible()
   })
 
   it('says in the form when a participant calendar is not visible', async () => {
@@ -981,44 +1076,63 @@ describe('Trouver un créneau: what the search can say', () => {
       'blabla{Enter}'
     )
 
-    expect(await screen.findByText(/Je n'ai pas compris/, {}, LONG)).toBeVisible()
-    expect(screen.getByRole('button', { name: /Jeudi 7 janvier/ })).toBeVisible()
+    expect(
+      await screen.findByText(/Je n'ai pas compris/, {}, LONG)
+    ).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: /Jeudi 7 janvier/ })
+    ).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Retirer/ })).toBeNull()
   })
 
   it.each([
-    ['503 model unavailable', () => jsonResponse({ error: 'model unavailable' }, 503)],
-    ['a network error', () => { throw new TypeError('Failed to fetch') }]
-  ])('says what went wrong on %s and offers to retry', async (_name, failure) => {
-    let failing = true
-    respond = body => (failing ? failure() : answer(body))
-    const user = await openFinder([NADIA])
+    [
+      '503 model unavailable',
+      () => jsonResponse({ error: 'model unavailable' }, 503)
+    ],
+    [
+      'a network error',
+      () => {
+        throw new TypeError('Failed to fetch')
+      }
+    ]
+  ])(
+    'says what went wrong on %s and offers to retry',
+    async (_name, failure) => {
+      let failing = true
+      respond = body => (failing ? failure() : answer(body))
+      const user = await openFinder([NADIA])
 
-    expect(await screen.findByRole('alert', {}, LONG)).toBeVisible()
-    expect(screen.queryByRole('button', { name: /Utiliser/ })).toBeNull()
-    const before = harnessCalls().length
+      expect(await screen.findByRole('alert', {}, LONG)).toBeVisible()
+      expect(screen.queryByRole('button', { name: /Utiliser/ })).toBeNull()
+      const before = harnessCalls().length
 
-    failing = false
-    await user.click(screen.getByRole('button', { name: /réessayer/i }))
+      failing = false
+      await user.click(screen.getByRole('button', { name: /réessayer/i }))
 
-    await waitFor(() => expect(harnessCalls()).toHaveLength(before + 1), LONG)
-    expect(
-      await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
-    ).toBeVisible()
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
+      await waitFor(() => expect(harnessCalls()).toHaveLength(before + 1), LONG)
+      expect(
+        await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
+      ).toBeVisible()
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+  )
 
   it('keeps the form usable after a failure of the harness', async () => {
     respond = () => jsonResponse({ error: 'model unavailable' }, 503)
     const user = await openFinder([NADIA])
     await screen.findByRole('alert', {}, LONG)
 
-    await user.click(screen.getByRole('button', { name: 'Revenir au formulaire' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Revenir au formulaire' })
+    )
     await user.type(screen.getByLabelText(fr.event.form.title), OWN_TITLE)
     const saved = await save()
 
     expect(saved.title).toBe(OWN_TITLE)
-    expect(Date.parse(saved.start)).toBe(Date.parse('2027-01-06T10:00:00+01:00'))
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-06T10:00:00+01:00')
+    )
   })
 })
 
@@ -1056,19 +1170,37 @@ describe('Trouver un créneau: names and keyboard', () => {
     await screen.findByRole('button', { name: /Jeudi 7 janvier/ }, LONG)
 
     const dialog = screen.getByRole('dialog')
-    for (const name of ['Revenir au formulaire', '30 min', '1 h', '1 h 30', 'Préciser', 'Annuler', 'Utiliser ce créneau']) {
+    for (const name of [
+      'Revenir au formulaire',
+      '30 min',
+      '1 h',
+      '1 h 30',
+      'Préciser',
+      'Annuler',
+      'Utiliser ce créneau'
+    ]) {
       expect(within(dialog).getByRole('button', { name })).toBeVisible()
     }
-    expect(within(dialog).getByRole('combobox', { name: 'Semaine' })).toBeVisible()
-    expect(within(dialog).getByRole('textbox', { name: 'Préciser la demande' })).toBeVisible()
-    expect(within(dialog).getByRole('heading', { name: 'Trouver un créneau' })).toBeVisible()
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Semaine' })
+    ).toBeVisible()
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Préciser la demande' })
+    ).toBeVisible()
+    expect(
+      within(dialog).getByRole('heading', { name: 'Trouver un créneau' })
+    ).toBeVisible()
   })
 
   it('opens the finder and chooses a slot with the keyboard only', async () => {
     const user = await setup([NADIA])
     finderButton().focus()
     await user.keyboard('{Enter}')
-    const second = await screen.findByRole('button', { name: /Vendredi 8 janvier/ }, LONG)
+    const second = await screen.findByRole(
+      'button',
+      { name: /Vendredi 8 janvier/ },
+      LONG
+    )
     second.focus()
     await user.keyboard(' ')
     expect(second).toHaveAttribute('aria-pressed', 'true')
@@ -1079,6 +1211,290 @@ describe('Trouver un créneau: names and keyboard', () => {
     expect(
       await screen.findByRole('button', { name: 'Changer de créneau' }, LONG)
     ).toBeVisible()
+  })
+})
+
+const FIRST = /Jeudi 7 janvier/
+
+describe('Trouver un créneau: the period the harness read', () => {
+  const WEEK_2 = { start: '2027-01-11', end: '2027-01-17' }
+  const WEEK_1 = { start: '2027-01-04', end: '2027-01-10' }
+  const MON_TO_WED = { start: '2027-01-04', end: '2027-01-06' }
+
+  async function ask(
+    user: ReturnType<typeof userEvent.setup>,
+    text: string
+  ): Promise<void> {
+    await screen.findByRole('button', { name: FIRST }, LONG)
+    await user.type(
+      screen.getByRole('textbox', { name: 'Préciser la demande' }),
+      `${text}{Enter}`
+    )
+    await waitFor(() => expect(harnessCalls()).toHaveLength(2), LONG)
+  }
+
+  const weekSelect = (): HTMLElement =>
+    screen.getByRole('combobox', { name: 'Semaine' })
+
+  it('shows the week of the period read in the sentence', async () => {
+    respond = (body, nth) =>
+      nth === 0 ? answer(body) : answer(body, { period: WEEK_2 })
+    const user = await openFinder([NADIA])
+    await ask(user, 'la semaine suivante')
+
+    await waitFor(() => expect(weekSelect()).toHaveValue('1'), LONG)
+  })
+
+  it('sends that period with the next request, a new duration', async () => {
+    respond = (body, nth) =>
+      nth === 0 ? answer(body) : answer(body, { period: WEEK_2 })
+    const user = await openFinder([NADIA])
+    await ask(user, 'la semaine suivante')
+    await user.click(screen.getByRole('button', { name: '1 h 30' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().period).toEqual(WEEK_2)
+    expect(lastBody().message).toBeNull()
+  })
+
+  it('sends that period when a tag is removed', async () => {
+    respond = (body, nth) =>
+      nth === 0
+        ? answer(body)
+        : answer(body, {
+            period: WEEK_2,
+            rules: { ...body.rules, dayPart: 'morning' }
+          })
+    const user = await openFinder([NADIA])
+    await ask(user, 'le matin de la semaine suivante')
+    await user.click(
+      await screen.findByRole('button', { name: 'Retirer : Le matin' }, LONG)
+    )
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().period).toEqual(WEEK_2)
+    expect(lastBody().rules.dayPart).toBeNull()
+  })
+
+  it('sends a period narrower than a week with the next request', async () => {
+    respond = (body, nth) =>
+      nth === 0 ? answer(body) : answer(body, { period: MON_TO_WED })
+    const user = await openFinder([NADIA])
+    await ask(user, 'du lundi au mercredi')
+    await user.click(screen.getByRole('button', { name: '30 min' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().period).toEqual(MON_TO_WED)
+  })
+
+  it('shows a period narrower than a week as a removable tag that restores the whole week', async () => {
+    respond = (body, nth) =>
+      nth === 0 ? answer(body) : answer(body, { period: MON_TO_WED })
+    const user = await openFinder([NADIA])
+    await ask(user, 'du lundi au mercredi')
+
+    const tag = await screen.findByRole(
+      'button',
+      { name: /^Retirer : .*lundi.*mercredi/i },
+      LONG
+    )
+    await user.click(tag)
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().period).toEqual(WEEK_1)
+    expect(lastBody().message).toBeNull()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /^Retirer : .*lundi.*mercredi/i })
+      ).toBeNull()
+    )
+    expect(weekSelect()).toHaveValue('0')
+  })
+
+  it('replaces the period when the user chooses a week by hand', async () => {
+    respond = (body, nth) =>
+      nth === 0 ? answer(body) : answer(body, { period: MON_TO_WED })
+    const user = await openFinder([NADIA])
+    await ask(user, 'du lundi au mercredi')
+    await screen.findByRole('button', { name: /^Retirer : /i }, LONG)
+
+    await user.selectOptions(weekSelect(), '1')
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(3), LONG)
+    expect(lastBody().period).toEqual(WEEK_2)
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /^Retirer : .*lundi.*mercredi/i })
+      ).toBeNull()
+    )
+  })
+})
+
+describe('Trouver un créneau: the free/busy request of the calendar', () => {
+  it('carries the timezone of the event, so all-day events are read there', async () => {
+    await openFinder([NADIA])
+    const freebusy = calls.filter(
+      c => c.method === 'POST' && c.url.pathname === '/dav/calendars/freebusy'
+    )
+
+    expect(freebusy.length).toBeGreaterThan(0)
+    for (const c of freebusy) {
+      expect(c.json?.timezone).toBe('Europe/Paris')
+    }
+  })
+})
+
+describe('Trouver un créneau: why a slot is proposed', () => {
+  const crowd = [NADIA, PAUL, KARIM]
+  const withSlot = (pick: (body: Json) => Json) => {
+    respond = body =>
+      answer(body, {
+        slots: [
+          slot(
+            '2027-01-07T14:00:00+01:00',
+            '2027-01-07T15:00:00+01:00',
+            pick(body)
+          )
+        ]
+      })
+  }
+
+  it('names one person who has no break', async () => {
+    withSlot(body => ({ chained: [idOf(body, /Nadia/)] }))
+    await openFinder(crowd)
+
+    expect(
+      await screen.findByText('Sans pause pour Nadia', {}, LONG)
+    ).toBeVisible()
+  })
+
+  it('names two people who have no break', async () => {
+    withSlot(body => ({ chained: [idOf(body, /Nadia/), idOf(body, /Paul/)] }))
+    await openFinder(crowd)
+
+    expect(
+      await screen.findByText('Sans pause pour Nadia et Paul', {}, LONG)
+    ).toBeVisible()
+  })
+
+  it('counts the people when more than two have no break', async () => {
+    withSlot(body => ({
+      chained: [idOf(body, /Nadia/), idOf(body, /Paul/), idOf(body, /Karim/)]
+    }))
+    await openFinder(crowd)
+
+    expect(
+      await screen.findByText('Sans pause pour 3 personnes', {}, LONG)
+    ).toBeVisible()
+  })
+
+  it('says everybody when nobody has a break', async () => {
+    withSlot(body => ({ chained: body.people.map((p: Json) => p.id) }))
+    await openFinder(crowd)
+
+    expect(
+      await screen.findByText('Sans pause pour tout le monde', {}, LONG)
+    ).toBeVisible()
+  })
+
+  it('says whose presence is optional when they are away', async () => {
+    withSlot(body => ({ optionalMissing: [idOf(body, /Paul/)] }))
+    await openFinder(crowd)
+
+    expect(
+      await screen.findByText('Sans Paul, présence facultative', {}, LONG)
+    ).toBeVisible()
+  })
+})
+
+describe('Trouver un créneau: Escape', () => {
+  it('returns to the form without closing the dialog, and gives the focus back to the button', async () => {
+    const user = await openFinder([NADIA])
+    await screen.findByRole('button', { name: FIRST }, LONG)
+
+    await user.keyboard('{Escape}')
+
+    const button = await screen.findByRole(
+      'button',
+      { name: 'Trouver un créneau' },
+      LONG
+    )
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeVisible()
+    await waitFor(() => expect(button).toHaveFocus())
+  })
+})
+
+describe('Trouver un créneau: an all-day event', () => {
+  const allDayRange = {
+    startStr: '2027-01-06',
+    endStr: '2027-01-07',
+    start: new Date('2027-01-06T00:00'),
+    end: new Date('2027-01-07T00:00'),
+    allDay: true,
+    resource: undefined
+  } as unknown as DateSelectInfo
+
+  it('searches for an hour by default', async () => {
+    await openFinder([NADIA], allDayRange)
+
+    expect(lastBody().rules.durationMinutes).toBe(60)
+  })
+
+  it('turns all-day off and sets both times when a slot is used', async () => {
+    const user = await openFinder([NADIA], allDayRange)
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: /Vendredi 8 janvier.*10:00 à 11:00/ },
+        LONG
+      )
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Utiliser ce créneau' })
+    )
+    await screen.findByRole('button', { name: 'Changer de créneau' }, LONG)
+
+    const saved = await save()
+    expect(saved.allday).toBe(false)
+    expect(saved.timezone).toBe('Europe/Paris')
+    expect(Date.parse(saved.start)).toBe(
+      Date.parse('2027-01-08T10:00:00+01:00')
+    )
+    expect(Date.parse(saved.end)).toBe(Date.parse('2027-01-08T11:00:00+01:00'))
+  })
+})
+
+describe('Trouver un créneau: too many requests', () => {
+  it('says so with its own message, and retries', async () => {
+    let limited = true
+    respond = body =>
+      limited ? jsonResponse({ error: 'rate limited' }, 429) : answer(body)
+    const user = await openFinder([NADIA])
+
+    const alert = await screen.findByRole('alert', {}, LONG)
+    expect(alert).toHaveTextContent(
+      'Trop de demandes pour le moment. Réessayez dans une minute.'
+    )
+    expect(alert).not.toHaveTextContent("La recherche n'a pas abouti.")
+    const before = harnessCalls().length
+
+    limited = false
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+    await waitFor(() => expect(harnessCalls()).toHaveLength(before + 1), LONG)
+    expect(
+      await screen.findByRole('button', { name: FIRST }, LONG)
+    ).toBeVisible()
+  })
+
+  it('keeps the other failures on their own message', async () => {
+    respond = () => jsonResponse({ error: 'model unavailable' }, 503)
+    await openFinder([NADIA])
+
+    expect(await screen.findByRole('alert', {}, LONG)).toHaveTextContent(
+      "La recherche n'a pas abouti."
+    )
   })
 })
 
