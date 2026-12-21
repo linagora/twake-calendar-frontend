@@ -553,25 +553,33 @@ function chainedWho(
   return nameOf(chained)
 }
 
+// Who is absent, when someone is
+function absenceWhy(slot: Slot, nameOf: NameOf, t: Translate): string | null {
+  if (slot.missing.length > 0) {
+    return t('findSlot.slot.unavailable', {
+      names: nameOf([...slot.missing, ...slot.optionalMissing])
+    })
+  }
+  if (slot.optionalMissing.length === 0) return null
+  return t('findSlot.slot.withoutOptional', {
+    names: nameOf(slot.optionalMissing)
+  })
+}
+
 function slotWhy(
   slot: Slot,
   total: number,
   nameOf: NameOf,
   t: Translate
 ): string {
-  if (slot.missing.length > 0) {
-    return t('findSlot.slot.unavailable', {
-      names: nameOf([...slot.missing, ...slot.optionalMissing])
-    })
-  }
-  if (slot.optionalMissing.length > 0) {
-    return t('findSlot.slot.withoutOptional', {
-      names: nameOf(slot.optionalMissing)
-    })
-  }
-  if (slot.unknown.length > 0) {
-    return t('findSlot.toConfirm', { names: nameOf(slot.unknown) })
-  }
+  // A slot with unknown people always says so, next to who is absent
+  const parts = [
+    absenceWhy(slot, nameOf, t),
+    slot.unknown.length > 0
+      ? t('findSlot.toConfirm', { names: nameOf(slot.unknown) })
+      : null
+  ].filter(Boolean)
+  if (parts.length > 0) return parts.join(', ')
   if (slot.chained.length === 0) return t('findSlot.slot.margin')
   return t('findSlot.slot.noBreak', {
     who: chainedWho(slot.chained, total, nameOf, t)

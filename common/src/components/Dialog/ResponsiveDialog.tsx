@@ -321,13 +321,13 @@ function ResponsiveDialog({
     event: unknown,
     reason: 'backdropClick' | 'escapeKeyDown'
   ): void => {
-    // Expanded, or without a backdrop (framed, the form is the whole page),
-    // a click beside the dialog is no request to close it
     // Escape goes back to what the dialog showed before, never out of it
     if (onBack && reason === 'escapeKeyDown') {
       onBack()
       return
     }
+    // Expanded, or without a backdrop (framed, the form is the whole page),
+    // a click beside the dialog is no request to close it
     const hasNoBackdrop = isExpanded || otherDialogProps.hideBackdrop
     if (hasNoBackdrop && reason === 'backdropClick') {
       return
