@@ -24,25 +24,27 @@ const isPeriod = (value: unknown): value is Period =>
   typeof value.start === 'string' &&
   typeof value.end === 'string'
 
+const isDayPart = (value: unknown): value is Rules['dayPart'] =>
+  value === null || value === 'morning' || value === 'afternoon'
+
 function isRules(value: unknown): value is Rules {
   return (
     isRecord(value) &&
     typeof value.durationMinutes === 'number' &&
-    (value.dayPart === null ||
-      value.dayPart === 'morning' ||
-      value.dayPart === 'afternoon') &&
+    isDayPart(value.dayPart) &&
     isStrings(value.excludedDays) &&
     isStrings(value.optional)
   )
 }
 
+const isDateString = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
 function isSlot(value: unknown): value is Slot {
   return (
     isRecord(value) &&
-    typeof value.start === 'string' &&
-    typeof value.end === 'string' &&
-    !Number.isNaN(Date.parse(value.start)) &&
-    !Number.isNaN(Date.parse(value.end)) &&
+    isDateString(value.start) &&
+    isDateString(value.end) &&
     isStrings(value.missing) &&
     isStrings(value.optionalMissing) &&
     isStrings(value.unknown) &&
@@ -50,15 +52,22 @@ function isSlot(value: unknown): value is Slot {
   )
 }
 
+const isSlots = (value: unknown): value is Slot[] =>
+  Array.isArray(value) && value.every(isSlot)
+
+function hasFlags(
+  raw: Record<string, unknown>
+): raw is Record<string, unknown> & { understood: boolean; exact: boolean } {
+  return typeof raw.understood === 'boolean' && typeof raw.exact === 'boolean'
+}
+
 function parseAnswer(raw: unknown): MeetingSlotsAnswer {
   if (
     !isRecord(raw) ||
-    typeof raw.understood !== 'boolean' ||
-    typeof raw.exact !== 'boolean' ||
+    !hasFlags(raw) ||
     !isPeriod(raw.period) ||
     !isRules(raw.rules) ||
-    !Array.isArray(raw.slots) ||
-    !raw.slots.every(isSlot)
+    !isSlots(raw.slots)
   ) {
     throw new MeetingSlotsError('failed')
   }

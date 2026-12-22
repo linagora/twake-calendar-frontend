@@ -41,23 +41,50 @@ type Result = {
 // The identifiers the harness gets: never the e-mail, nor the id of the user
 const opaqueId = (index: number): string => `p${index}`
 
+type Span = ReturnType<typeof meetingWindow>
+
+const failed = (): never => {
+  throw new MeetingSlotsError('failed')
+}
+
+// The organizer is resolved too, unless it is the signed-in user
+async function resolveUserIds(
+  input: MeetingSlotsInput,
+  others: userAttendee[],
+  organizerIsMe: boolean
+): Promise<Map<string, string | undefined>> {
+  const resolved = await resolveAll([
+    ...(organizerIsMe ? [] : [{ email: input.organizer.email }]),
+    ...others.map(a => ({ email: a.cal_address, userId: a.openpaasId }))
+  ])
+  return new Map(resolved.map(r => [r.email, r.userId]))
+}
+
+const asPerson = (
+  a: userAttendee,
+  index: number,
+  busy: Awaited<ReturnType<typeof getBusyRanges>>,
+  userIds: Map<string, string | undefined>
+): Person => ({
+  id: opaqueId(index + 1),
+  name: a.cn || a.cal_address,
+  self: false,
+  busy: busy[userIds.get(a.cal_address) ?? ''] ?? null
+})
+
 async function loadPeople(
   input: MeetingSlotsInput,
-  span: ReturnType<typeof meetingWindow>
+  span: Span
 ): Promise<Person[]> {
   const { organizer, me } = input
   const organizerIsMe = sameAddress(organizer.email, me.email)
   const others = input.attendees.filter(
     a => !sameAddress(a.cal_address, organizer.email)
   )
-  const resolved = await resolveAll([
-    ...(organizerIsMe ? [] : [{ email: organizer.email }]),
-    ...others.map(a => ({ email: a.cal_address, userId: a.openpaasId }))
-  ])
-  const userIds = new Map(resolved.map(r => [r.email, r.userId]))
+  const userIds = await resolveUserIds(input, others, organizerIsMe)
   const organizerId = organizerIsMe ? me.id : userIds.get(organizer.email)
   // Without its own calendar the search could not keep the organizer free
-  if (!organizerId) throw new MeetingSlotsError('failed')
+  if (!organizerId) return failed()
   const busy = await getBusyRanges(
     [
       ...new Set([organizerId, ...others.map(a => userIds.get(a.cal_address))])
@@ -66,11 +93,8 @@ async function loadPeople(
     span.to,
     input.eventUid,
     input.timezone
-  ).catch(() => {
-    throw new MeetingSlotsError('failed')
-  })
-  const own = busy[organizerId]
-  if (!own) throw new MeetingSlotsError('failed')
+  ).catch(failed)
+  const own = busy[organizerId] ?? failed()
   return [
     {
       id: opaqueId(0),
@@ -78,12 +102,7 @@ async function loadPeople(
       self: true,
       busy: own
     },
-    ...others.map((a, i) => ({
-      id: opaqueId(i + 1),
-      name: a.cn || a.cal_address,
-      self: false,
-      busy: busy[userIds.get(a.cal_address) ?? ''] ?? null
-    }))
+    ...others.map((a, i) => asPerson(a, i, busy, userIds))
   ]
 }
 
@@ -92,7 +111,7 @@ type Searched = { answer: MeetingSlotsAnswer; people: Person[] }
 // The people are read once; a failed read is tried again with the next search
 async function runSearch(
   input: MeetingSlotsInput,
-  span: ReturnType<typeof meetingWindow>,
+  span: Span,
   next: Query,
   peopleLoad: RefObject<Promise<Person[]> | null>,
   signal: AbortSignal
