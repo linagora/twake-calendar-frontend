@@ -16,7 +16,6 @@ export const CALENDAR = 'https://calendar.example.com'
 export const HARNESS = 'https://harness.example.com'
 export const ELSEWHERE = 'https://elsewhere.example.com'
 
-
 /*
  * Need: docs of 2026-12-21 "Trouver un créneau" (Contrat, Calendar) and the
  * approved design Dialogue.dc.html (French copy). The only fake is the
@@ -156,12 +155,12 @@ export const answer = (body: Json, over: Json = {}): Response =>
     ...over
   })
 
-
 export const harnessCalls = (): Call[] =>
   ctx.calls.filter(
     c => c.method === 'POST' && c.url.href === `${HARNESS}/v1/meeting-slots`
   )
-export const harnessBodies = (): Json[] => harnessCalls().map(c => c.json as Json)
+export const harnessBodies = (): Json[] =>
+  harnessCalls().map(c => c.json as Json)
 export const lastBody = (): Json => harnessBodies().at(-1) as Json
 
 async function route(call: Call): Promise<Response> {
@@ -382,9 +381,14 @@ export async function setup(
   people: Person[] = [NADIA],
   range: DateSelectInfo = defaultRange
 ): Promise<ReturnType<typeof userEvent.setup>> {
-  ctx.directory = [...people, ...ctx.extraPeople, NADIA, KARIM, PAUL, CLAIRE].filter(
-    (p, i, all) => all.findIndex(q => q.email === p.email) === i
-  )
+  ctx.directory = [
+    ...people,
+    ...ctx.extraPeople,
+    NADIA,
+    KARIM,
+    PAUL,
+    CLAIRE
+  ].filter((p, i, all) => all.findIndex(q => q.email === p.email) === i)
   const user = renderModal(range)
   for (const p of people) await addParticipant(user, p)
   return user
@@ -409,9 +413,10 @@ export const instants = (list: { start: string; end: string }[]): number[][] =>
     .map(b => [Date.parse(b.start), Date.parse(b.end)])
     .sort((a, b) => a[0] - b[0])
 
-export const asInstants = (list: { start: string; end: string }[]): number[][] =>
+export const asInstants = (
+  list: { start: string; end: string }[]
+): number[][] =>
   list.map(b => [toMs(b.start), toMs(b.end)]).sort((a, b) => a[0] - b[0])
-
 
 export const ctx = {
   calls: [] as Call[],
@@ -426,7 +431,6 @@ export const ctx = {
 }
 
 export const FIRST = /Jeudi 7 janvier/
-
 
 export const CAL_ID = `${SELF_ID}/cal1`
 export const BOSS: Person = {

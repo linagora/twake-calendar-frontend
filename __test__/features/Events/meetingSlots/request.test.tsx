@@ -183,7 +183,9 @@ describe('Trouver un créneau: the token', () => {
     for (const c of foreign) {
       expect(c.headers.get('Authorization')).toBeNull()
     }
-    expect(JSON.stringify(ctx.calls.map(c => c.text))).not.toContain('user-token')
+    expect(JSON.stringify(ctx.calls.map(c => c.text))).not.toContain(
+      'user-token'
+    )
   })
 
   it('does not send the token to the harness while the setting is absent', async () => {
