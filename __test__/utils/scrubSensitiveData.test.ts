@@ -38,6 +38,22 @@ describe('scrubSensitiveData', () => {
       ).toBe('https://cal.example/booking/confirmed/[Filtered]?x=1')
     })
 
+    it('masks the event registration token, in the query and in the path', () => {
+      expect(
+        scrubText(
+          'GET https://pub.example/sharedEvents?eventToken=tok1&x=1 api/events?eventToken=tok2 api/eventTokens/tok3?y=2'
+        )
+      ).toBe(
+        'GET https://pub.example/sharedEvents?eventToken=[Filtered]&x=1 api/events?eventToken=[Filtered] api/eventTokens/[Filtered]?y=2'
+      )
+    })
+
+    it('keeps the authenticated list of event tokens', () => {
+      expect(scrubText('GET api/calendars/c1/e1/eventTokens failed')).toBe(
+        'GET api/calendars/c1/e1/eventTokens failed'
+      )
+    })
+
     it('masks email addresses, plain or URL encoded', () => {
       expect(
         scrubText('user alice.b@gouv.fr and bob%40gouv.fr not found')
@@ -251,6 +267,12 @@ describe('scrubSensitiveData', () => {
       expect(
         scrubUrl('https://cal.example/dav/calendars/alice@gouv.fr/cal.json')
       ).toBe('https://cal.example/dav/calendars/[email]/cal.json')
+    })
+
+    it('masks the event registration token of a fetch breadcrumb', () => {
+      expect(scrubUrl('https://side.example/api/eventTokens/tok123')).toBe(
+        'https://side.example/api/eventTokens/[Filtered]'
+      )
     })
   })
 

@@ -116,7 +116,13 @@
     "unavailable": "Impossibile aprire Twake Mail qui.",
     "openInNewTab": "Apri Twake Mail in una nuova scheda",
     "sent": "Email inviata",
-    "draft": "Email salvata nelle bozze"
+    "draft": "Email salvata nelle bozze",
+    "replace": {
+      "title": "Chiudere l'email in corso?",
+      "body": "Per scrivere una nuova email, bisogna chiudere quella in corso. Le ultime modifiche potrebbero non essere salvate nelle bozze.",
+      "keep": "Continua a scrivere",
+      "confirm": "Chiudi e scrivi una nuova"
+    }
   },
   "search": {
     "searchIn": "Cerca in",
@@ -409,7 +415,8 @@
   "pageTitle": {
     "search": "Risultati della ricerca per «%{query}»",
     "booking": "Prenota %{name} con %{owner}",
-    "rsvp": "Invito: %{title}"
+    "rsvp": "Invito: %{title}",
+    "sharedEvent": "Evento condiviso: %{title}"
   },
   "settings": {
     "title": "Impostazioni",
@@ -560,7 +567,8 @@
     "externalSender": {
       "title": "Inviato da %{sentBy} per conto di %{organizerName}",
       "description": "Questo invito non è stato inviato dal suo organizzatore (%{organizerEmail}), ma da un indirizzo che non appartiene al suo dominio. Verifica con l'organizzatore prima di fidarti."
-    }
+    },
+    "copyLinkFailed": "Impossibile copiare il link di registrazione. Riprova."
   },
   "dateTimeFields": {
     "date": "Data",
@@ -662,7 +670,8 @@
     "emailCopied": "Indirizzo email copiato",
     "cannotOpenChatExternalUser": "Impossibile aprire una chat con un utente esterno",
     "openChat": "Apri una chat con %{attendee}",
-    "printSchedule": "Stampa la tua agenda in PDF"
+    "printSchedule": "Stampa la tua agenda in PDF",
+    "copyRegistrationLink": "Copia link di registrazione"
   },
   "print": {
     "action": "Stampa agenda",
@@ -829,6 +838,18 @@
     "untrustedFrame": {
       "title": "Twake Calendar non può aprirsi in questa pagina",
       "description": "Un'altra pagina mostra questa app: apri direttamente Twake Calendar per continuare."
+    }
+  },
+  "sharedEvent": {
+    "register": {
+      "notice": "Chiunque abbia il link può vedere la tua risposta e il tuo indirizzo e-mail",
+      "success": "Registrazione completata. È stato inviato un invito alla tua e-mail."
+    },
+    "error": {
+      "invalidEmail": "Inserisci un indirizzo e-mail valido.",
+      "attendeeLimitReached": "È stato raggiunto il numero massimo di partecipanti per questo link.",
+      "refreshFailed": "Impossibile aggiornare l’elenco dei partecipanti. Ricarica la pagina per vedere le risposte più recenti.",
+      "registerFailed": "Registrazione non riuscita. Riprova."
     }
   }
 }

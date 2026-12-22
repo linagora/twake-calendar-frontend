@@ -4,6 +4,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import EditIcon from '@mui/icons-material/Edit'
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined'
+import LinkIcon from '@mui/icons-material/Link'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { useI18n } from 'twake-i18n'
 import { fetchEventIcs } from '@common/features/Events/EventDao'
@@ -24,6 +25,8 @@ interface EventPreviewHeaderProps {
   onEditInOrganizerCalendar?: () => void
   editInOrganizerCalendarTooltip?: string
   onDelete: () => void
+  onCopyRegistrationLink?: (clicked: Element) => void
+  copyingRegistrationLink?: boolean
 }
 
 export const EventPreviewHeader: React.FC<EventPreviewHeaderProps> = ({
@@ -38,7 +41,9 @@ export const EventPreviewHeader: React.FC<EventPreviewHeaderProps> = ({
   onMoreClick,
   onEditInOrganizerCalendar,
   editInOrganizerCalendarTooltip,
-  onDelete
+  onDelete,
+  onCopyRegistrationLink,
+  copyingRegistrationLink
 }: EventPreviewHeaderProps) => {
   const { t } = useI18n()
   const debugMode = useDebugMode()
@@ -91,6 +96,18 @@ export const EventPreviewHeader: React.FC<EventPreviewHeaderProps> = ({
             onClick={onEdit}
           >
             <EditIcon />
+          </IconButton>
+        </Tooltip>
+      )}
+      {onCopyRegistrationLink && (
+        <Tooltip title={t('tooltip.copyRegistrationLink')}>
+          <IconButton
+            size="small"
+            aria-label={t('tooltip.copyRegistrationLink')}
+            disabled={copyingRegistrationLink}
+            onClick={e => onCopyRegistrationLink(e.currentTarget)}
+          >
+            <LinkIcon />
           </IconButton>
         </Tooltip>
       )}

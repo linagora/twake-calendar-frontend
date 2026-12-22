@@ -1,10 +1,15 @@
-import { Dialog, type DialogProps } from '@common/ds/Dialog/Dialog'
 import { useScreenSizeDetection } from '@common/useScreenSizeDetection'
 import { visuallyHidden } from '@common/utils/visuallyHidden'
 import { MailComposerSkeleton } from '@linagora/twake-app-skeleton/mail'
 import type { Sdk } from '@linagora/twake-sdk'
-import { Box, DialogTitle, Typography } from '@linagora/twake-mui'
-import { useState } from 'react'
+import {
+  Box,
+  DialogDragHandle,
+  DialogTitle,
+  DockedDialog,
+  Typography
+} from '@linagora/twake-mui'
+import { useId, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import type {
   MailComposeOutcome,
@@ -24,27 +29,15 @@ interface MailComposerDialogProps {
   onClose: (outcome: MailComposeOutcome) => void
 }
 
-type DialogLayout = Pick<DialogProps, 'maxWidth' | 'fullScreen'> & {
-  paperClassName: string
-}
-
-// Bottom right, out of the way of the calendar
-const bottomRight = { justifyContent: 'flex-end', alignItems: 'flex-end' }
-
 /**
- * On desktop the composer is wider (900px) than tall (32rem), the height
- * capped to the window by MUI, at the bottom right; on a phone it fills the
- * screen. The message that it failed takes a small dialog.
+ * loading: the frame lies under the skeleton at the size of the dialog: Mail
+ * lays itself out for the width of its frame when it starts, and hidden with
+ * display none it would draw its phone layout, without its header
  */
-function computeDialogLayout(
-  status: ComposerStatus,
-  isMobile: boolean
-): DialogLayout {
-  if (status === 'failed') {
-    return { maxWidth: 'sm', fullScreen: false, paperClassName: '' }
-  }
-  if (isMobile) return { maxWidth: 'md', fullScreen: true, paperClassName: '' }
-  return { maxWidth: 'md', fullScreen: false, paperClassName: 'u-h-6' }
+const frameClassNames: Record<ComposerStatus, string> = {
+  loading: 'u-pos-absolute u-top-0 u-left-0 u-w-100 u-h-100',
+  ready: 'u-flex-auto',
+  failed: 'u-hide'
 }
 
 export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
@@ -58,27 +51,37 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
   // The dialog mounts its content after its first render: wait for the node
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const status = useMailComposeIntent({ sdk, container, request, onClose })
-  const { paperClassName, ...layout } = computeDialogLayout(status, isMobile)
+  const titleId = useId()
   const isLoading = status === 'loading'
+  const isFailed = status === 'failed'
 
   const handleCancel = (): void => onClose('cancelled')
 
+  // Beside the calendar, which stays usable: only its own close buttons close
+  // it, Mail's saving the draft
   return (
-    <Dialog
+    <DockedDialog
       open
-      onClose={handleCancel}
-      fullWidth
-      {...layout}
-      slotProps={{
-        paper: { className: paperClassName },
-        container: { sx: isMobile ? undefined : bottomRight }
-      }}
+      draggable
+      aria-labelledby={titleId}
+      size={isFailed ? 'medium' : 'large'}
+      fullScreen={isMobile && !isFailed}
+      // On desktop the composer is wider (800px) than tall (32rem)
+      className={isFailed || isMobile ? undefined : 'u-h-6'}
     >
-      <DialogTitle sx={status === 'failed' ? undefined : visuallyHidden}>
+      <DialogTitle id={titleId} sx={isFailed ? undefined : visuallyHidden}>
         {t('mailComposer.title')}
       </DialogTitle>
+      <Box
+        ref={setContainer}
+        data-testid="mail-composer-frame"
+        aria-busy={isLoading}
+        // Out of reach of the keyboard under the skeleton
+        inert={isLoading}
+        className={`u-flex u-ov-hidden ${frameClassNames[status]}`}
+      />
       {isLoading && (
-        <Box className="u-flex-auto u-ov-hidden">
+        <Box className="u-pos-relative u-flex-auto u-ov-hidden">
           {/* The skeleton is hidden from assistive technologies: say it here */}
           <Typography role="status" sx={visuallyHidden}>
             {t('mailComposer.loading')}
@@ -100,20 +103,22 @@ export const MailComposerDialog: React.FC<MailComposerDialogProps> = ({
           />
         </Box>
       )}
-      {status === 'failed' && (
+      {isFailed && (
         <MailComposerUnavailable
           request={request}
           mailSpaUrl={mailSpaUrl}
           onCancel={handleCancel}
         />
       )}
-      <Box
-        ref={setContainer}
-        data-testid="mail-composer-frame"
-        aria-busy={isLoading}
-        // `hidden` loses to the display of u-flex: u-hide wins
-        className={`u-flex u-flex-auto u-ov-hidden${status === 'ready' ? '' : ' u-hide'}`}
-      />
-    </Dialog>
+      {/* The page gets no pointer events from the frame: an invisible handle
+          over the title of Mail's header moves the dialog, leaving Mail's
+          close button (the last 48px) free */}
+      {!isMobile && !isFailed && (
+        <DialogDragHandle
+          data-testid="mail-composer-drag-handle"
+          className="u-pos-absolute u-top-0 u-left-0 u-right-xxl u-pt-3"
+        />
+      )}
+    </DockedDialog>
   )
 }

@@ -437,6 +437,34 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the common settings and the calendar share `core.theme`; now that the common settings save `"contrast"`, the calendar must show that theme instead of falling back to System.
 - Scope: desktop and mobile, `ColorSchemeSync` and Settings > General > Theme (`common/src/features/Settings`), `calendarColorSchemes` (`common/src/theme/makeCalendarOverrides.tsx`).
 
+## 2026-12-10, [Product] Event registration links open on `/sharedEvents` and invite by email as pending
+
+- Decision: the private event preview copies `${PUBLIC_PAGE_BASE}/sharedEvents?eventToken=<token>` for owners and write-delegated owners (reusing an existing `ADD_ATTENDEE` token without expiration when present, or creating one), except that write-delegated owners cannot copy links for `PRIVATE` (or `CONFIDENTIAL`) events and resource calendars are excluded from the preview copy action. Excal serves `/sharedEvents?eventToken=<token>` with the `Attending?` selector (Yes/No/Maybe), revealing the email input and Cancel/Confirm actions only after one of the three buttons is clicked, and displaying a post-registration toast while refreshing the participants list.
+- Decided by: user choice during implementation of [#2288](https://github.com/linagora/twake-calendar-frontend/issues/2288), 2026-12-10; matching backend PR [linagora/twake-calendar-side-service#1659](https://github.com/linagora/twake-calendar-side-service/pull/1659) which adds unauthenticated attendees with `PARTSTAT=NEEDS-ACTION` and emails an invitation to confirm.
+- Why: reusing a single `ADD_ATTENDEE` token avoids creating duplicate tokens on repeated copies, and `/sharedEvents` matches the Figma registration UI while using the `addAttendee` backend contract.
+- Scope: desktop and mobile, `common` (event preview copy link) and `apps/public` (`/sharedEvents`).
+
+## 2026-12-14, [Product] Shared-event registration sends the selected RSVP
+
+- Decision: partially replaces the decision of 2026-12-10, “Event registration links open on `/sharedEvents` and invite by email as pending”. Only new attendees with addresses outside hosted domains receive the selected RSVP as `PARTSTAT` in place of `NEEDS-ACTION`. Confirming registration on `/sharedEvents` sends `participationStatus` alongside `mailAddress` to `POST /api/events/addAttendee`: Yes sends `ACCEPTED`, No sends `DECLINED`, and Maybe sends `TENTATIVE`.
+- Asked during implementation of [#2288](https://github.com/linagora/twake-calendar-frontend/issues/2288), 2026-12-14.
+- Why: the side service can record the selected RSVP as the attendee's `PARTSTAT`. For addresses on a hosted domain, the service keeps `NEEDS-ACTION` so the address owner can respond. The service emails an invitation in both cases. The refreshed event shows the service's stored status. [Side-service event link API](https://github.com/linagora/twake-calendar-side-service/blob/main/docs/apis/eventLink.md)
+- Scope: `apps/public` shared-event registration form and API request.
+
+## 2026-12-17, [UX] The Mail composer stays open beside the calendar
+
+- Decision: the composer of Twake Mail opens in the `DockedDialog` of twake-mui, at the bottom right of the window, and the calendar stays usable beside it: no backdrop, no focus trap, and neither Escape nor a click beside it closes it, only its own close buttons (Mail's, which saves the draft, the skeleton's while Mail loads, the failure's). It sits under the modals of the calendar, which cover it, so "Email attendees" and the email action of an attendee card in the event preview close the preview first. A second email asked for while one is open asks "Close the email you are writing?": keep writing, or close it and write the new one, at the risk of losing the changes Mail has not yet saved as a draft. On desktop an invisible handle over the title of Mail's header moves it; on mobile it fills the screen. While Mail loads, its frame lies at the size of the dialog under the skeleton instead of being hidden. While a composer is open, the browser asks before a reload or a closed tab drops it: Calendar cannot tell what is typed in Mail's frame.
+- Decided by: the PO, through Camille Moussu (front-end developer), 2026-12-14 (under the modals, the second email) and 2026-12-17 (dock it in Calendar and Contacts)
+- Why: an email about an event is written while looking at the calendar; the modal of #2302 hid it. Mail lays itself out for the width of its frame when it starts, so a hidden frame would draw its phone layout under the drag handle.
+- Scope: desktop and mobile, `MailComposerDialog`, `MailComposerProvider`, `ReplaceMailDialog` and `CloseOnComposeMail` of `common/src/features/MailComposer`, `EventPreviewModal`, the 7 locales.
+
+## 2026-12-19, [Infra] The event registration token is masked in the logs like the other URL credentials
+
+- Decision: the access log of the nginx of both images masks `eventToken=` like `jwt=` and `bookingConfirmationToken=`; the Sentry scrubber masks `eventToken=` and the path segment after `/eventTokens/`, so the `api/eventTokens/<token>` request of the public `/sharedEvents` page leaves no token in a fetch breadcrumb. The access log masks four sensitive parameters per URL (one `map` pass each); a URL that still holds an unmasked one after them is logged with its whole query string replaced by `?[Filtered]` (fail closed, asked by CodeRabbit on [#2336](https://github.com/linagora/twake-calendar-frontend/pull/2336)).
+- Asked by: the security review of twake-qa, 2026-12-19, [#2335](https://github.com/linagora/twake-calendar-frontend/issues/2335).
+- Why: the registration link `/sharedEvents?eventToken=<token>` grants reading the event and its attendees and inviting people on the organizer's behalf, and its token does not expire; it is a bearer credential like those the masking of 2026-09-25 and of 2026-12-04 already covers. The authenticated list `…/eventTokens` has no segment after it and stays readable.
+- Scope: `nginx.conf`, `common/src/utils/scrubSensitiveData.ts`, the e2e `SecurityTest`.
+
 ## 2026-12-16, [Tech] The intents page goes to the SSO before it loads its app
 
 - Decision: the entry of the intents page (`apps/intents/src/index.tsx`) holds only the configuration of twake-oidc and the parsing of the path. On `/intents?intent=<id>` with a redirect URI, a new document being never signed in, it calls `startLogin` at once, before any module of the app is evaluated; the app (`main.tsx`: Sentry, the store, React) is a dynamic import that boots on the callback (not prefetched: the frame leaves at once, which cuts the downloads short, and the bench measured the callback downloading them again in full), on a path that serves no intent, and when the SSO cannot be reached (the page then says `intents.failed`). `useSilentLogin` stays for a callback that ends without tokens.

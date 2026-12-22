@@ -2,8 +2,9 @@
  * Removes secrets and personal data from what leaves the browser for
  * observability (Sentry). The URLs of the application carry bearer
  * credentials: the participation JWT (?jwt=), the booking confirmation token
- * (/booking/confirmed/<token>), the OIDC code and state of the login callback,
- * the WebSocket ticket, and email addresses in API queries.
+ * (/booking/confirmed/<token>), the event registration token (?eventToken=,
+ * /eventTokens/<token>), the OIDC code and state of the login callback, the
+ * WebSocket ticket, and email addresses in API queries.
  */
 
 const FILTERED = '[Filtered]'
@@ -16,6 +17,7 @@ const SENSITIVE_PARAMS = [
   'ticket',
   'email',
   'bookingConfirmationToken',
+  'eventToken',
   'access_token',
   'id_token',
   'refresh_token',
@@ -42,6 +44,10 @@ const ENCODED_SENSITIVE_PARAM_REGEX = new RegExp(
   'gi'
 )
 const BOOKING_TOKEN_PATH_REGEX = /(\/booking\/confirmed\/)[^/?#\s"'<>]+/gi
+// The public registration page reads the rights of its token from
+// `api/eventTokens/<token>`; the authenticated list `…/eventTokens` has no
+// segment after it and is left as is.
+const EVENT_TOKEN_PATH_REGEX = /(\/eventTokens\/)[^/?#\s"'<>]+/gi
 // Unicode classes: internationalized mailboxes and domains (ünal@例え.jp) are
 // masked too. \p{M} keeps combining marks (decomposed accents, Indic scripts).
 // A domain only accepts percent-encoded non-ASCII bytes (%80 to %FF, UTF-8): the
@@ -67,7 +73,8 @@ const GLUED_DOMAIN_AT_POSITION_REGEX =
 const MAX_DEPTH = 10
 
 /**
- * Masks the sensitive parameters, the booking tokens and the email addresses
+ * Masks the sensitive parameters, the booking and event registration tokens
+ * of the paths and the email addresses
  * found anywhere in a free text (messages, exception values, log arguments).
  */
 export function scrubText(text: string): string {
@@ -75,6 +82,7 @@ export function scrubText(text: string): string {
     .replace(SENSITIVE_PARAM_REGEX, `$1$2=${FILTERED}`)
     .replace(ENCODED_SENSITIVE_PARAM_REGEX, `$1$2%3D${FILTERED}`)
     .replace(BOOKING_TOKEN_PATH_REGEX, `$1${FILTERED}`)
+    .replace(EVENT_TOKEN_PATH_REGEX, `$1${FILTERED}`)
     .replace(ADDRESS_RUN_REGEX, maskEmailsInRun)
 }
 
