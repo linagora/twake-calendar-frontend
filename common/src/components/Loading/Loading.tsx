@@ -9,7 +9,15 @@ import React, {
 import { Box } from '@linagora/twake-mui'
 import twakeLogo from '@common/static/twake-workplace.svg'
 
-const LoadingAnimation = lazy(() => import('./LoadingAnimation'))
+// The animation is decorative: a chunk that cannot be loaded (a flaky network,
+// a file gone after a deployment) leaves the logo alone, never an error for the
+// boundary around the page
+const LoadingAnimation = lazy(() =>
+  import('./LoadingAnimation').catch((error: unknown) => {
+    console.warn('The animation of the loader cannot be loaded', error)
+    return { default: (): null => null }
+  })
+)
 
 /**
  * How long after the start of the document the loader waits before it shows

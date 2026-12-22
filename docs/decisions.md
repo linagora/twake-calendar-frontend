@@ -506,3 +506,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, intents `calendar-pick-event` and `calendar-new-event`, `--check` of this pull request: on a constrained device (slow 4G) the app (about 860 kB compressed) started to download only once the entry was downloaded and evaluated, and a frame opened again downloaded it in full (7.2 s and 8.1 s to usable instead of 4.6 s).
 - Why: listed in the page, the app downloads from the start of the page, as the page of the calendar did before the intents page went to the SSO first. Neither the chunks loaded by the entry (a dynamic import) nor their `<link rel="preload">` in the page of the callback were reused by the next opening on that device (the bench saw them downloaded again in full), when the scripts of a page are. The exchange of the code waits for the download, as before this pull request.
 - Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/callback.tsx`, `nginx.conf`.
+
+## 2026-12-22, [Tech] A loader whose animation cannot be loaded stays without it
+
+- Decision: when the lazy import of the animation of `Loading` fails, the loader keeps its background and logo, and a warning is logged; the error never reaches the error boundary around the page. The animation is not asked for again in that document.
+- Asked by: the review of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331), 2026-12-22.
+- Why: the lazy import added a request that can fail (a flaky network, a file gone after a deployment), and a decorative animation must not replace the page with its error.
+- Scope: `common/src/components/Loading/Loading.tsx`, in every app.
