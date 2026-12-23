@@ -90,6 +90,17 @@ describe('parseCalendarEvent X-CONFERENCE fallback', () => {
     )
   })
 
+  it('skips an X-CONFERENCE that is not a parseable URL', () => {
+    const event = parse([
+      ['x-conference', {}, 'uri', 'https://'],
+      ['x-conference', {}, 'uri', 'https://meet.example.com/valid']
+    ] as VObjectProperty[])
+
+    expect(event.x_openpass_videoconference).toBe(
+      'https://meet.example.com/valid'
+    )
+  })
+
   it('keeps X-CONFERENCE in the properties written back', () => {
     const event = parse([xConference])
 

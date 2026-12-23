@@ -23,6 +23,7 @@ import { Valarms } from '@common/types/Valarms'
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { getTzidParam } from '@common/features/Events/transformers/recurrenceInstant'
 import { occurrenceKey } from './occurrenceKey'
+import { isWebLink } from './conferenceLink'
 
 const KNOWN_PROPS = new Set([
   'uid',
@@ -69,8 +70,6 @@ interface PropertyContext {
   // X-OPENPAAS-VIDEOCONFERENCE of its own
   conferenceLink?: string
 }
-
-const WEB_LINK_REGEX = /^https?:\/\//i
 
 function parseDateProperty(
   params: unknown,
@@ -232,7 +231,7 @@ const PROPERTY_PARSERS: Record<
   },
   'x-conference': (params, value, event, context) => {
     const link = safeString(value).trim()
-    if (!context.conferenceLink && WEB_LINK_REGEX.test(link)) {
+    if (!context.conferenceLink && isWebLink(link)) {
       context.conferenceLink = link
     }
   },
