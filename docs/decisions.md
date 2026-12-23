@@ -534,3 +534,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the review of CodeRabbit on [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331), and the check of twake-frontperf (`load.cold.css_end_ms`), 2026-12-23.
 - Why: the exchange overlaps the download of the app, so the code could be spent with no app to use the tokens, and a reload of `/intents/callback` then served no intent. The stylesheet of `index.styl` was built, and downloaded, once for the callback page and once for the app the entry imports.
 - Scope: `apps/intents/src/index.tsx`, `apps/intents/src/features/callbackLogin.ts`, `apps/intents/index.html`.
+
+## 2026-12-23, [Tech] The logo of the callback page of the intents is an inline SVG
+
+- Decision: replaces the data URI of the decision of 2026-12-23, “The callback page of the intents paints the logo before its scripts”: `callback.html` holds the logo as an inline `<svg>`.
+- Asked by: twake-frontperf, the check of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331#issuecomment-7983071297), 2026-12-23 (`dom_nodes_end`, `dom_nodes_growth`).
+- Why: with an image, in an `<img>` or a CSS background, Chromium kept the callback document (23 nodes) in memory once the frame was closed; with an inline `<svg>` it keeps none, and the first paint is as early.
+- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/index.html`.

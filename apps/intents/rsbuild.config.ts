@@ -13,11 +13,13 @@ import {
 import { injectedAliases } from './injectedAliases'
 
 // The logo of the loader, inlined in callback.html: it needs no request, so it
-// paints while the scripts of the page download
-const loaderLogo = `data:image/svg+xml;base64,${readFileSync(
+// paints while the scripts of the page download. An <svg>, not an image with a
+// data URI: Chromium keeps the document of the latter in memory once the frame
+// is closed
+const loaderLogo = readFileSync(
   path.resolve(__dirname, '../../common/src/static/twake-workplace.svg'),
-  'base64'
-)}`
+  'utf8'
+)
 
 export default defineConfig(() => ({
   plugins: [pluginReact(), pluginStylus(), pluginSvgr()],

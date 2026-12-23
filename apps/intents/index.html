@@ -29,9 +29,10 @@
       theme of the user is not known yet.
     -->
     <div id="root">
-      <% if (loaderLogo) { %><img
-        src="<%= loaderLogo %>"
-        alt="twake workplace"
+      <% if (loaderLogo) { %>
+      <div
+        role="img"
+        aria-label="twake workplace"
         style="
           position: fixed;
           bottom: 50px;
@@ -39,7 +40,10 @@
           transform: translateX(-50%);
           width: 210px;
         "
-      /><% } %>
+      >
+        <%= loaderLogo %>
+      </div>
+      <% } %>
     </div>
   </body>
 </html>
