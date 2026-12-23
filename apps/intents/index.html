@@ -16,6 +16,23 @@
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <!--
+      The callback page only (rsbuild.config.ts): the logo of the loader, where
+      Loading shows it, until the app renders in its place. No background: the
+      theme of the user is not known yet.
+    -->
+    <div id="root">
+      <% if (loaderLogo) { %><img
+        src="<%= loaderLogo %>"
+        alt="twake workplace"
+        style="
+          position: fixed;
+          bottom: 50px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 210px;
+        "
+      /><% } %>
+    </div>
   </body>
 </html>

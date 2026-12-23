@@ -513,3 +513,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the review of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331), 2026-12-22.
 - Why: the lazy import added a request that can fail (a flaky network, a file gone after a deployment), and a decorative animation must not replace the page with its error.
 - Scope: `common/src/components/Loading/Loading.tsx`, in every app.
+
+## 2026-12-23, [UI] The callback page of the intents paints the logo before its scripts
+
+- Decision: `callback.html` holds the Twake Workplace logo of the loader, inlined as a data URI, inside `#root`, with no background: it paints as soon as the page is parsed, and the app renders in its place. `index.html`, which leaves for the SSO at once, holds none. The other `load.*` figures of the callback document stay higher than on the base: it downloads the app, which the base downloaded in the document before the SSO.
+- Asked by: twake-frontperf, the check of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331#issuecomment-7983071297), 2026-12-23.
+- Why: the callback document stayed blank until its deferred scripts had downloaded (first contentful paint of 5.4 s instead of 1.5 s on a constrained device, `load.cold.fcp_ms`).
+- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/index.html`.

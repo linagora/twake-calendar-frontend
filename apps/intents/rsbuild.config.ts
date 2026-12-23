@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import path from 'path'
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
@@ -11,10 +12,21 @@ import {
 } from '../../common/sentryBuildUtils'
 import { injectedAliases } from './injectedAliases'
 
+// The logo of the loader, inlined in callback.html: it needs no request, so it
+// paints while the scripts of the page download
+const loaderLogo = `data:image/svg+xml;base64,${readFileSync(
+  path.resolve(__dirname, '../../common/src/static/twake-workplace.svg'),
+  'base64'
+)}`
+
 export default defineConfig(() => ({
   plugins: [pluginReact(), pluginStylus(), pluginSvgr()],
   html: {
-    template: './index.html'
+    template: './index.html',
+    templateParameters: (defaultValue, { entryName }) => ({
+      ...defaultValue,
+      loaderLogo: entryName === 'callback' ? loaderLogo : ''
+    })
   },
   server: {
     port: 5002,
