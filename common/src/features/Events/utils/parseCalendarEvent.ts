@@ -64,7 +64,13 @@ interface PropertyContext {
   // RFC 5545 §3.2.19: the TZID of DTEND applies to DTEND only, and may differ
   // from the one of DTSTART (a flight from Paris to New York)
   endTimezone?: string
+  hasVideoconferenceProperty?: boolean
+  // X-CONFERENCE of other mailers (#2339), read when the event has no
+  // X-OPENPAAS-VIDEOCONFERENCE of its own
+  conferenceLink?: string
 }
+
+const WEB_LINK_REGEX = /^https?:\/\//i
 
 function parseDateProperty(
   params: unknown,
@@ -220,8 +226,15 @@ const PROPERTY_PARSERS: Record<
       ? (classVal as CalendarEvent['class'])
       : 'PRIVATE'
   },
-  'x-openpaas-videoconference': (params, value, event) => {
+  'x-openpaas-videoconference': (params, value, event, context) => {
+    context.hasVideoconferenceProperty = true
     event.x_openpass_videoconference = safeString(value)
+  },
+  'x-conference': (params, value, event, context) => {
+    const link = safeString(value).trim()
+    if (!context.conferenceLink && WEB_LINK_REGEX.test(link)) {
+      context.conferenceLink = link
+    }
   },
   'x-openpaas-booking-link': (params, value, event) => {
     event.bookingLinkPublicId = safeString(value)
@@ -536,6 +549,12 @@ export function parseCalendarEvent({
   }
 
   processEventUid(event, context.recurrenceId, context.recurrenceTzid)
+
+  // Only when X-OPENPAAS-VIDEOCONFERENCE is absent: an event saved here
+  // without a link writes it empty, so a link removed in the form stays removed
+  if (!context.hasVideoconferenceProperty && context.conferenceLink) {
+    event.x_openpass_videoconference = context.conferenceLink
+  }
 
   const alarms = parseAlarms(valarms)
   if (alarms?.hasAlarms()) {

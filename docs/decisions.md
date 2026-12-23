@@ -464,3 +464,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: the security review of twake-qa, 2026-12-19, [#2335](https://github.com/linagora/twake-calendar-frontend/issues/2335).
 - Why: the registration link `/sharedEvents?eventToken=<token>` grants reading the event and its attendees and inviting people on the organizer's behalf, and its token does not expire; it is a bearer credential like those the masking of 2026-09-25 and of 2026-12-04 already covers. The authenticated list `…/eventTokens` has no segment after it and stays readable.
 - Scope: `nginx.conf`, `common/src/utils/scrubSensitiveData.ts`, the e2e `SecurityTest`.
+
+## 2026-12-23, [Interop] The video link of other mailers is read from X-CONFERENCE
+
+- Decision: an event with no `X-OPENPAAS-VIDEOCONFERENCE` shows as its video link the first `X-CONFERENCE` holding an `http(s)` URL (any value type, `unknown` included); `X-OPENPAAS-VIDEOCONFERENCE` wins wherever it is, even empty, since an event saved here without a link writes it empty, so a link removed in the form stays removed. `X-CONFERENCE` is kept untouched in the properties written back; editing the event writes the link it showed into `X-OPENPAAS-VIDEOCONFERENCE`.
+- Asked by: [#2339](https://github.com/linagora/twake-calendar-frontend/issues/2339), 2026-12-23.
+- Why: other mailers send their visio link only in `X-CONFERENCE`, which the calendar did not show.
+- Scope: `common/src/features/Events/utils/parseCalendarEvent.ts`, so every view reading `x_openpass_videoconference` (preview, event chips, form, intents); the search results, read from the search API, are left out.
