@@ -100,6 +100,34 @@ describe('the intents entry', () => {
     ).toBeInTheDocument()
   })
 
+  // The code is spent by then: a reload of the callback would serve nothing
+  it('puts the intent back in the address when the app cannot be loaded', async () => {
+    sessionStorage.setItem(
+      'redirectState',
+      JSON.stringify({
+        code_verifier: 'v',
+        state: 's',
+        returnTo: '/intents?intent=intent-1',
+        silent: true
+      })
+    )
+    onTestFinished(() => {
+      sessionStorage.removeItem('redirectState')
+      vi.doUnmock('@intents/main')
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.doMock('@intents/main', () => {
+      throw new Error('chunk lost')
+    })
+
+    await boot('/intents/callback?code=c&state=s')
+
+    expect(evaluated).toEqual(['code exchange'])
+    expect(window.location.pathname + window.location.search).toBe(
+      '/intents?intent=intent-1'
+    )
+  })
+
   // The page of the callback runs the entry, then the scripts that bring the
   // app (rsbuild.config.ts): the latter must not exchange the code a second
   // time nor render a second app

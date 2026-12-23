@@ -527,3 +527,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, the check of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331#issuecomment-7983071297), 2026-12-23 (`load.cold.api_end_ms` +108%).
 - Why: the first module of the callback ran only once every script of the page had downloaded, so the exchange waited for the whole app. Run by the entry, it overlaps the download: on a local page throttled to slow 4G and a 4 times slower CPU, against a fake SSO, the token request left 2.2 s earlier. The app is still listed as scripts of the page, and a second opening downloads none of them again.
 - Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/callback.tsx`.
+
+## 2026-12-23, [Tech] An intent whose app cannot be loaded starts again on a reload
+
+- Decision: when the entry of the intents page started the exchange of the code of the SSO and the app then cannot be loaded, twice, it puts `/intents?intent=<id>` back in the address: a reload of the frame signs in again for the intent. The three `body` rules of the intents page are in its HTML instead of `index.styl`.
+- Asked by: the review of CodeRabbit on [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331), and the check of twake-frontperf (`load.cold.css_end_ms`), 2026-12-23.
+- Why: the exchange overlaps the download of the app, so the code could be spent with no app to use the tokens, and a reload of `/intents/callback` then served no intent. The stylesheet of `index.styl` was built, and downloaded, once for the callback page and once for the app the entry imports.
+- Scope: `apps/intents/src/index.tsx`, `apps/intents/src/features/callbackLogin.ts`, `apps/intents/index.html`.

@@ -42,6 +42,15 @@ export function callbackReturnTo(): string | null {
   return started ? started.returnTo : getPendingReturnTo()
 }
 
+/**
+ * The app cannot be loaded, and its code of the SSO is spent: puts the intent
+ * back in the address, so that a reload signs in again for it instead of
+ * coming back to a callback that serves nothing.
+ */
+export function restoreIntentAddress(): void {
+  if (started) window.history.replaceState(null, '', started.returnTo)
+}
+
 /** The exchange the entry started (once), else a new one */
 export function takeCallbackLogin(): Promise<LoginResult | null> {
   const login = started?.login ?? null

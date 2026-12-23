@@ -1,6 +1,9 @@
 import { startLogin } from '@linagora/twake-oidc'
 import { isIntentsCallbackPath, parseIntentPath } from '@/features/intentPath'
-import { startPendingCallbackLogin } from '@/features/callbackLogin'
+import {
+  restoreIntentAddress,
+  startPendingCallbackLogin
+} from '@/features/callbackLogin'
 import { intentsRedirect } from '@/features/intentsAuth'
 import type { IntentsAppOptions } from './main'
 
@@ -22,13 +25,14 @@ const loadApp = (): Promise<typeof import('./main')> => import('./main')
 
 // A chunk lost on a flaky network is asked for once more before the page
 // gives up (it then stays empty: nothing of the app, its texts included, is
-// there to say it)
+// there to say it); a reload then starts the intent again
 const renderApp = async (options: IntentsAppOptions): Promise<void> => {
   let app: typeof import('./main')
   try {
     app = await loadApp().catch(loadApp)
   } catch (error: unknown) {
     console.error('[intents] The app cannot be loaded', error)
+    restoreIntentAddress()
     return
   }
   app.renderIntentsApp(options)
@@ -43,8 +47,8 @@ const mustSignIn =
   !isIntentsCallbackPath(pathname) &&
   parseIntentPath(pathname + search) !== null
 
-// The callback served with this page (a server that does not route it to
-// callback.html): the code is exchanged while the app downloads
+// On the callback (callback.html, or this page on a server that does not route
+// it there): the code is exchanged while the app downloads
 startPendingCallbackLogin()
 
 async function signIn(): Promise<void> {
