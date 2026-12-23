@@ -13,6 +13,7 @@ import {
 import { IntentsApp } from '@intents/IntentsApp'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
+import './preloadIntentPages'
 
 // The frame of the intent signs in silently (prompt=none: a frame never shows
 // the login form of the SSO); the SSO comes back to /intents/callback, the
@@ -210,6 +211,46 @@ describe('the sign-in of the intents page', () => {
     expect(sdk.login).toHaveBeenCalledWith('id-token-alice')
     expect(startLogin).not.toHaveBeenCalled()
     expect(redirectTo).not.toHaveBeenCalled()
+  })
+
+  // The service needs only the tokens and the platform of the user: the token
+  // exchange, the read of the intent and the handshake run while the
+  // calendars load (issues 04 and 05 of frontperf, calendar-pick-event and
+  // calendar-new-event)
+  it('starts the intent while the calendars of the user load', async () => {
+    let releaseCalendars = (): void => undefined
+    ;(fetchCalendars as Mock).mockImplementation(
+      () =>
+        new Promise(resolve => {
+          releaseCalendars = () =>
+            resolve({ _embedded: { 'dav:calendar': [] } })
+        })
+    )
+    signedInAtCallback()
+
+    openAt('/intents/callback?code=c&state=s')
+
+    await waitFor(
+      () =>
+        expect(client.postMessage).toHaveBeenCalledWith(
+          { type: 'intent-intent-1:ready' },
+          CHAT
+        ),
+      { timeout: 10000 }
+    )
+    expect(sdk.login).toHaveBeenCalledTimes(1)
+    expect(sdk.login).toHaveBeenCalledWith('id-token-alice')
+    expect(fetchCalendars).toHaveBeenCalledTimes(1)
+    // The page waits for the calendars before it shows the intent
+    expect(here()).not.toBe(INTENT_PATH)
+
+    act(() => releaseCalendars())
+    await waitFor(() => expect(here()).toBe(INTENT_PATH), { timeout: 10000 })
+    // The page took over the service the callback started
+    expect(sdk.login).toHaveBeenCalledTimes(1)
+    expect(sent().filter(m => m.type === 'intent-intent-1:ready')).toHaveLength(
+      1
+    )
   })
 
   // The callback loads the user and their calendars, as the one of the

@@ -8,6 +8,7 @@ import { redirectTo } from '@common/utils/navigation'
 import { setTokenSet, startLogin } from '@linagora/twake-oidc'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import './preloadIntentPages'
 
 // The session ends while the user saves the new event in the frame of Twake
 // Chat: the calendar server answers 401. The page as the browser loads it
@@ -168,7 +169,14 @@ describe('the new event intent when the session ends while it saves', () => {
       await store.dispatch(getCalendarsList())
     })
     document.body.innerHTML = '<div id="root"></div>'
-    await import('@intents/index')
+    // The entry configures twake-oidc (its 401 reaches the page) and, a new
+    // document being never signed in, leaves for the SSO; the app is then
+    // rendered as the callback renders it, the store signed in
+    await (
+      await import('@intents/index')
+    ).started
+    const { renderIntentsApp } = await import('@intents/main')
+    act(() => renderIntentsApp({ canSignIn: true }))
 
     // Chat answers the `ready` of the page with the members of the room
     await waitFor(() => expect(sentOfType('ready')).toHaveLength(1), {
@@ -217,8 +225,9 @@ describe('the new event intent when the session ends while it saves', () => {
       expect(message.type).toMatch(/^intent-intent-1:/)
       expect(target).toBe(CHAT)
     }
-    // The frame stays where it is: no SSO, no calendar
-    expect(startLogin).not.toHaveBeenCalled()
+    // The frame stays where it is: no SSO but the sign-in of the entry, no
+    // calendar
+    expect(startLogin).toHaveBeenCalledTimes(1)
     expect(redirectTo).not.toHaveBeenCalled()
     expect(window.location.pathname).toBe('/intents')
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()

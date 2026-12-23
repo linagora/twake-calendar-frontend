@@ -14,12 +14,29 @@ import {
 } from './IntentFrame'
 import { hasLoginRequired, subscribeLoginRequired } from './loginRequired'
 import { isNewEventIntent, parseNewEventData } from './newEventIntent'
-import { NewEventIntentPage } from './NewEventIntentPage'
+import {
+  newEventIntentPage,
+  openEventIntentPage,
+  usePageChunk
+} from './intentPages'
+import type { NewEventIntentPageProps } from './NewEventIntentPage'
+import type { OpenEventIntentPageProps } from './OpenEventIntentPage'
 import { isOpenEventIntent, parseOpenEventData } from './openEventIntent'
-import { OpenEventIntentPage } from './OpenEventIntentPage'
 import { isPickEventIntent } from './pickEventIntent'
 import { PickEventIntentPage } from './PickEventIntentPage'
 import { useIntentService } from './useIntentService'
+
+// The pages of CREATE and OPEN, their own chunks (intentPages.ts): the
+// loader until the chunk is there
+function NewEventIntentPage(props: NewEventIntentPageProps): JSX.Element {
+  const page = usePageChunk(newEventIntentPage)
+  return page ? <page.NewEventIntentPage {...props} /> : <Loading />
+}
+
+function OpenEventIntentPage(props: OpenEventIntentPageProps): JSX.Element {
+  const page = usePageChunk(openEventIntentPage)
+  return page ? <page.OpenEventIntentPage {...props} /> : <Loading />
+}
 
 /**
  * Whether the session ended: another tab of the calendar ended it, or the

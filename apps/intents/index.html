@@ -10,12 +10,36 @@
       the same domain: their paths are absolute, without the prefix of the build.
     -->
     <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      body {
+        margin: 0;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+    </style>
     <script src="/.env.js"></script>
     <script src="/i18n-overrides.js"></script>
     <script src="/version.js"></script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <!--
+      The callback page only (rsbuild.config.ts): the logo of the loader, where
+      Loading shows it, until the app renders in its place. No background: the
+      theme of the user is not known yet.
+    -->
+    <div id="root">
+      <% if (loaderLogo) { %><img
+        src="<%= loaderLogo %>"
+        alt="twake workplace"
+        style="
+          position: fixed;
+          bottom: 50px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 210px;
+        "
+      /><% } %>
+    </div>
   </body>
 </html>

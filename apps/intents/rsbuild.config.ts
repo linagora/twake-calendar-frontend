@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import path from 'path'
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
@@ -11,18 +12,33 @@ import {
 } from '../../common/sentryBuildUtils'
 import { injectedAliases } from './injectedAliases'
 
+// The logo of the loader, inlined in callback.html: it needs no request, so it
+// paints while the scripts of the page download
+const loaderLogo = `data:image/svg+xml;base64,${readFileSync(
+  path.resolve(__dirname, '../../common/src/static/twake-workplace.svg'),
+  'base64'
+)}`
+
 export default defineConfig(() => ({
   plugins: [pluginReact(), pluginStylus(), pluginSvgr()],
   html: {
-    template: './index.html'
+    template: './index.html',
+    templateParameters: (defaultValue, { entryName }) => ({
+      ...defaultValue,
+      loaderLogo: entryName === 'callback' ? loaderLogo : ''
+    })
   },
   server: {
     port: 5002,
-    // As nginx.conf: /intents and every path under it is the page. The dev
+    // As nginx.conf: /intents and every path under it is the page, its
+    // callback the page of the callback. The dev
     // server serves it at the root, with the runtime files of the calendar
     // (public/), which the build leaves to the calendar.
     historyApiFallback: {
-      rewrites: [{ from: /^\/intents(\/|$)/i, to: '/index.html' }]
+      rewrites: [
+        { from: /^\/intents\/callback\/?$/i, to: '/callback.html' },
+        { from: /^\/intents(\/|$)/i, to: '/index.html' }
+      ]
     },
     publicDir: [{ name: '../../public', copyOnBuild: false }]
   },
@@ -33,7 +49,10 @@ export default defineConfig(() => ({
   },
   source: {
     entry: {
-      index: './src/index.tsx'
+      index: './src/index.tsx',
+      // callback.html, the page of /intents/callback: the entry above, then
+      // the whole app, as scripts of the page (callback.tsx)
+      callback: './src/callback.tsx'
     }
   },
   output: {
@@ -69,7 +88,16 @@ export default defineConfig(() => ({
     }
   },
   tools: {
-    rspack(_, { appendPlugins }) {
+    // callback.html runs the entry of /intents first: it starts the exchange
+    // of the code while the scripts of the app, listed after it, download
+    htmlPlugin(config, { entryName }) {
+      if (entryName !== 'callback') return
+      config.chunks = ['index', 'callback']
+      config.chunksSortMode = 'manual'
+    },
+    rspack(config, { appendPlugins }) {
+      // One runtime for both entries: they share their modules on that page
+      config.optimization = { ...config.optimization, runtimeChunk: 'single' }
       setupSentryPlugin(appendPlugins, 'dist')
     }
   }

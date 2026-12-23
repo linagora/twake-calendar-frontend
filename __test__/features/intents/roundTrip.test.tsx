@@ -4,6 +4,7 @@ import { extractCalendarEvents } from '@common/features/Calendars/utils/extractC
 import type { Calendar } from '@common/types/CalendarTypes'
 import { createdEvent } from '@intents/features/newEventIntent'
 import { foundLookup } from '@intents/features/openEventIntent'
+import './preloadIntentPages'
 
 // Twake Chat shows the card of a meeting made by the CREATE intent, then
 // opens it with OPEN: the title and start CREATE gave back, given as
