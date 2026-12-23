@@ -63,13 +63,17 @@ export const spaceOverlay: SpaceOverlay | null =
 /**
  * Opens a video meeting in the call window of TwakeSpace when it frames the
  * application (`twake-embed:pip`), and says so: the caller then leaves the
- * link alone. False on its own, where the link opens a new tab as usual.
+ * link alone. False on its own, or for a link that is not a room of the
+ * user's Meet, which TwakeSpace drops: the link opens a new tab as usual.
  */
 export function openMeetingInTwakeSpace(
   url: string,
+  meetUrl: string | null,
   space: TwakeSpaceConnection | null = twakeSpace
 ): boolean {
-  if (space === null) return false
+  if (space === null || meetUrl === null) return false
+  const base = `${meetUrl.replace(/\/+$/, '')}/`
+  if (!url.startsWith(base) || url.length === base.length) return false
   space.openPip(url)
   return true
 }
