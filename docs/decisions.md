@@ -520,3 +520,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: twake-frontperf, the check of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331#issuecomment-7983071297), 2026-12-23.
 - Why: the callback document stayed blank until its deferred scripts had downloaded (first contentful paint of 5.4 s instead of 1.5 s on a constrained device, `load.cold.fcp_ms`).
 - Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/index.html`.
+
+## 2026-12-23, [Tech] The callback page of the intents runs the entry before it has the app
+
+- Decision: replaces the order of the decision of 2026-12-16, “The callback of the intents page lists the app in its page”. `callback.html` lists the scripts of the entry of `/intents`, then the whole app, with one webpack runtime for both entries. The entry, already in the cache from the document before the SSO, starts the exchange of the code and renders the app once its scripts are there; `callback.tsx` only brings them, and `callbackLoginStart.ts` is gone.
+- Asked by: twake-frontperf, the check of [#2331](https://github.com/linagora/twake-calendar-frontend/pull/2331#issuecomment-7983071297), 2026-12-23 (`load.cold.api_end_ms` +108%).
+- Why: the first module of the callback ran only once every script of the page had downloaded, so the exchange waited for the whole app. Run by the entry, it overlaps the download: on a local page throttled to slow 4G and a 4 times slower CPU, against a fake SSO, the token request left 2.2 s earlier. The app is still listed as scripts of the page, and a second opening downloads none of them again.
+- Scope: `apps/intents/rsbuild.config.ts`, `apps/intents/src/callback.tsx`.

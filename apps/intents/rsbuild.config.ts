@@ -50,8 +50,8 @@ export default defineConfig(() => ({
   source: {
     entry: {
       index: './src/index.tsx',
-      // callback.html, the page of /intents/callback: the whole app in it,
-      // as scripts of the page (callback.tsx)
+      // callback.html, the page of /intents/callback: the entry above, then
+      // the whole app, as scripts of the page (callback.tsx)
       callback: './src/callback.tsx'
     }
   },
@@ -88,7 +88,16 @@ export default defineConfig(() => ({
     }
   },
   tools: {
-    rspack(_, { appendPlugins }) {
+    // callback.html runs the entry of /intents first: it starts the exchange
+    // of the code while the scripts of the app, listed after it, download
+    htmlPlugin(config, { entryName }) {
+      if (entryName !== 'callback') return
+      config.chunks = ['index', 'callback']
+      config.chunksSortMode = 'manual'
+    },
+    rspack(config, { appendPlugins }) {
+      // One runtime for both entries: they share their modules on that page
+      config.optimization = { ...config.optimization, runtimeChunk: 'single' }
       setupSentryPlugin(appendPlugins, 'dist')
     }
   }

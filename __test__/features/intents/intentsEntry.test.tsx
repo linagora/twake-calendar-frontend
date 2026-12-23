@@ -100,31 +100,20 @@ describe('the intents entry', () => {
     ).toBeInTheDocument()
   })
 
-  // The page of the callback lists the whole app as scripts, so that the
-  // browser downloads it as it reads the page; its first module exchanges the
-  // code
-  it('exchanges the code of the SSO first in the page of the callback', async () => {
-    sessionStorage.setItem(
-      'redirectState',
-      JSON.stringify({
-        code_verifier: 'v',
-        state: 's',
-        returnTo: '/intents?intent=intent-1',
-        silent: true
-      })
-    )
-    onTestFinished(() => sessionStorage.removeItem('redirectState'))
-
+  // The page of the callback runs the entry, then the scripts that bring the
+  // app (rsbuild.config.ts): the latter must not exchange the code a second
+  // time nor render a second app
+  it('only brings the app with the scripts of the callback page', async () => {
     vi.resetModules()
     evaluated.length = 0
     window.history.replaceState(null, '', '/intents/callback?code=c&state=s')
     document.body.innerHTML = '<div id="root"></div>'
-    await import('@intents/callback')
 
-    // The stand-in of the app is evaluated once in this file
-    expect(evaluated).toEqual(['code exchange'])
-    expect(
-      await screen.findByRole('main', { name: 'intents' })
-    ).toBeInTheDocument()
+    await import('@intents/callback')
+    // A render would have shown by then
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(evaluated).not.toContain('code exchange')
+    expect(document.getElementById('root')).toBeEmptyDOMElement()
   })
 })
