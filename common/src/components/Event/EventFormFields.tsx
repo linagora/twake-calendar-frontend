@@ -16,7 +16,7 @@ import {
   resolveTimezone
 } from '@common/utils/timezone'
 import { TIMEZONES } from '@common/utils/timezone-data'
-import { TextField, useMediaQuery } from '@linagora/twake-mui'
+import { Stack, TextField, useMediaQuery } from '@linagora/twake-mui'
 import React, {
   forwardRef,
   useEffect,
@@ -46,6 +46,7 @@ import {
 import { userOrganiser } from '@common/features/User/userDataTypes'
 import { EventFormAttachments } from './fields/EventFormAttachments'
 import { useEventFormValues } from './hooks/useEventFormValues'
+import { useMeetingSlotFinder } from './meetingSlots/useMeetingSlotFinder'
 
 const showInputLabel = (showMore: boolean, label: string): string =>
   showMore ? label : ''
@@ -55,7 +56,7 @@ function useEventFormImperativeHandle(
   {
     formValues,
     organizer,
-    isTeamCalendar,
+    savedOrganizer,
     isFormValid,
     isUploading,
     isSpecific,
@@ -67,7 +68,8 @@ function useEventFormImperativeHandle(
   }: {
     formValues: EventFormValues
     organizer: userOrganiser
-    isTeamCalendar: boolean
+    // The organizer the event is saved with, also the one the search uses
+    savedOrganizer: userOrganiser
     isFormValid: boolean
     isUploading: boolean
     isSpecific: boolean
@@ -81,12 +83,10 @@ function useEventFormImperativeHandle(
     onCancel: () => void
   }
 ): void {
-  const organizerRef = useRef(organizer)
+  const organizerRef = useRef(savedOrganizer)
   useEffect(() => {
-    organizerRef.current = isTeamCalendar
-      ? formValues.organizer || organizer
-      : organizer
-  }, [isTeamCalendar, organizer, formValues.organizer])
+    organizerRef.current = savedOrganizer
+  }, [savedOrganizer])
 
   const latestValuesRef = useRef(formValues)
   useEffect(() => {
@@ -140,7 +140,11 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCalendarChange,
       onValidationChange,
       onDirtyChange,
-      onUploadingChange
+      onUploadingChange,
+      finderOpen = false,
+      onFinderOpenChange,
+      finderActionsHost = null,
+      finderEventUid = null
     } = props
 
     const { t } = useI18n()
@@ -243,10 +247,15 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCalendarChange?.(formValues.calendarid)
     }, [formValues.calendarid, onCalendarChange])
 
+    // A team calendar has no mailbox: the organizer chosen in the form is saved
+    const savedOrganizer = isTeamCalendar
+      ? formValues.organizer || organizer
+      : organizer
+
     useEventFormImperativeHandle(ref, {
       formValues,
       organizer,
-      isTeamCalendar,
+      savedOrganizer,
       isFormValid,
       isUploading,
       isSpecific,
@@ -257,11 +266,23 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
       onCancel
     })
 
+    const finder = useMeetingSlotFinder({
+      values: formValues,
+      organizer: savedOrganizer,
+      eventUid: finderEventUid,
+      finderOpen,
+      onOpenChange: onFinderOpenChange,
+      setStart,
+      setEnd,
+      setAllDay: handleAllDayChange,
+      actionsHost: finderActionsHost
+    })
+
     const v = formValues
     const isExpanded = showMore && !isMobile
 
-    return (
-      <ResponsiveInputSizeContext.Provider value={inputSize}>
+    const fields = (
+      <>
         <TitleField
           value={v.title}
           onChange={setTitle}
@@ -308,6 +329,7 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
             end={v.end}
             placeholder={t('event.form.addGuestsPlaceholder')}
             inputSlot={params => <TextField {...params} size={inputSize} />}
+            footer={finder.entry}
           />
         </FieldWithLabel>
 
@@ -378,6 +400,20 @@ const EventFormFields = forwardRef<EventFormHandle, EventFormFieldsProps>(
           timezone={v.timezone}
           eventUid={eventId}
         />
+      </>
+    )
+
+    return (
+      <ResponsiveInputSizeContext.Provider value={inputSize}>
+        {finder.view}
+        {finder.enabled ? (
+          // Hidden, not unmounted: coming back loses nothing
+          <Stack spacing={2} sx={{ display: finderOpen ? 'none' : undefined }}>
+            {fields}
+          </Stack>
+        ) : (
+          fields
+        )}
       </ResponsiveInputSizeContext.Provider>
     )
   }

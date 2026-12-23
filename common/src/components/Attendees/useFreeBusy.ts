@@ -30,7 +30,9 @@ async function resolveUserId(attendee: Attendee): Promise<string | null> {
     .catch(() => null)
 }
 
-async function resolveAll(attendees: Attendee[]): Promise<ResolvedAttendee[]> {
+export async function resolveAll(
+  attendees: Attendee[]
+): Promise<ResolvedAttendee[]> {
   const results = await Promise.all(
     attendees.map(async a => {
       const userId = await resolveUserId(a)
@@ -90,9 +92,15 @@ function toUnknownMap(attendees: Attendee[]): FreeBusyMap {
   return Object.fromEntries(attendees.map(a => [a.email, 'unknown']))
 }
 
+// null: no calendar could be read, which is not the same as free
+function toStatus(busy: boolean | null): FreeBusyStatus {
+  if (busy === null) return 'unknown'
+  return busy ? 'busy' : 'free'
+}
+
 function toFreeBusyMap(
   resolved: ResolvedAttendee[]
-): (busyByUserId: Record<string, boolean>) => FreeBusyMap {
+): (busyByUserId: Record<string, boolean | null>) => FreeBusyMap {
   const userIdToEmail = Object.fromEntries(
     resolved.map(({ email, userId }) => [userId, email])
   )
@@ -100,7 +108,7 @@ function toFreeBusyMap(
     Object.fromEntries(
       Object.entries(busyByUserId).flatMap(([uid, busy]) => {
         const email = userIdToEmail[uid]
-        return email ? [[email, busy ? 'busy' : 'free']] : []
+        return email ? [[email, toStatus(busy)]] : []
       })
     )
 }
@@ -212,7 +220,7 @@ export function useAttendeesFreeBusy({
               moment.tz(start, timezone).utc().format('YYYYMMDDTHHmmss'),
               moment.tz(end, timezone).utc().format('YYYYMMDDTHHmmss')
             )
-            return [email, busy ? 'busy' : 'free'] as const
+            return [email, toStatus(busy)] as const
           } catch {
             return [email, 'unknown'] as const
           }

@@ -81,6 +81,13 @@ var TDRIVE_ENABLED = false
 // service (twp.drive.enabled).
 var ENABLE_ATTACHMENT_UPLOAD = false
 var ENABLE_REFRESH_BUTTON = false 
+// Base URL of Twake Harness, without a trailing slash. Offers « Find a time
+// slot » in the event form: the user's access token and the busy ranges the
+// user may read (neutral ids, no event title) go to POST /v1/meeting-slots
+// there, and to no other service. The harness must accept the token of this
+// application (AUTH_CLIENT_AUDIENCES) and its origin (CORS_ALLOWED_ORIGINS).
+// Unset, there is no button and no extra request.
+// var HARNESS_BASE_URL = 'https://harness.example.com'; // optional
 // The Twake bar, the platform top bar, shows the apps and the account of the
 // user's Cozy when SSO_SCOPE includes workplaceFqdn (or WORKPLACE_FQDN_FALLBACK
 // is set) and the Cozy accepts the application's SSO client for token

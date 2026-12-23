@@ -539,3 +539,130 @@ describe('useAttendeesFreeBusy — enabled flag', () => {
     expect(mockREPORT).not.toHaveBeenCalled()
   })
 })
+
+describe('useAttendeesFreeBusy: a person nobody can read is never free', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const guest = { email: 'alice@example.com', userId: 'user-alice' }
+  const twoCalendars = {
+    _embedded: {
+      'dav:calendar': [
+        { _links: { self: { href: '/calendars/user-alice/one' } } },
+        { _links: { self: { href: '/calendars/user-alice/two' } } }
+      ]
+    }
+  }
+
+  const newAttendeeStatus = (): { current: Record<string, string> } =>
+    renderHook(() =>
+      useAttendeesFreeBusy({
+        existingAttendees: [],
+        newAttendees: [guest],
+        start: START,
+        end: END,
+        timezone: TZ
+      })
+    ).result
+
+  it('says unknown when the person lists no calendar', async () => {
+    mockGetCalendars.mockResolvedValue({
+      _embedded: { 'dav:calendar': [] }
+    } as never)
+
+    const result = newAttendeeStatus()
+
+    await waitFor(() => expect(result.current[guest.email]).toBe('unknown'))
+  })
+
+  it('says unknown when every read of a calendar failed', async () => {
+    mockGetCalendars.mockResolvedValue(twoCalendars as never)
+    mockREPORT.mockResolvedValue([null, null])
+
+    const result = newAttendeeStatus()
+
+    await waitFor(() => expect(result.current[guest.email]).toBe('unknown'))
+  })
+
+  it('says unknown when a read failed and the other found no conflict', async () => {
+    mockGetCalendars.mockResolvedValue(twoCalendars as never)
+    mockREPORT.mockResolvedValue([null, ...freeIcal])
+
+    const result = newAttendeeStatus()
+
+    await waitFor(() => expect(result.current[guest.email]).toBe('unknown'))
+  })
+
+  it('keeps a conflict found next to a read that failed', async () => {
+    mockGetCalendars.mockResolvedValue(twoCalendars as never)
+    mockREPORT.mockResolvedValue([null, ...busyIcal])
+
+    const result = newAttendeeStatus()
+
+    await waitFor(() => expect(result.current[guest.email]).toBe('busy'))
+  })
+
+  describe('for the attendees of the event being edited', () => {
+    const existing = { email: 'carol@example.com', userId: 'user-carol' }
+    const existingStatus = (): { current: Record<string, string> } =>
+      renderHook(() =>
+        useAttendeesFreeBusy({
+          existingAttendees: [existing],
+          newAttendees: [],
+          start: START,
+          end: END,
+          timezone: TZ,
+          eventUid: 'event-123'
+        })
+      ).result
+
+    it('says unknown when the answer holds no calendar for them', async () => {
+      mockPOST.mockResolvedValue({
+        users: [{ id: 'user-carol', calendars: [] }]
+      })
+
+      const result = existingStatus()
+
+      await waitFor(() =>
+        expect(result.current[existing.email]).toBe('unknown')
+      )
+    })
+
+    it('says unknown when they are missing from the answer', async () => {
+      mockPOST.mockResolvedValue({ users: [] })
+
+      const result = existingStatus()
+
+      await waitFor(() =>
+        expect(result.current[existing.email]).toBe('unknown')
+      )
+    })
+
+    it('says busy when one calendar is busy and another is empty', async () => {
+      mockPOST.mockResolvedValue({
+        users: [
+          {
+            id: 'user-carol',
+            calendars: [
+              { id: 'a', busy: [] },
+              { id: 'b', busy: [{ start: START, end: END }] }
+            ]
+          }
+        ]
+      })
+
+      const result = existingStatus()
+
+      await waitFor(() => expect(result.current[existing.email]).toBe('busy'))
+    })
+
+    it('says free when a calendar is readable and empty', async () => {
+      mockPOST.mockResolvedValue(freePostResponse)
+
+      const result = existingStatus()
+
+      await waitFor(() => expect(result.current[existing.email]).toBe('free'))
+    })
+  })
+})

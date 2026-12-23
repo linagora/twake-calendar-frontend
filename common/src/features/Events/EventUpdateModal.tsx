@@ -6,6 +6,7 @@ import EventFormFields from '@common/components/Event/EventFormFields'
 import { CalendarEvent } from '@common/types/EventsTypes'
 import React, { useCallback, useState } from 'react'
 import { useI18n } from 'twake-i18n'
+import { useFinderDialog } from '@common/components/Event/meetingSlots/useFinderDialog'
 import { EventActions } from './EventActions'
 import { useEventUpdateModal } from './useEventUpdateModal'
 import { useEditableInitialValues } from './hooks/useEditableInitialValues'
@@ -68,18 +69,22 @@ const EventUpdateModalInternal: React.FC<
       onExpanded={() => setShowMore(s => !s)}
     />
   )
+  const finder = useFinderDialog(
+    open,
+    { title: t('event.updateEvent'), actions },
+    { uid: event.uid, typeOfAction }
+  )
   return (
     <>
       <ResponsiveDialog
         open={open}
         onClose={handleClose}
-        title={t('event.updateEvent')}
+        {...finder.dialogProps}
         isExpanded={showMore}
         onExpandToggle={handleExpandToggle}
         draggable={!showMore}
         anchorEl={props.anchorEl}
         dynamicPositioning={!isListView(currentView) && Boolean(props.anchorEl)}
-        actions={actions}
         expandText={t('tooltip.moreEventOptions')}
       >
         {typeOfAction === 'all' && hasOverrides && (
@@ -116,6 +121,7 @@ const EventUpdateModalInternal: React.FC<
             tempStorageContext={tempContext}
             onDirtyChange={setIsFormDirty}
             onUploadingChange={setIsUploading}
+            {...finder.formProps}
           />
         )}
       </ResponsiveDialog>

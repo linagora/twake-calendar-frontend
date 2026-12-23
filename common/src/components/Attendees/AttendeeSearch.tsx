@@ -133,6 +133,11 @@ export const AttendeeSearch: React.FC<{
   timezone?: string
   eventUid?: string | null
   enableEmailAutocompleteAndCommit?: boolean
+  /** Drawn under the field, with the availability the field has read */
+  footer?: (info: {
+    users: User[]
+    statuses: Record<string, FreeBusyStatus>
+  }) => React.ReactNode
 }> = ({
   attendees,
   setAttendees,
@@ -144,7 +149,8 @@ export const AttendeeSearch: React.FC<{
   end,
   timezone,
   eventUid,
-  enableEmailAutocompleteAndCommit = true
+  enableEmailAutocompleteAndCommit = true,
+  footer
 }) => {
   const {
     selectedUsers,
@@ -179,26 +185,29 @@ export const AttendeeSearch: React.FC<{
   }
 
   return (
-    <PeopleSearch
-      selectedUsers={selectedUsers}
-      showCurrentUser
-      objectTypes={['user', 'contact']}
-      disabled={disabled}
-      inputSlot={inputSlot}
-      placeholder={placeholder}
-      label={label}
-      getChipIcon={(user): React.JSX.Element =>
-        start && end ? (
-          <FreeBusyIndicator status={statusMap[user.email] ?? 'unknown'} />
-        ) : (
-          <></>
-        )
-      }
-      onChange={handleOnChange}
-      freeSolo
-      enableEmailAutocompleteAndCommit={enableEmailAutocompleteAndCommit}
-      showWarningOnDuplicate
-    />
+    <>
+      <PeopleSearch
+        selectedUsers={selectedUsers}
+        showCurrentUser
+        objectTypes={['user', 'contact']}
+        disabled={disabled}
+        inputSlot={inputSlot}
+        placeholder={placeholder}
+        label={label}
+        getChipIcon={(user): React.JSX.Element =>
+          start && end ? (
+            <FreeBusyIndicator status={statusMap[user.email] ?? 'unknown'} />
+          ) : (
+            <></>
+          )
+        }
+        onChange={handleOnChange}
+        freeSolo
+        enableEmailAutocompleteAndCommit={enableEmailAutocompleteAndCommit}
+        showWarningOnDuplicate
+      />
+      {footer?.({ users: selectedUsers, statuses: statusMap })}
+    </>
   )
 }
 
