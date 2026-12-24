@@ -27,6 +27,7 @@ import {
 import { VcalendarProperties } from '@common/features/Calendars/types/VcalendarProperties'
 import { getTzidParam } from './recurrenceInstant'
 import { makeSeriesVtimezones } from './seriesVtimezones'
+import { firstConferenceLink } from '@common/features/Events/utils/conferenceLink'
 import { mergeStoredRrule } from './storedRrule'
 
 const METADATA_FIELDS = [
@@ -110,6 +111,17 @@ const detectValarmChanges = (
   return { valarmChanged, newValarm }
 }
 
+const VIDEOCONFERENCE_FIELD = 'x-openpaas-videoconference'
+
+// Without X-OPENPAAS-VIDEOCONFERENCE, a VEVENT shows its X-CONFERENCE link
+// (#2339): an override with a link of its own there did customize it
+const inheritsConferenceLink = (
+  props: VObjectProperty[],
+  oldMasterProps: VObjectProperty[]
+): boolean =>
+  getFieldValues(props, VIDEOCONFERENCE_FIELD).length > 0 ||
+  firstConferenceLink(props) === firstConferenceLink(oldMasterProps)
+
 // An override inherits a field from the series as long as it did not set a
 // value of its own, ie it still holds the value of the old master
 const inheritsField = (
@@ -118,8 +130,10 @@ const inheritsField = (
   fieldNameLower: string
 ): boolean =>
   ALWAYS_PROPAGATED_FIELDS.has(fieldNameLower) ||
-  serialize(getFieldValues(props, fieldNameLower)) ===
-    serialize(getFieldValues(oldMasterProps, fieldNameLower))
+  (serialize(getFieldValues(props, fieldNameLower)) ===
+    serialize(getFieldValues(oldMasterProps, fieldNameLower)) &&
+    (fieldNameLower !== VIDEOCONFERENCE_FIELD ||
+      inheritsConferenceLink(props, oldMasterProps)))
 
 // Apply changed metadata fields to a vevent's properties, keeping the values
 // the override customized
