@@ -20,24 +20,64 @@ interface ResolvedAttendee {
   userId: string
 }
 
+const USER_ID_RESOLUTION_BATCH_SIZE = 20
+
+// email → userId (null when the directory knows no such user), kept for the
+// lifetime of the hook so that toggling or re-rendering does not query the
+// directory again
+type UserIdCache = Map<string, string | null>
+
 // Helpers
-async function resolveUserId(attendee: Attendee): Promise<string | null> {
+async function resolveUserId(
+  attendee: Attendee,
+  cache: UserIdCache
+): Promise<string | null> {
   if (attendee.userId) return attendee.userId
   const email = EmailAddress.parse(attendee.email)
   if (!email) return null
-  return fetchUserByEmail(email.value)
-    .then(u => u[0]?._id ?? null)
-    .catch(() => null)
+  if (cache.has(email.value)) return cache.get(email.value) ?? null
+  try {
+    const users = await fetchUserByEmail(email.value)
+    const userId = users[0]?._id ?? null
+    cache.set(email.value, userId)
+    return userId
+  } catch {
+    return null
+  }
 }
 
-async function resolveAll(attendees: Attendee[]): Promise<ResolvedAttendee[]> {
+async function resolveBatch(
+  attendees: Attendee[],
+  cache: UserIdCache
+): Promise<ResolvedAttendee[]> {
   const results = await Promise.all(
     attendees.map(async a => {
-      const userId = await resolveUserId(a)
+      const userId = await resolveUserId(a, cache)
       return userId ? { email: a.email, userId } : null
     })
   )
   return results.filter((r): r is ResolvedAttendee => r !== null)
+}
+
+function toBatches<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size)
+  )
+}
+
+async function resolveAll(
+  attendees: Attendee[],
+  cache: UserIdCache
+): Promise<ResolvedAttendee[]> {
+  return toBatches(attendees, USER_ID_RESOLUTION_BATCH_SIZE).reduce<
+    Promise<ResolvedAttendee[]>
+  >(
+    async (previous, batch) => [
+      ...(await previous),
+      ...(await resolveBatch(batch, cache))
+    ],
+    Promise.resolve([])
+  )
 }
 
 export function hasFreeBusyConflict(data: unknown): boolean {
@@ -66,13 +106,15 @@ function toUtcIcal(datetime: string, timezone: string): string {
 
 async function fetchFreeBusyMap(
   attendees: Attendee[],
+  cache: UserIdCache,
   fetcher: (resolved: ResolvedAttendee[]) => Promise<FreeBusyMap>
 ): Promise<FreeBusyMap> {
-  const resolved = await resolveAll(attendees)
+  const resolved = await resolveAll(attendees, cache)
+  const resolvedEmails = new Set(resolved.map(r => r.email))
 
   const unresolved: FreeBusyMap = Object.fromEntries(
     attendees
-      .filter(a => !resolved.find(r => r.email === a.email))
+      .filter(a => !resolvedEmails.has(a.email))
       .map(a => [a.email, 'unknown'])
   )
 
@@ -126,6 +168,7 @@ export function useAttendeesFreeBusy({
 }: UseAttendeesFreeBusyOptions): FreeBusyMap {
   const [statusMap, setStatusMap] = useState<FreeBusyMap>({})
   const fetchedNewEmailsRef = useRef<Set<string>>(new Set())
+  const userIdCacheRef = useRef<UserIdCache>(new Map())
 
   const existingKey = existingAttendees.map(a => a.email).join(',')
   const newKey = newAttendees.map(a => a.email).join(',')
@@ -148,7 +191,7 @@ export function useAttendeesFreeBusy({
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(existingAttendees) }))
 
-    fetchFreeBusyMap(existingAttendees, resolved =>
+    fetchFreeBusyMap(existingAttendees, userIdCacheRef.current, resolved =>
       getFreeBusyForEventAttendees(
         resolved.map(r => r.userId),
         toUtcIcal(start, timezone),
@@ -203,7 +246,7 @@ export function useAttendeesFreeBusy({
 
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(toFetch) }))
-    fetchFreeBusyMap(toFetch, resolved =>
+    fetchFreeBusyMap(toFetch, userIdCacheRef.current, resolved =>
       Promise.all(
         resolved.map(async ({ email, userId }) => {
           try {

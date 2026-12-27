@@ -519,6 +519,43 @@ describe('useAttendeesFreeBusy — Flow A (existing attendees)', () => {
       expect.objectContaining({ eventUid: 'event-abc' })
     )
   })
+
+  it('resolves the attendee addresses by batches of 20', async () => {
+    const pendingLookups: Array<() => void> = []
+    mockGetUserData.mockImplementation(
+      email =>
+        new Promise(resolve => {
+          pendingLookups.push(() => resolve([{ _id: `id-${email}` }]))
+        })
+    )
+    mockPOST.mockResolvedValue(freePostResponse)
+    const attendees = Array.from({ length: 45 }, (_, i) => ({
+      email: `guest${i}@example.com`
+    }))
+
+    renderHook(() =>
+      useAttendeesFreeBusy({
+        existingAttendees: attendees,
+        newAttendees: [],
+        start: START,
+        end: END,
+        timezone: TZ,
+        eventUid: 'event-abc'
+      })
+    )
+
+    const releaseBatch = async (size: number): Promise<void> => {
+      await waitFor(() => expect(pendingLookups).toHaveLength(size))
+      pendingLookups.splice(0).forEach(release => release())
+    }
+    await releaseBatch(20)
+    await releaseBatch(20)
+    await releaseBatch(5)
+
+    await waitFor(() => expect(mockPOST).toHaveBeenCalledTimes(1))
+    expect(mockGetUserData).toHaveBeenCalledTimes(45)
+    expect(mockPOST.mock.calls[0][0].userIds).toHaveLength(45)
+  })
 })
 
 describe('useAttendeesFreeBusy — enabled flag', () => {

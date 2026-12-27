@@ -33,6 +33,9 @@ interface EventPreviewAttendeesProps {
 }
 
 const ATTENDEE_DISPLAY_LIMIT = 3
+// The attendee list comes from the organizer: bound the free/busy lookups it
+// triggers from the browser of each recipient
+const FREE_BUSY_ATTENDEE_LIMIT = 50
 
 export function EventPreviewAttendees({
   attendees,
@@ -72,6 +75,7 @@ export function EventPreviewAttendees({
         attendee =>
           attendee.partstat !== 'ACCEPTED' && attendee.partstat !== 'DECLINED'
       )
+      .slice(0, FREE_BUSY_ATTENDEE_LIMIT)
       .map(toFreeBusyAttendee),
     newAttendees: [],
     start: start ?? '',

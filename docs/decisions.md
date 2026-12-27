@@ -471,3 +471,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: [#2339](https://github.com/linagora/twake-calendar-frontend/issues/2339), 2026-12-23; the series case and the URL check by the CodeRabbit review of [#2343](https://github.com/linagora/twake-calendar-frontend/pull/2343).
 - Why: other mailers send their visio link only in `X-CONFERENCE`, which the calendar did not show.
 - Scope: `common/src/features/Events/utils/conferenceLink.ts`, `common/src/features/Events/transformers/makeSeriesJCal.ts`, `common/src/features/Events/utils/parseCalendarEvent.ts`, so every view reading `x_openpass_videoconference` (preview, event chips, form, intents); the search results, read from the search API, are left out.
+
+## 2026-12-27, [Security] The free/busy of the event preview is bounded to the first 50 pending attendees
+
+- Decision: once *Show more* is clicked, the event preview asks the free/busy of the first 50 attendees that are neither `ACCEPTED` nor `DECLINED`, and shows no free/busy caption for the others. The free/busy hook resolves the addresses into user ids by batches of 20 instead of all at once, and keeps the id of each address it resolved (or the absence of a user) for its lifetime, so *Show less* / *Show more* asks the directory again for none of them; a failed lookup is not kept. The forms (`AttendeeSearch`, resources) keep every attendee: their list is the user's own.
+- Asked by: the security review of twake-qa, 2026-12-27, [#2351](https://github.com/linagora/twake-calendar-frontend/issues/2351).
+- Why: the attendee list of the preview is written by the organizer, so an invitation with thousands of pending attendees made each recipient's browser start as many directory lookups at once, each retried, and again at each toggle.
+- Scope: `common/src/components/Attendees/useFreeBusy.ts`, `common/src/components/EventPreview/EventPreviewAttendees.tsx`.
