@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { AccessTab } from './AccessTab'
 import { UserWithAccess } from './CalendarAccessRights'
+import { mergeLoadedInvites } from './CalendarAccessRights/mergeLoadedInvites'
 import { ImportTab } from './ImportTab'
 import { SettingsTab } from './SettingsTab'
 
@@ -127,10 +128,15 @@ function CalendarPopover({
     setUsersWithAccess(users)
   }, [])
 
-  const handleInvitesLoaded = useCallback((users: UserWithAccess[]) => {
-    if (initialUsersRef.current.length === 0) {
-      initialUsersRef.current = users
-    }
+  // Each load of calendar.invite becomes the new base of the save diff, and
+  // is merged with the changes made in the dialog: a share revoked or changed
+  // elsewhere in the meantime is not put back by a stale list.
+  const handleInvitesLoaded = useCallback((loaded: UserWithAccess[]) => {
+    const previousLoad = initialUsersRef.current
+    initialUsersRef.current = loaded
+    setUsersWithAccess(current =>
+      mergeLoadedInvites(current, previousLoad, loaded)
+    )
   }, [])
 
   const [saveError, setSaveError] = useState('')
@@ -184,22 +190,16 @@ function CalendarPopover({
         .map(u => [normaliseEmail(u), u])
     )
 
-    const hasChanges =
-      usersWithAccess.some(u => {
+    // The server applies each entry of `set` as a grant, it is no full list:
+    // send only the sharees added or whose right changed in the dialog, so
+    // that a share revoked elsewhere is not granted again.
+    const set = usersWithAccess
+      .filter(u => {
         const email = normaliseEmail(u)
         if (!email) return false
         const initial = initialMap.get(email)
         return !initial || initial.accessRight !== u.accessRight
-      }) ||
-      initialUsers.some(
-        u => !!normaliseEmail(u) && !currentMap.has(normaliseEmail(u))
-      )
-
-    if (!hasChanges || !canManageInvites) return false
-
-    // Send all remaining users in `set`: the server treats it as the full list
-    const set = usersWithAccess
-      .filter(u => !!normaliseEmail(u))
+      })
       .map(u => ({
         'dav:href': `mailto:${normaliseEmail(u)}`,
         [accessRightToDavProp(u.accessRight)]: true
@@ -208,6 +208,8 @@ function CalendarPopover({
     const remove = initialUsers
       .filter(u => !!normaliseEmail(u) && !currentMap.has(normaliseEmail(u)))
       .map(u => ({ 'dav:href': `mailto:${normaliseEmail(u)}` }))
+
+    if ((!set.length && !remove.length) || !canManageInvites) return false
 
     await dispatch(
       updateDelegationCalendar({

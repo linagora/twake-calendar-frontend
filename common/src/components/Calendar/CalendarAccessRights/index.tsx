@@ -139,11 +139,6 @@ export function CalendarAccessRights({
   const [resourceAdmins, setResourceAdmins] = useState<UserWithAccess[]>([])
   const [adminLoading, setAdminLoading] = useState(false)
 
-  const currentUsersRef = useRef<UserWithAccess[]>(usersWithAccess)
-  useEffect(() => {
-    currentUsersRef.current = usersWithAccess
-  }, [usersWithAccess])
-
   useEffect(() => {
     if (!containerRef.current) return
     const observer = new ResizeObserver(entries => {
@@ -188,8 +183,13 @@ export function CalendarAccessRights({
     []
   )
 
+  // Every load of calendar.invite is reported, an empty one too: the dialog
+  // merges it with what the user changed and diffs its save against it.
   useEffect(() => {
-    if (!calendar.invite?.length) return
+    if (!calendar.invite?.length) {
+      onInvitesLoaded([])
+      return
+    }
 
     let cancelled = false
 
@@ -215,15 +215,10 @@ export function CalendarAccessRights({
           ) || []) as UserInCalendar[]
 
         const loaded = await handleLoadUsers(usersInCal, cancelled)
-
-        const loadedIds = new Set(loaded.map(u => normalizeEmail(u.email)))
-        const manuallyAdded = currentUsersRef.current.filter(
-          u => !loadedIds.has(normalizeEmail(u.email))
-        )
-        const merged = [...loaded, ...manuallyAdded]
+        // a newer load of calendar.invite has started: it supersedes this one
+        if (cancelled) return
 
         onInvitesLoaded(loaded)
-        onChange(merged)
       } finally {
         if (!cancelled) setInvitesLoading(false)
       }
@@ -237,7 +232,6 @@ export function CalendarAccessRights({
     calendar.invite,
     calendar.owner.administrators,
     handleLoadUsers,
-    onChange,
     onInvitesLoaded
   ])
 

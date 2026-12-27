@@ -663,6 +663,102 @@ describe('CalendarModal – updateDelegationCalendar integration', () => {
     expect(eventThunks.getCalendarsList).not.toHaveBeenCalled()
     expect(screen.queryByText('calendar.accessSaved')).not.toBeInTheDocument()
   })
+
+  describe('sends only the changed sharees', () => {
+    const invite = (id: string, access: AccessRight) => ({
+      href: `mailto:${id}@example.com`,
+      principal: `/principals/users/${id}`,
+      access,
+      inviteStatus: 1
+    })
+    const sharedWith = (...invites: ReturnType<typeof invite>[]): Calendar => ({
+      ...existingCalendar,
+      invite: invites
+    })
+    const sentShare = () =>
+      (delegationThunks.updateDelegationCalendar as unknown as Mock).mock
+        .calls[0][0].share
+
+    const makeAliceAnEditor = async () => {
+      const selector = await screen.findByRole('combobox', {
+        name: 'calendarPopover.access.userAccessRight(name=alice@example.com)'
+      })
+      fireEvent.mouseDown(selector)
+      fireEvent.click(
+        within(await screen.findByRole('listbox')).getByRole('option', {
+          name: /calendarPopover\.access\.editor/
+        })
+      )
+    }
+
+    const renderModal = (calendar: Calendar) =>
+      renderWithProviders(
+        <CalendarPopover
+          open={true}
+          onClose={mockOnClose}
+          calendar={calendar}
+        />,
+        { ...userState, calendars: { list: { 'user1/cal1': calendar } } }
+      )
+
+    beforeEach(() => {
+      ;(fetchUserById as Mock).mockImplementation((id: string) =>
+        Promise.resolve({ preferredEmail: `${id}@example.com` })
+      )
+    })
+
+    it('does not send the sharees left untouched in the dialog', async () => {
+      renderModal(sharedWith(invite('alice', 2), invite('bob', 3)))
+
+      fireEvent.click(screen.getByRole('tab', { name: /access/i }))
+      await makeAliceAnEditor()
+      fireEvent.click(screen.getByRole('button', { name: /save/i }))
+
+      await waitFor(() =>
+        expect(delegationThunks.updateDelegationCalendar).toHaveBeenCalled()
+      )
+      expect(sentShare()).toEqual({
+        set: [
+          { 'dav:href': 'mailto:alice@example.com', 'dav:read-write': true }
+        ],
+        remove: []
+      })
+    })
+
+    it('does not grant again a share revoked while the dialog is open', async () => {
+      const { rerender } = renderModal(
+        sharedWith(invite('alice', 2), invite('bob', 3))
+      )
+      fireEvent.click(screen.getByRole('tab', { name: /access/i }))
+      const bobRow = {
+        name: 'calendarPopover.access.userAccessRight(name=bob@example.com)'
+      }
+      expect(await screen.findByRole('combobox', bobRow)).toBeInTheDocument()
+
+      rerender(
+        <CalendarPopover
+          open={true}
+          onClose={mockOnClose}
+          calendar={sharedWith(invite('alice', 2))}
+        />
+      )
+      await waitFor(() =>
+        expect(screen.queryByRole('combobox', bobRow)).not.toBeInTheDocument()
+      )
+      await makeAliceAnEditor()
+      fireEvent.click(screen.getByRole('button', { name: /save/i }))
+
+      await waitFor(() =>
+        expect(delegationThunks.updateDelegationCalendar).toHaveBeenCalled()
+      )
+      expect(sentShare()).toEqual({
+        set: [
+          { 'dav:href': 'mailto:alice@example.com', 'dav:read-write': true }
+        ],
+        remove: []
+      })
+    })
+  })
 })
 
 describe('CalendarModal – cancel button', () => {
