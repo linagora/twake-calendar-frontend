@@ -66,4 +66,58 @@ describe('EventPreviewAttendees free/busy lookups', () => {
     await waitFor(() => expect(mockPOST).toHaveBeenCalledTimes(2))
     expect(mockFetchUserByEmail).toHaveBeenCalledTimes(50)
   })
+
+  it('shows no busy caption for an attendee pushed beyond the limit', async () => {
+    const guests = PENDING_ATTENDEES.slice(0, 50)
+    const organizerGuest = (partstat: string): userAttendee =>
+      new userAttendee({
+        cal_address: 'boss@example.com',
+        cn: 'Boss',
+        partstat
+      })
+    mockPOST.mockImplementation(({ userIds }) =>
+      Promise.resolve({
+        start: '',
+        end: '',
+        users: userIds.map(id => ({
+          id,
+          calendars: [
+            {
+              id: 'cal',
+              busy: [{ start: '20260314T130000', end: '20260314T140000' }]
+            }
+          ]
+        }))
+      })
+    )
+    const preview = (attendees: userAttendee[]): JSX.Element => (
+      <EventPreviewAttendees
+        attendees={attendees}
+        organizer={undefined}
+        allAttendees={attendees}
+        start="2026-03-14T14:00:00"
+        end="2026-03-14T15:00:00"
+        timezone="Europe/Paris"
+        eventUid="event-uid"
+      />
+    )
+    const { rerender } = renderWithProviders(
+      preview([organizerGuest('ACCEPTED'), ...guests]),
+      { user: { userData: { email: 'me@example.com' } } }
+    )
+    fireEvent.click(screen.getByText('eventPreview.showMore'))
+    await waitFor(() =>
+      expect(screen.getAllByText('event.freeBusy.busy')).toHaveLength(50)
+    )
+
+    rerender(preview([organizerGuest('NEEDS-ACTION'), ...guests]))
+
+    await waitFor(() => expect(mockPOST).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(screen.getAllByText('event.freeBusy.busy')).toHaveLength(50)
+    )
+    expect(mockPOST.mock.calls[1][0].userIds).not.toContain(
+      'id-guest49@example.com'
+    )
+  })
 })

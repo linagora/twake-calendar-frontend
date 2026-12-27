@@ -22,12 +22,29 @@ interface ResolvedAttendee {
 
 const USER_ID_RESOLUTION_BATCH_SIZE = 20
 
-// email → userId (null when the directory knows no such user), kept for the
-// lifetime of the hook so that toggling or re-rendering does not query the
-// directory again
-type UserIdCache = Map<string, string | null>
+// email → lookup of its userId (null when the directory knows no such user),
+// kept for the lifetime of the hook so that toggling or re-rendering does not
+// query the directory again. The pending lookup is kept, so that overlapping
+// runs share it; a failed lookup is evicted, so that a later run retries it.
+type UserIdCache = Map<string, Promise<string | null>>
+
+// Tells a run whether its effect was cleaned up, so it dispatches no more
+// directory lookups
+type IsCancelled = () => boolean
 
 // Helpers
+function lookUpUserId(
+  email: string,
+  cache: UserIdCache
+): Promise<string | null> {
+  const cached = cache.get(email)
+  if (cached) return cached
+  const lookup = fetchUserByEmail(email).then(users => users[0]?._id ?? null)
+  cache.set(email, lookup)
+  lookup.catch(() => cache.delete(email))
+  return lookup
+}
+
 async function resolveUserId(
   attendee: Attendee,
   cache: UserIdCache
@@ -35,15 +52,7 @@ async function resolveUserId(
   if (attendee.userId) return attendee.userId
   const email = EmailAddress.parse(attendee.email)
   if (!email) return null
-  if (cache.has(email.value)) return cache.get(email.value) ?? null
-  try {
-    const users = await fetchUserByEmail(email.value)
-    const userId = users[0]?._id ?? null
-    cache.set(email.value, userId)
-    return userId
-  } catch {
-    return null
-  }
+  return lookUpUserId(email.value, cache).catch(() => null)
 }
 
 async function resolveBatch(
@@ -67,17 +76,16 @@ function toBatches<T>(items: T[], size: number): T[][] {
 
 async function resolveAll(
   attendees: Attendee[],
-  cache: UserIdCache
+  cache: UserIdCache,
+  isCancelled: IsCancelled
 ): Promise<ResolvedAttendee[]> {
   return toBatches(attendees, USER_ID_RESOLUTION_BATCH_SIZE).reduce<
     Promise<ResolvedAttendee[]>
-  >(
-    async (previous, batch) => [
-      ...(await previous),
-      ...(await resolveBatch(batch, cache))
-    ],
-    Promise.resolve([])
-  )
+  >(async (previous, batch) => {
+    const resolved = await previous
+    if (isCancelled()) return resolved
+    return [...resolved, ...(await resolveBatch(batch, cache))]
+  }, Promise.resolve([]))
 }
 
 export function hasFreeBusyConflict(data: unknown): boolean {
@@ -107,9 +115,10 @@ function toUtcIcal(datetime: string, timezone: string): string {
 async function fetchFreeBusyMap(
   attendees: Attendee[],
   cache: UserIdCache,
+  isCancelled: IsCancelled,
   fetcher: (resolved: ResolvedAttendee[]) => Promise<FreeBusyMap>
 ): Promise<FreeBusyMap> {
-  const resolved = await resolveAll(attendees, cache)
+  const resolved = await resolveAll(attendees, cache, isCancelled)
   const resolvedEmails = new Set(resolved.map(r => r.email))
 
   const unresolved: FreeBusyMap = Object.fromEntries(
@@ -118,7 +127,7 @@ async function fetchFreeBusyMap(
       .map(a => [a.email, 'unknown'])
   )
 
-  if (resolved.length === 0) return unresolved
+  if (resolved.length === 0 || isCancelled()) return unresolved
 
   const fetched = await fetcher(resolved)
   return { ...unresolved, ...fetched }
@@ -191,13 +200,17 @@ export function useAttendeesFreeBusy({
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(existingAttendees) }))
 
-    fetchFreeBusyMap(existingAttendees, userIdCacheRef.current, resolved =>
-      getFreeBusyForEventAttendees(
-        resolved.map(r => r.userId),
-        toUtcIcal(start, timezone),
-        toUtcIcal(end, timezone),
-        eventUid
-      ).then(toFreeBusyMap(resolved))
+    fetchFreeBusyMap(
+      existingAttendees,
+      userIdCacheRef.current,
+      () => cancelled,
+      resolved =>
+        getFreeBusyForEventAttendees(
+          resolved.map(r => r.userId),
+          toUtcIcal(start, timezone),
+          toUtcIcal(end, timezone),
+          eventUid
+        ).then(toFreeBusyMap(resolved))
     )
       .then(updates => {
         if (!cancelled) {
@@ -246,21 +259,25 @@ export function useAttendeesFreeBusy({
 
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(toFetch) }))
-    fetchFreeBusyMap(toFetch, userIdCacheRef.current, resolved =>
-      Promise.all(
-        resolved.map(async ({ email, userId }) => {
-          try {
-            const busy = await getFreeBusyForAddedAttendee(
-              userId,
-              moment.tz(start, timezone).utc().format('YYYYMMDDTHHmmss'),
-              moment.tz(end, timezone).utc().format('YYYYMMDDTHHmmss')
-            )
-            return [email, busy ? 'busy' : 'free'] as const
-          } catch {
-            return [email, 'unknown'] as const
-          }
-        })
-      ).then(Object.fromEntries)
+    fetchFreeBusyMap(
+      toFetch,
+      userIdCacheRef.current,
+      () => cancelled,
+      resolved =>
+        Promise.all(
+          resolved.map(async ({ email, userId }) => {
+            try {
+              const busy = await getFreeBusyForAddedAttendee(
+                userId,
+                moment.tz(start, timezone).utc().format('YYYYMMDDTHHmmss'),
+                moment.tz(end, timezone).utc().format('YYYYMMDDTHHmmss')
+              )
+              return [email, busy ? 'busy' : 'free'] as const
+            } catch {
+              return [email, 'unknown'] as const
+            }
+          })
+        ).then(Object.fromEntries)
     )
       .then(updates => {
         if (!cancelled) {

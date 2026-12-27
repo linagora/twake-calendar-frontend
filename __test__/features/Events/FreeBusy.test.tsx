@@ -556,6 +556,83 @@ describe('useAttendeesFreeBusy — Flow A (existing attendees)', () => {
     expect(mockGetUserData).toHaveBeenCalledTimes(45)
     expect(mockPOST.mock.calls[0][0].userIds).toHaveLength(45)
   })
+
+  const renderToggledHook = (
+    existingAttendees: Array<{ email: string }>
+  ): ((enabled: boolean) => void) => {
+    const { rerender } = renderHook(
+      ({ enabled }) =>
+        useAttendeesFreeBusy({
+          existingAttendees,
+          newAttendees: [],
+          start: START,
+          end: END,
+          timezone: TZ,
+          eventUid: 'event-abc',
+          enabled
+        }),
+      { initialProps: { enabled: true } }
+    )
+    return enabled => rerender({ enabled })
+  }
+
+  it('looks up again an address whose lookup failed', async () => {
+    mockGetUserData
+      .mockRejectedValueOnce(new Error('directory down'))
+      .mockResolvedValue([{ _id: 'user-carol' }])
+    mockPOST.mockResolvedValue(freePostResponse)
+    const toggle = renderToggledHook([{ email: 'carol@example.com' }])
+    await waitFor(() => expect(mockGetUserData).toHaveBeenCalledTimes(1))
+
+    toggle(false)
+    toggle(true)
+
+    await waitFor(() => expect(mockPOST).toHaveBeenCalledTimes(1))
+    expect(mockGetUserData).toHaveBeenCalledTimes(2)
+  })
+
+  it('shares a pending lookup with an overlapping run', async () => {
+    const pendingLookups: Array<() => void> = []
+    mockGetUserData.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          pendingLookups.push(() => resolve([{ _id: 'user-carol' }]))
+        })
+    )
+    mockPOST.mockResolvedValue(freePostResponse)
+    const toggle = renderToggledHook([{ email: 'carol@example.com' }])
+    await waitFor(() => expect(pendingLookups).toHaveLength(1))
+
+    toggle(false)
+    toggle(true)
+    pendingLookups.forEach(release => release())
+
+    await waitFor(() => expect(mockPOST).toHaveBeenCalledTimes(1))
+    expect(mockGetUserData).toHaveBeenCalledTimes(1)
+  })
+
+  it('dispatches no further batch once its run is cleaned up', async () => {
+    const pendingLookups: Array<() => void> = []
+    mockGetUserData.mockImplementation(
+      email =>
+        new Promise(resolve => {
+          pendingLookups.push(() => resolve([{ _id: `id-${email}` }]))
+        })
+    )
+    const toggle = renderToggledHook(
+      Array.from({ length: 30 }, (_, i) => ({
+        email: `guest${i}@example.com`
+      }))
+    )
+    await waitFor(() => expect(pendingLookups).toHaveLength(20))
+
+    toggle(false)
+    pendingLookups.splice(0).forEach(release => release())
+
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(mockGetUserData).toHaveBeenCalledTimes(20)
+    expect(mockPOST).not.toHaveBeenCalled()
+  })
 })
 
 describe('useAttendeesFreeBusy — enabled flag', () => {
