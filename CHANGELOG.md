@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 - #2302 "Email attendees" in the event preview and the email action of an attendee's card open the Twake Mail composer in a dialog of the calendar, through the CREATE `io.cozy.mails` intent, instead of a new tab
 - #2288 The owner of an event, or a delegate, can copy its registration link from the event preview. The link opens a public `/sharedEvents` page where a participant can register and give their participation status
 - #2329 The High contrast theme saved by the Twake Workplace common settings (`core.theme` set to `contrast`) is applied by the calendar instead of falling back to System
+- #2339 #2343 An event from another mailer that has no `X-OPENPAAS-VIDEOCONFERENCE` now shows the first http(s) link of its `X-CONFERENCE` as its video link. `X-OPENPAAS-VIDEOCONFERENCE` keeps priority, even when empty, and `X-CONFERENCE` is kept as is when the event is saved
 
 ### Changed
 
