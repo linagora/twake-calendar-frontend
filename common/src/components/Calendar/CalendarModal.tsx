@@ -24,8 +24,11 @@ import { Button, Tab, Tabs } from '@linagora/twake-mui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from 'twake-i18n'
 import { AccessTab } from './AccessTab'
-import { UserWithAccess } from './CalendarAccessRights'
-import { mergeLoadedInvites } from './CalendarAccessRights/mergeLoadedInvites'
+import { OnInvitesLoaded, UserWithAccess } from './CalendarAccessRights'
+import {
+  mergeLoadedInvites,
+  withUnresolvedFrom
+} from './CalendarAccessRights/mergeLoadedInvites'
 import { ImportTab } from './ImportTab'
 import { SettingsTab } from './SettingsTab'
 
@@ -114,11 +117,18 @@ function CalendarPopover({
         setImportTarget('new')
       }
       setNewCalVisibility(newCalendarVisibility)
-      setUsersWithAccess([])
-      initialUsersRef.current = []
     }
     fillCalendarData()
   }, [calendar, open, displayedName, newCalendarVisibility])
+
+  // The Access edits are dropped only when the dialog opens or shows another
+  // calendar: a new copy of the same calendar is merged by handleInvitesLoaded.
+  const calendarId = calendar?.id
+  useEffect(() => {
+    if (!open) return
+    setUsersWithAccess([])
+    initialUsersRef.current = []
+  }, [open, calendarId])
 
   useEffect(() => {
     if (open) setTab(initialTab)
@@ -131,13 +141,22 @@ function CalendarPopover({
   // Each load of calendar.invite becomes the new base of the save diff, and
   // is merged with the changes made in the dialog: a share revoked or changed
   // elsewhere in the meantime is not put back by a stale list.
-  const handleInvitesLoaded = useCallback((loaded: UserWithAccess[]) => {
-    const previousLoad = initialUsersRef.current
-    initialUsersRef.current = loaded
-    setUsersWithAccess(current =>
-      mergeLoadedInvites(current, previousLoad, loaded)
-    )
-  }, [])
+  // A sharee whose lookup failed is still shared: it keeps its entry of the
+  // previous load, so that removing it in the dialog is still saved.
+  const handleInvitesLoaded = useCallback<OnInvitesLoaded>(
+    (resolved, unresolved) => {
+      const previousLoad = initialUsersRef.current
+      const loaded = [
+        ...resolved,
+        ...withUnresolvedFrom(previousLoad, unresolved)
+      ]
+      initialUsersRef.current = loaded
+      setUsersWithAccess(current =>
+        mergeLoadedInvites(current, previousLoad, loaded)
+      )
+    },
+    []
+  )
 
   const [saveError, setSaveError] = useState('')
   const [accessSavedOpen, setAccessSavedOpen] = useState(false)

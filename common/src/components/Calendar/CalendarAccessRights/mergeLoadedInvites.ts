@@ -1,5 +1,5 @@
 import { normalizeEmail } from '@common/utils/normalizeEmail'
-import type { UserWithAccess } from './index'
+import type { UserInCalendar, UserWithAccess } from './index'
 
 const byEmail = (users: UserWithAccess[]): Map<string, UserWithAccess> =>
   new Map(
@@ -44,4 +44,20 @@ export function mergeLoadedInvites(
   })
 
   return [...fromServer, ...addedInDialog]
+}
+
+/**
+ * The entries of a previous load for the sharees whose lookup failed, with the
+ * right the server now gives them: they are still shared, only their details
+ * are unknown.
+ */
+export function withUnresolvedFrom(
+  previousLoad: UserWithAccess[],
+  unresolved: UserInCalendar[]
+): UserWithAccess[] {
+  const accessById = new Map(unresolved.map(user => [user.id, user.access]))
+  return previousLoad.flatMap(user => {
+    const access = user.openpaasId ? accessById.get(user.openpaasId) : undefined
+    return access === undefined ? [] : [{ ...user, accessRight: access }]
+  })
 }

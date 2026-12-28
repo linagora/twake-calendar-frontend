@@ -1,5 +1,8 @@
 import type { UserWithAccess } from '@common/components/Calendar/CalendarAccessRights'
-import { mergeLoadedInvites } from '@common/components/Calendar/CalendarAccessRights/mergeLoadedInvites'
+import {
+  mergeLoadedInvites,
+  withUnresolvedFrom
+} from '@common/components/Calendar/CalendarAccessRights/mergeLoadedInvites'
 import type { AccessRight } from '@common/types/CalendarTypes'
 
 const user = (name: string, accessRight: AccessRight): UserWithAccess => ({
@@ -58,5 +61,26 @@ describe('mergeLoadedInvites', () => {
     const current = [{ ...user('alice', 5), email: 'ALICE@example.com ' }]
 
     expect(mergeLoadedInvites(current, previous, previous)).toEqual(current)
+  })
+})
+
+describe('withUnresolvedFrom', () => {
+  const sharee = (name: string, accessRight: AccessRight): UserWithAccess => ({
+    ...user(name, accessRight),
+    openpaasId: name
+  })
+
+  it('keeps the previous entry of a sharee whose lookup failed, with its right on the server', () => {
+    const previous = [sharee('alice', 2), sharee('bob', 3)]
+
+    expect(withUnresolvedFrom(previous, [{ id: 'bob', access: 2 }])).toEqual([
+      sharee('bob', 2)
+    ])
+  })
+
+  it('has no entry for an unresolved sharee absent from the previous load', () => {
+    expect(
+      withUnresolvedFrom([sharee('alice', 2)], [{ id: 'bob', access: 2 }])
+    ).toEqual([])
   })
 })
