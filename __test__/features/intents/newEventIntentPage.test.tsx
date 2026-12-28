@@ -28,6 +28,7 @@ import {
   resizeContentTo,
   uninstallLayout
 } from './layoutResizeObserver'
+import './preloadIntentPages'
 
 // Twake Chat asks for a new event with the members of a room:
 //   intents.create('CREATE', 'io.cozy.calendar.events', { attendees })
