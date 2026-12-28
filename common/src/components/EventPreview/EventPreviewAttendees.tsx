@@ -33,6 +33,9 @@ interface EventPreviewAttendeesProps {
 }
 
 const ATTENDEE_DISPLAY_LIMIT = 3
+// The attendee list comes from the organizer: bound the free/busy lookups it
+// triggers from the browser of each recipient
+const FREE_BUSY_ATTENDEE_LIMIT = 50
 
 export function EventPreviewAttendees({
   attendees,
@@ -66,13 +69,17 @@ export function EventPreviewAttendees({
     userId: null
   })
 
+  const freeBusyAttendees = allAttendees
+    .filter(
+      attendee =>
+        attendee.partstat !== 'ACCEPTED' && attendee.partstat !== 'DECLINED'
+    )
+    .slice(0, FREE_BUSY_ATTENDEE_LIMIT)
+  // a result kept for an attendee pushed out of the limit is not shown
+  const freeBusyEmails = new Set(freeBusyAttendees.map(a => a.cal_address))
+
   const freeBusyMap = useAttendeesFreeBusy({
-    existingAttendees: allAttendees
-      .filter(
-        attendee =>
-          attendee.partstat !== 'ACCEPTED' && attendee.partstat !== 'DECLINED'
-      )
-      .map(toFreeBusyAttendee),
+    existingAttendees: freeBusyAttendees.map(toFreeBusyAttendee),
     newAttendees: [],
     start: start ?? '',
     end: end ?? '',
@@ -82,7 +89,7 @@ export function EventPreviewAttendees({
   })
 
   const busyCaption = (a: userAttendee): string | undefined =>
-    freeBusyMap[a.cal_address] === 'busy'
+    freeBusyEmails.has(a.cal_address) && freeBusyMap[a.cal_address] === 'busy'
       ? a.cal_address === userEmail
         ? t('event.freeBusy.busyCalOwner')
         : t('event.freeBusy.busy')

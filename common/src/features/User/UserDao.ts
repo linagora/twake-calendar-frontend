@@ -24,8 +24,9 @@ export async function fetchUserByEmail(
   email: string
 ): Promise<Array<Record<string, string>>> {
   const r = await api(`api/users?email=${encodeURIComponent(email)}`)
+  // a failed lookup throws, so that it is not taken for "no such user"
   if (!r.ok) {
-    return []
+    throw new Error(`User lookup failed with status ${r.status}`)
   }
   return r.json()
 }

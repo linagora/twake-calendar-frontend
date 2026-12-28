@@ -20,24 +20,72 @@ interface ResolvedAttendee {
   userId: string
 }
 
+const USER_ID_RESOLUTION_BATCH_SIZE = 20
+
+// email → lookup of its userId (null when the directory knows no such user),
+// kept for the lifetime of the hook so that toggling or re-rendering does not
+// query the directory again. The pending lookup is kept, so that overlapping
+// runs share it; a failed lookup is evicted, so that a later run retries it.
+type UserIdCache = Map<string, Promise<string | null>>
+
+// Tells a run whether its effect was cleaned up, so it dispatches no more
+// directory lookups
+type IsCancelled = () => boolean
+
 // Helpers
-async function resolveUserId(attendee: Attendee): Promise<string | null> {
+function lookUpUserId(
+  email: string,
+  cache: UserIdCache
+): Promise<string | null> {
+  const cached = cache.get(email)
+  if (cached) return cached
+  const lookup = fetchUserByEmail(email).then(users => users[0]?._id ?? null)
+  cache.set(email, lookup)
+  lookup.catch(() => cache.delete(email))
+  return lookup
+}
+
+async function resolveUserId(
+  attendee: Attendee,
+  cache: UserIdCache
+): Promise<string | null> {
   if (attendee.userId) return attendee.userId
   const email = EmailAddress.parse(attendee.email)
   if (!email) return null
-  return fetchUserByEmail(email.value)
-    .then(u => u[0]?._id ?? null)
-    .catch(() => null)
+  return lookUpUserId(email.value, cache).catch(() => null)
 }
 
-async function resolveAll(attendees: Attendee[]): Promise<ResolvedAttendee[]> {
+async function resolveBatch(
+  attendees: Attendee[],
+  cache: UserIdCache
+): Promise<ResolvedAttendee[]> {
   const results = await Promise.all(
     attendees.map(async a => {
-      const userId = await resolveUserId(a)
+      const userId = await resolveUserId(a, cache)
       return userId ? { email: a.email, userId } : null
     })
   )
   return results.filter((r): r is ResolvedAttendee => r !== null)
+}
+
+function toBatches<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size)
+  )
+}
+
+async function resolveAll(
+  attendees: Attendee[],
+  cache: UserIdCache,
+  isCancelled: IsCancelled
+): Promise<ResolvedAttendee[]> {
+  return toBatches(attendees, USER_ID_RESOLUTION_BATCH_SIZE).reduce<
+    Promise<ResolvedAttendee[]>
+  >(async (previous, batch) => {
+    const resolved = await previous
+    if (isCancelled()) return resolved
+    return [...resolved, ...(await resolveBatch(batch, cache))]
+  }, Promise.resolve([]))
 }
 
 export function hasFreeBusyConflict(data: unknown): boolean {
@@ -66,17 +114,20 @@ function toUtcIcal(datetime: string, timezone: string): string {
 
 async function fetchFreeBusyMap(
   attendees: Attendee[],
+  cache: UserIdCache,
+  isCancelled: IsCancelled,
   fetcher: (resolved: ResolvedAttendee[]) => Promise<FreeBusyMap>
 ): Promise<FreeBusyMap> {
-  const resolved = await resolveAll(attendees)
+  const resolved = await resolveAll(attendees, cache, isCancelled)
+  const resolvedEmails = new Set(resolved.map(r => r.email))
 
   const unresolved: FreeBusyMap = Object.fromEntries(
     attendees
-      .filter(a => !resolved.find(r => r.email === a.email))
+      .filter(a => !resolvedEmails.has(a.email))
       .map(a => [a.email, 'unknown'])
   )
 
-  if (resolved.length === 0) return unresolved
+  if (resolved.length === 0 || isCancelled()) return unresolved
 
   const fetched = await fetcher(resolved)
   return { ...unresolved, ...fetched }
@@ -126,6 +177,7 @@ export function useAttendeesFreeBusy({
 }: UseAttendeesFreeBusyOptions): FreeBusyMap {
   const [statusMap, setStatusMap] = useState<FreeBusyMap>({})
   const fetchedNewEmailsRef = useRef<Set<string>>(new Set())
+  const userIdCacheRef = useRef<UserIdCache>(new Map())
 
   const existingKey = existingAttendees.map(a => a.email).join(',')
   const newKey = newAttendees.map(a => a.email).join(',')
@@ -148,13 +200,17 @@ export function useAttendeesFreeBusy({
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(existingAttendees) }))
 
-    fetchFreeBusyMap(existingAttendees, resolved =>
-      getFreeBusyForEventAttendees(
-        resolved.map(r => r.userId),
-        toUtcIcal(start, timezone),
-        toUtcIcal(end, timezone),
-        eventUid
-      ).then(toFreeBusyMap(resolved))
+    fetchFreeBusyMap(
+      existingAttendees,
+      userIdCacheRef.current,
+      () => cancelled,
+      resolved =>
+        getFreeBusyForEventAttendees(
+          resolved.map(r => r.userId),
+          toUtcIcal(start, timezone),
+          toUtcIcal(end, timezone),
+          eventUid
+        ).then(toFreeBusyMap(resolved))
     )
       .then(updates => {
         if (!cancelled) {
@@ -203,21 +259,25 @@ export function useAttendeesFreeBusy({
 
     let cancelled = false
     setStatusMap(prev => ({ ...prev, ...toLoadingMap(toFetch) }))
-    fetchFreeBusyMap(toFetch, resolved =>
-      Promise.all(
-        resolved.map(async ({ email, userId }) => {
-          try {
-            const busy = await getFreeBusyForAddedAttendee(
-              userId,
-              moment.tz(start, timezone).utc().format('YYYYMMDDTHHmmss'),
-              moment.tz(end, timezone).utc().format('YYYYMMDDTHHmmss')
-            )
-            return [email, busy ? 'busy' : 'free'] as const
-          } catch {
-            return [email, 'unknown'] as const
-          }
-        })
-      ).then(Object.fromEntries)
+    fetchFreeBusyMap(
+      toFetch,
+      userIdCacheRef.current,
+      () => cancelled,
+      resolved =>
+        Promise.all(
+          resolved.map(async ({ email, userId }) => {
+            try {
+              const busy = await getFreeBusyForAddedAttendee(
+                userId,
+                moment.tz(start, timezone).utc().format('YYYYMMDDTHHmmss'),
+                moment.tz(end, timezone).utc().format('YYYYMMDDTHHmmss')
+              )
+              return [email, busy ? 'busy' : 'free'] as const
+            } catch {
+              return [email, 'unknown'] as const
+            }
+          })
+        ).then(Object.fromEntries)
     )
       .then(updates => {
         if (!cancelled) {
