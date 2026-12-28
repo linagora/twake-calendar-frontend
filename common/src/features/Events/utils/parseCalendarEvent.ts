@@ -69,6 +69,9 @@ interface PropertyContext {
   // X-CONFERENCE of other mailers (#2339), read when the event has no
   // X-OPENPAAS-VIDEOCONFERENCE of its own
   conferenceLink?: string
+  // Addresses of the attendees already kept: a lookup per ATTENDEE instead of
+  // a scan of the list, which was quadratic in the number of attendees (#2350)
+  attendeeAddresses?: Set<string>
 }
 
 function parseDateProperty(
@@ -101,7 +104,8 @@ function parseDateProperty(
 function parseAttendeeProperty(
   params: unknown,
   value: VObjectValue,
-  event: Partial<CalendarEvent>
+  event: Partial<CalendarEvent>,
+  context: PropertyContext
 ): void {
   const paramsObj = (params ?? {}) as Record<string, string>
   const { cn, partstat, rsvp, role, cutype, ...otherParams } = paramsObj
@@ -110,12 +114,12 @@ function parseAttendeeProperty(
   if (!event.attendee) {
     event.attendee = []
   }
-
-  const alreadyExists = event.attendee.some(
-    attendee => attendee.cal_address === calAddress
+  context.attendeeAddresses ??= new Set(
+    event.attendee.map(attendee => attendee.cal_address)
   )
 
-  if (!alreadyExists) {
+  if (!context.attendeeAddresses.has(calAddress)) {
+    context.attendeeAddresses.add(calAddress)
     event.attendee.push(
       new userAttendee({
         cn,
@@ -258,8 +262,8 @@ const PROPERTY_PARSERS: Record<
       paramOrder: Object.keys(allParams)
     })
   },
-  attendee: (params, value, event) => {
-    parseAttendeeProperty(params, value, event)
+  attendee: (params, value, event, context) => {
+    parseAttendeeProperty(params, value, event, context)
   },
   dtstamp: (params, value, event) => {
     event.stamp = safeString(value)
