@@ -177,7 +177,11 @@ describe('the frame of TwakeSpace', () => {
     if (!space) throw new Error('not connected')
     greet()
     expect(
-      openMeetingInTwakeSpace('https://meet.test/abc-defg-hij', space)
+      openMeetingInTwakeSpace(
+        'https://meet.test/abc-defg-hij',
+        'https://meet.test/',
+        space
+      )
     ).toBe(true)
     expect(posted()).toContainEqual([
       { type: 'twake-embed:pip', url: 'https://meet.test/abc-defg-hij' },
@@ -186,9 +190,31 @@ describe('the frame of TwakeSpace', () => {
     space.disconnect()
   })
 
+  it('leaves to the link a meeting that is not a room of the Meet', () => {
+    const space = connectCalendarToTwakeSpace(parent)
+    if (!space) throw new Error('not connected')
+    greet()
+    for (const [url, meetUrl] of [
+      ['https://visio.other.test/abc-defg-hij', 'https://meet.test'],
+      ['https://meet.test/', 'https://meet.test'],
+      ['https://meet.test/abc-defg-hij', null]
+    ] as const) {
+      expect(openMeetingInTwakeSpace(url, meetUrl, space)).toBe(false)
+    }
+    expect(posted()).not.toContainEqual([
+      expect.objectContaining({ type: 'twake-embed:pip' }),
+      HOST
+    ])
+    space.disconnect()
+  })
+
   it('leaves a video meeting to the link on its own', () => {
     expect(
-      openMeetingInTwakeSpace('https://meet.test/abc-defg-hij', null)
+      openMeetingInTwakeSpace(
+        'https://meet.test/abc-defg-hij',
+        'https://meet.test',
+        null
+      )
     ).toBe(false)
   })
 

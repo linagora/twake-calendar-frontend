@@ -6,6 +6,8 @@ import { ContentCopy as CopyIcon } from '@mui/icons-material'
 import Tooltip from '@common/components/Tooltip'
 import { handleCopyLink } from '@common/utils/handleCopyLink'
 import { openMeetingInTwakeSpace } from '@common/features/Embed/twakeSpace'
+import { useAppSelector } from '@common/app/hooks'
+import { selectMeetUrl } from '@common/app/selectors/selectMeetUrl'
 
 const sanitizeMeetingLink = (raw: string | null): string | null => {
   if (!raw) return null
@@ -26,6 +28,7 @@ export const VideoLink: React.FC<{
 }> = ({ meetingLink, icon, label }) => {
   const { t } = useI18n()
   const theme = useTheme()
+  const meetUrl = useAppSelector(selectMeetUrl)
 
   const [openToast, setOpenToast] = useState(false)
 
@@ -44,7 +47,8 @@ export const VideoLink: React.FC<{
           rel="noopener noreferrer"
           sx={{ textDecoration: 'none' }}
           onClick={event => {
-            if (openMeetingInTwakeSpace(safeMeetingLink)) event.preventDefault()
+            if (openMeetingInTwakeSpace(safeMeetingLink, meetUrl))
+              event.preventDefault()
           }}
         >
           <Button
