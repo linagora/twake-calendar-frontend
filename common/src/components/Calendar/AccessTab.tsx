@@ -21,14 +21,18 @@ import { ErrorSnackbar } from '@common/components/Error/ErrorSnackbar'
 import { FieldWithLabel } from '@common/components/Event/components/FieldWithLabel'
 import { SnackbarAlert } from '@common/components/Loading/SnackBarAlert'
 import Tooltip from '@common/components/Tooltip'
-import { CalendarAccessRights, UserWithAccess } from './CalendarAccessRights'
+import {
+  CalendarAccessRights,
+  OnInvitesLoaded,
+  UserWithAccess
+} from './CalendarAccessRights'
 import { ResetSecretUrlDialog } from './ResetSecretUrlDialog'
 
 interface AccessTabProps {
   calendar: Calendar
   usersWithAccess: UserWithAccess[]
   onUsersWithAccessChange: (users: UserWithAccess[]) => void
-  onInvitesLoaded: (users: UserWithAccess[]) => void
+  onInvitesLoaded: OnInvitesLoaded
 }
 
 export function AccessTab({

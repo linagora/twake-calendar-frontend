@@ -34,12 +34,26 @@ interface CalendarAccessRightsProps {
   calendar: Calendar
   value: UserWithAccess[]
   onChange: (users: UserWithAccess[]) => void
-  onInvitesLoaded: (users: UserWithAccess[]) => void
+  onInvitesLoaded: OnInvitesLoaded
 }
 
-interface UserInCalendar {
+/**
+ * Reports each load of calendar.invite: the sharees resolved, and those whose
+ * lookup failed (still shared on the server, though their details are unknown)
+ */
+export type OnInvitesLoaded = (
+  users: UserWithAccess[],
+  unresolved: UserInCalendar[]
+) => void
+
+export interface UserInCalendar {
   id: string
   access: AccessRight
+}
+
+interface LoadedUsers {
+  loaded: UserWithAccess[]
+  unresolved: UserInCalendar[]
 }
 
 function UserAccessRow({
@@ -139,11 +153,6 @@ export function CalendarAccessRights({
   const [resourceAdmins, setResourceAdmins] = useState<UserWithAccess[]>([])
   const [adminLoading, setAdminLoading] = useState(false)
 
-  const currentUsersRef = useRef<UserWithAccess[]>(usersWithAccess)
-  useEffect(() => {
-    currentUsersRef.current = usersWithAccess
-  }, [usersWithAccess])
-
   useEffect(() => {
     if (!containerRef.current) return
     const observer = new ResizeObserver(entries => {
@@ -175,21 +184,31 @@ export function CalendarAccessRights({
       )
 
       if (cancelled) {
-        return [] as UserWithAccess[]
+        return { loaded: [], unresolved: [] } satisfies LoadedUsers
       }
 
       const loaded: UserWithAccess[] = results
         .filter(r => r.status === 'fulfilled')
         .map(r => (r as PromiseFulfilledResult<UserWithAccess>).value)
         .filter(Boolean)
+      const unresolved = usersInCal.filter(
+        (_, index) => results[index].status === 'rejected'
+      )
 
-      return loaded
+      return { loaded, unresolved } satisfies LoadedUsers
     },
     []
   )
 
+  // Every load of calendar.invite is reported, an empty one too: the dialog
+  // merges it with what the user changed and diffs its save against it.
   useEffect(() => {
-    if (!calendar.invite?.length) return
+    if (!calendar.invite?.length) {
+      // a load superseded by this empty list leaves the spinner on otherwise
+      setInvitesLoading(false)
+      onInvitesLoaded([], [])
+      return
+    }
 
     let cancelled = false
 
@@ -214,16 +233,14 @@ export function CalendarAccessRights({
               )
           ) || []) as UserInCalendar[]
 
-        const loaded = await handleLoadUsers(usersInCal, cancelled)
-
-        const loadedIds = new Set(loaded.map(u => normalizeEmail(u.email)))
-        const manuallyAdded = currentUsersRef.current.filter(
-          u => !loadedIds.has(normalizeEmail(u.email))
+        const { loaded, unresolved } = await handleLoadUsers(
+          usersInCal,
+          cancelled
         )
-        const merged = [...loaded, ...manuallyAdded]
+        // a newer load of calendar.invite has started: it supersedes this one
+        if (cancelled) return
 
-        onInvitesLoaded(loaded)
-        onChange(merged)
+        onInvitesLoaded(loaded, unresolved)
       } finally {
         if (!cancelled) setInvitesLoading(false)
       }
@@ -237,7 +254,6 @@ export function CalendarAccessRights({
     calendar.invite,
     calendar.owner.administrators,
     handleLoadUsers,
-    onChange,
     onInvitesLoaded
   ])
 
@@ -257,7 +273,7 @@ export function CalendarAccessRights({
             id: admin.id,
             access: (admin.access ?? 5) as AccessRight
           })) satisfies UserInCalendar[]
-        const admins = await handleLoadUsers(
+        const { loaded: admins } = await handleLoadUsers(
           resourceAdminsWithoutOwner,
           cancelled
         )
