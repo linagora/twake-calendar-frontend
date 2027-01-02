@@ -81,8 +81,8 @@
     "node": "^24.15.0"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.3",
-    "@rsbuild/plugin-react": "^2.1.1",
+    "@rsbuild/core": "^2.4.0",
+    "@rsbuild/plugin-react": "^2.1.2",
     "@rsbuild/plugin-stylus": "^2.0.1",
     "@rsbuild/plugin-svgr": "^2.0.5",
     "@sentry/webpack-plugin": "^11.16.0",
