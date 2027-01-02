@@ -485,3 +485,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Asked by: [#2349](https://github.com/linagora/twake-calendar-frontend/issues/2349), 2026-12-27 (security code review of twake-qa); the failed lookups and the edits kept across a new copy of the calendar by the CodeRabbit review of [#2354](https://github.com/linagora/twake-calendar-frontend/pull/2354).
 - Why: esn-sabre applies each entry of `set` as a grant, not as the full list; a dialog opened before a revocation and saved with another change granted the revoked share again.
 - Scope: `common/src/components/Calendar/CalendarModal.tsx`, `common/src/components/Calendar/AccessTab.tsx`, `common/src/components/Calendar/CalendarAccessRights/` (`index.tsx`, `mergeLoadedInvites.ts`).
+
+## 2027-01-02, [Tech] The three apps build from one Rsbuild base in `common/`
+
+- Decision: `common/rsbuildBase.ts` holds what `apps/private`, `apps/public` and `apps/intents` build with (plugins, entry, output, chunk splitting, aliases, Sentry). Each `rsbuild.config.ts` merges its template, dev server, copied files and `assetPrefix` on top; FullCalendar gets its own chunk except in intents. The base starts from `getTwakeRsbuildConfig()` of `@linagora/twake-rsbuild-config`, which brings the React plugin, without its split chunks. The resolved config of each app is the same as before.
+- Decided by: Crash-- (CTO), 2027-01-02
+- Why: the three configs repeated the same settings; each now keeps only what differs.
+- Scope: `common/rsbuildBase.ts`, the three `rsbuild.config.ts`, `package.json`.

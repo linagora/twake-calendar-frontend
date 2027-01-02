@@ -8,7 +8,7 @@ import {
   supportedColors,
   type AvatarProps
 } from '@linagora/twake-mui'
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 
 const MUI_DEFAULT_SIZE = 40
 

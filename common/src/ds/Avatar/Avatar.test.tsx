@@ -1,7 +1,6 @@
 import { render as renderRaw, screen } from '@testing-library/react'
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import type { ReactElement } from 'react'
-import React from 'react'
 
 import { Avatar } from './Avatar'
 

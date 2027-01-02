@@ -5,7 +5,7 @@
 //
 import { Portal } from '@mui/material'
 import type { ThemeOptions } from '@mui/material/styles'
-import React, {
+import {
   createContext,
   useContext,
   useSyncExternalStore,
