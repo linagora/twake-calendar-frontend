@@ -1,8 +1,8 @@
 import path from 'path'
-import type { RsbuildConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
+import { mergeRsbuildConfig, type RsbuildConfig } from '@rsbuild/core'
 import { pluginStylus } from '@rsbuild/plugin-stylus'
 import { pluginSvgr } from '@rsbuild/plugin-svgr'
+import { getTwakeRsbuildConfig } from '@linagora/twake-rsbuild-config'
 
 import { getInjectedAliases } from './injectedAliases'
 import { isSentryConfigured, setupSentryPlugin } from './sentryBuildUtils'
@@ -14,8 +14,8 @@ export function getCalendarRsbuildConfig(
   injectedAliases: string[],
   { splitFullCalendar }: { splitFullCalendar: boolean }
 ): RsbuildConfig {
-  return {
-    plugins: [pluginReact(), pluginStylus(), pluginSvgr()],
+  return mergeRsbuildConfig(getTwakeRsbuildConfig(), {
+    plugins: [pluginStylus(), pluginSvgr()],
     source: {
       entry: {
         index: './src/index.tsx'
@@ -58,5 +58,5 @@ export function getCalendarRsbuildConfig(
         setupSentryPlugin(appendPlugins, 'dist')
       }
     }
-  }
+  })
 }
